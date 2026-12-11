@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Log in — Katagonia Live</title>
+  <link rel="icon" type="image/png" href="assets/images/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@800;900&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="auth.css">
+</head>
+<body class="auth-body grid-surface">
+
+  <header class="auth-top">
+    <a class="auth-logo" href="index.html" aria-label="Katagonia Live — home">
+      <img src="assets/images/logo.png" alt="Katagonia" width="196" height="110">
+    </a>
+    <div class="auth-top-actions">
+      <a class="auth-back" href="index.html"><span aria-hidden="true">←</span> <span data-i18n="auth.back">Back to home</span></a>
+      <button class="auth-lang" id="langToggle" type="button" aria-label="Ganti ke Bahasa Indonesia">
+        <img class="flag flag-en" src="assets/icons/flag-uk.svg" alt="" width="52" height="52">
+        <span class="flag flag-id" aria-hidden="true"></span>
+        <span id="langCode">EN</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <aside class="auth-aside">
+        <p class="auth-kicker">KATAGONIA LIVE</p>
+        <h2 class="auth-aside-title">
+          <span data-i18n="auth.a1">Understand.</span>
+          <span data-i18n="auth.a2">Communicate.</span>
+          <span class="auth-better" data-i18n="auth.a3">Better.</span>
+        </h2>
+        <ul class="auth-points">
+          <li data-i18n="auth.p1">Live captions on every screen</li>
+          <li data-i18n="auth.p2">Real-time translation for your audience</li>
+          <li data-i18n="auth.p3">Transcripts you can download</li>
+        </ul>
+      </aside>
+
+      <section class="auth-form-wrap">
+        <h1 class="auth-title" data-i18n="login.title">Welcome back</h1>
+        <p class="auth-sub" data-i18n="login.sub">Log in to manage your live events.</p>
+
+        <form class="auth-form" id="loginForm" novalidate>
+          <div class="field">
+            <label for="email" data-i18n="f.email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+            <p class="field-error" aria-live="polite"></p>
+          </div>
+
+          <div class="field">
+            <label for="password" data-i18n="f.password">Password</label>
+            <div class="pw-wrap">
+              <input id="password" name="password" type="password" autocomplete="current-password" required>
+              <button class="pw-toggle" type="button" data-target="password" data-i18n="f.show">Show</button>
+            </div>
+            <p class="field-error" aria-live="polite"></p>
+          </div>
+
+          <div class="auth-row">
+            <label class="check"><input type="checkbox" id="remember" checked> <span data-i18n="login.remember">Remember me</span></label>
+          </div>
+
+          <p class="form-alert" id="formAlert" role="alert" hidden></p>
+          <button class="auth-submit" type="submit" data-i18n="login.submit">Log in</button>
+        </form>
+
+        <p class="auth-switch"><span data-i18n="login.noAccount">Don't have an account?</span> <a href="register.html" data-i18n="login.toRegister">Create one</a></p>
+        <p class="auth-note" data-i18n="auth.note">Demo mode: accounts are saved only in this browser.</p>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="auth.js"></script>
+</body>
+</html>
