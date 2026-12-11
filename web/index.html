@@ -13,7 +13,7 @@
 </head>
 <body>
 
-  <!-- ============ NAVBAR test ============ -->
+  <!-- ============ NAVBAR ============ -->
   <header class="navbar" id="navbar">
     <a class="nav-logo" href="#home" aria-label="Katagonia Live">
       <img src="assets/images/logo.png" alt="Katagonia" width="196" height="110">
@@ -75,7 +75,10 @@
 
         <div class="hero-visual" aria-hidden="true">
           <div class="hero-tilt">
-            <img class="hero-mockup" src="assets/images/hero-mockup.png" alt="" width="941" height="705">
+            <picture>
+              <source srcset="assets/images/hero-mockup.webp" type="image/webp">
+              <img class="hero-mockup" src="assets/images/hero-mockup.png" alt="" width="941" height="705" fetchpriority="high" decoding="async">
+            </picture>
           </div>
         </div>
       </div>

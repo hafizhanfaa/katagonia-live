@@ -512,6 +512,7 @@
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let captionLive = false;
   let demoTimer = null;
+  let captionInView = true;
 
   function stopCaptionDemo() {
     clearTimeout(demoTimer);
@@ -522,7 +523,7 @@
     stopCaptionDemo();
     const lines = t("captionsDemo");
     captionText.textContent = lines[0];
-    if (reduceMotion) return;
+    if (reduceMotion || !captionInView) return;
 
     let line = 0;
     let char = lines[0].length;
@@ -822,6 +823,61 @@
   });
 
   updateCount();
+
+  /* ---------------------------------------------------------
+     MOTION — reveal-on-scroll, navbar shadow, pause offscreen demo
+     --------------------------------------------------------- */
+  const navbar = $("#navbar");
+  const onScroll = () => navbar.classList.toggle("is-scrolled", window.scrollY > 8);
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  if ("IntersectionObserver" in window) {
+    // Typing caption demo only runs while its section is on screen.
+    new IntersectionObserver(([entry]) => {
+      captionInView = entry.isIntersecting;
+      if (captionLive) return;
+      if (captionInView) restartCaptionDemo(); else stopCaptionDemo();
+    }).observe($("#captionStage"));
+
+    if (!reduceMotion) {
+      // Hero: fixed, staggered entrance on load.
+      const heroOrder = [".ht-1", ".ht-2", ".hero-better", ".hero-sub", ".btn-go", ".hero-visual"];
+      heroOrder.forEach((sel, i) => {
+        const el = $(sel);
+        if (!el) return;
+        el.classList.add("reveal");
+        el.style.setProperty("--d", (sel === ".hero-visual" ? 0.25 : i * 0.09) + "s");
+      });
+
+      // Everything else: revealed as it scrolls into view.
+      const revealSel = [
+        ".features-intro", ".fcard",
+        ".split-copy", ".caption-stage", ".recorder",
+        ".translator", ".translate-copy",
+        ".uc-title", ".uc-card",
+        ".faq-intro", ".faq-main",
+        ".pricing-title", ".pricing-controls", ".plan", ".pricing-note",
+        ".footer-links", ".footer-side"
+      ].join(",");
+      $$(revealSel).forEach((el) => el.classList.add("reveal"));
+      document.documentElement.classList.add("motion");
+
+      const io = new IntersectionObserver((entries) => {
+        // Items that enter together are staggered a little, in reading order.
+        entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left)
+          .forEach((e, i) => {
+            const el = e.target;
+            if (!el.style.getPropertyValue("--d")) el.style.setProperty("--d", Math.min(i * 0.08, 0.48) + "s");
+            el.classList.add("is-in");
+            io.unobserve(el);
+          });
+      }, { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
+      $$(".reveal").forEach((el) => io.observe(el));
+    }
+  }
 
   /* ---------------------------------------------------------
      10. INIT

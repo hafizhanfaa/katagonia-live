@@ -1133,6 +1133,30 @@ html[lang="id"] .hero-better-text {
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .shake { animation: shake .3s 2; }
 
+/* ---------- Motion (animasi santai) ----------
+   html.motion is set by script.js only when the visitor has not asked for
+   reduced motion, so without JS (or with reduced motion) nothing is hidden.
+   Uses the `translate` property, so hover effects that use `transform` keep working. */
+:root { --ease-out: cubic-bezier(.22, .61, .36, 1); }
+@keyframes rise { from { opacity: 0; translate: 0 28px; } to { opacity: 1; translate: 0 0; } }
+@keyframes rise-sm { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+@keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
+
+.motion .reveal { opacity: 0; }
+.motion .reveal.is-in { animation: rise .9s var(--ease-out) var(--d, 0s) both; }
+
+/* Hero mockup melayang pelan */
+.hero-tilt picture { display: block; }
+.motion .hero-tilt { animation: float 7s ease-in-out 1.2s infinite; }
+
+/* Navbar jadi lebih solid setelah halaman di-scroll */
+.navbar { transition: background .35s var(--ease-out), box-shadow .35s var(--ease-out); }
+.navbar.is-scrolled { background: rgba(255, 255, 255, .82); box-shadow: 0 6px 24px rgba(20, 25, 60, .08); }
+
+/* Hover kartu lebih halus */
+.fcard, .uc-card { transition: transform .4s var(--ease-out), box-shadow .4s var(--ease-out); }
+.btn-go, .btn-go .go-arrow { transition-timing-function: var(--ease-out); transition-duration: .3s; }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -1187,6 +1211,12 @@ html[lang="id"] .hero-better-text {
     transition: opacity .25s, transform .25s, visibility .25s;
   }
   .nav-menu.is-open { opacity: 1; visibility: visible; transform: none; }
+  .motion .nav-menu.is-open .nav-links a,
+  .motion .nav-menu.is-open .nav-actions { animation: rise-sm .4s var(--ease-out) both; }
+  .motion .nav-menu.is-open .nav-links a:nth-child(2) { animation-delay: .04s; }
+  .motion .nav-menu.is-open .nav-links a:nth-child(3) { animation-delay: .08s; }
+  .motion .nav-menu.is-open .nav-links a:nth-child(4) { animation-delay: .12s; }
+  .motion .nav-menu.is-open .nav-actions { animation-delay: .16s; }
   .nav-links { flex-direction: column; margin: 0; }
   .nav-links a { padding: 0; font-size: 17px; line-height: 46px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
   .nav-actions { margin: 6px 0 0; justify-content: space-between; gap: 16px; }
