@@ -58,6 +58,7 @@
       name: "Please enter your name (at least 2 characters).",
       email: "Enter a valid email address.",
       password: "Use at least 8 characters, with letters and numbers.",
+      passwordLong: "Password is too long (max 72 bytes).",
       confirm: "Passwords don't match.",
       terms: "Please accept the terms to continue.",
       exists: "An account with this email already exists. Try logging in.",
@@ -77,6 +78,7 @@
       name: "Masukkan nama Anda (minimal 2 karakter).",
       email: "Masukkan alamat email yang valid.",
       password: "Gunakan minimal 8 karakter, berisi huruf dan angka.",
+      passwordLong: "Kata sandi terlalu panjang (maks 72 byte).",
       confirm: "Kata sandi tidak sama.",
       terms: "Setujui ketentuan untuk melanjutkan.",
       exists: "Email ini sudah terdaftar. Silakan masuk.",
@@ -151,7 +153,7 @@
     const { status, data } = res;
     if (status === 409 && data.error === "exists") {
       setError(inputs.email, "exists"); inputs.email.focus();
-    } else if (status === 422 && data.error === "validation" && inputs[data.field] && data.field !== "plan") {
+    } else if (status === 422 && data.error === "validation" && inputs[data.field]) {
       setError(inputs[data.field], data.field); inputs[data.field].focus();
     } else if (status === 401 && data.error === "wrong") {
       setAlert("wrong");
@@ -247,9 +249,6 @@
      --------------------------------------------------------- */
   const registerForm = $("#registerForm");
   if (registerForm) {
-    const plan = new URLSearchParams(location.search).get("plan");
-    if (plan && $(`#plan option[value="${CSS.escape(plan)}"]`)) $("#plan").value = plan;
-
     registerForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       setAlert(null);
@@ -262,7 +261,7 @@
       const okName = setError(name, name.value.trim().length < 2 ? (name.value.trim() ? "name" : "required") : null);
       const okEmail = setError(email, !email.value.trim() ? "required" : !EMAIL_RE.test(email.value.trim()) ? "email" : null);
       const pw = password.value;
-      const okPw = setError(password, !pw ? "required" : (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) ? "password" : null);
+      const okPw = setError(password, !pw ? "required" : new TextEncoder().encode(pw).length > 72 ? "passwordLong" : (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) ? "password" : null);
       const okConfirm = setError(confirm, !confirm.value ? "required" : confirm.value !== pw ? "confirm" : null);
       const okTerms = setError(terms, terms.checked ? null : "terms");
 
@@ -278,7 +277,6 @@
           name: name.value.trim(),
           email: email.value.trim().toLowerCase(),
           password: pw,
-          plan: $("#plan").value,
           remember: true
         });
         if (res.status === 201) {
@@ -286,7 +284,7 @@
           setTimeout(goHome, 700);
           return;
         }
-        showApiError(res, { name, email, password, plan: $("#plan") });
+        showApiError(res, { name, email, password });
       } catch (_) {
         setAlert("network");
       }
@@ -336,6 +334,12 @@
   /* ---------------------------------------------------------
      Init
      --------------------------------------------------------- */
+  // Hapus data demo lama (login lewat localStorage sudah diganti API server).
+  try {
+    localStorage.removeItem("katagonia-users");
+    localStorage.removeItem("katagonia-session");
+    sessionStorage.removeItem("katagonia-session");
+  } catch (_) { /* storage blocked */ }
   let initial = "en";
   try { initial = localStorage.getItem(LANG_KEY) || "en"; } catch (_) { /* ignore */ }
   applyLanguage(initial === "id" ? "id" : "en");

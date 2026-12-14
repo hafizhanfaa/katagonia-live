@@ -145,8 +145,8 @@ function start_session(?bool $remember = null): void
         return;
     }
     $dir = __DIR__ . '/sessions';
-    if (!is_dir($dir)) {
-        mkdir($dir, 0700, true);
+    if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
+        throw new RuntimeException('cannot create session dir');
     }
     session_save_path($dir);
     session_name(SESSION_NAME);
@@ -202,6 +202,7 @@ function current_user(): ?array
     start_session();
     $uid = $_SESSION['uid'] ?? null;
     if (!is_int($uid)) {
+        destroy_session();   // sesi asing/kosong: hapus berkas & cookie
         return null;
     }
     if (time() - (int) ($_SESSION['login_at'] ?? 0) > session_max_age((bool) ($_SESSION['remember'] ?? false))) {

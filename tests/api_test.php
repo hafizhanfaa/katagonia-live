@@ -91,12 +91,30 @@ check('me returns user after register', $r['status'] === 200 && ($r['json']['use
 $r = (new Client())->req('GET', '/api/me.php', null, []);
 check('me without session is null', $r['status'] === 200 && $r['json'] === ['user' => null], dbg($r));
 
-// plan
+// plan: klien tidak boleh menentukan paket
 reset_db();
-$r = reg(new Client(), ['plan' => 'pro']);
-check('register with plan pro', $r['status'] === 201 && $r['json']['user']['plan'] === 'pro', dbg($r));
-$r = reg(new Client(), ['email' => 'x@example.com', 'plan' => 'gold']);
-check('invalid plan 422', $r['status'] === 422 && $r['json']['field'] === 'plan', dbg($r));
+$r = reg(new Client(), ['plan' => 'enterprise']);
+check('client plan ignored (response starter)', $r['status'] === 201 && $r['json']['user']['plan'] === 'starter', dbg($r));
+check('client plan ignored (db starter)', $pdo->query("SELECT plan FROM users WHERE email='budi@example.com'")->fetchColumn() === 'starter');
+
+// password dengan karakter kontrol (NUL terpotong bcrypt)
+reset_db();
+$r = reg(new Client(), ['password' => "abcd1234\0zzz"]);
+check('register password with NUL 422', $r['status'] === 422 && $r['json']['field'] === 'password', dbg($r));
+$r = reg(new Client(), ['password' => "abcd\x071234"]);
+check('register password with control char 422', $r['status'] === 422 && $r['json']['field'] === 'password', dbg($r));
+$r = reg(new Client(), ['password' => "abcd1234é€"]);
+check('register password with non-ASCII ok', $r['status'] === 201, dbg($r));
+$r = (new Client())->post('/api/login.php', ['email' => 'budi@example.com', 'password' => "abcd1234\0zzz"]);
+check('login password with NUL 422', $r['status'] === 422 && $r['json']['field'] === 'password', dbg($r));
+
+// sesi asing: cookie palsu tidak meninggalkan berkas
+$sessFiles = fn() => array_map('basename', glob(__DIR__ . '/../server/sessions/sess_*') ?: []);
+$beforeFiles = $sessFiles();
+$fake = 'abcdefghij0123456789klmnop';
+$r = (new Client())->req('GET', '/api/me.php', null, ['Cookie: KATAGONIA_SID=' . $fake]);
+check('forged session cookie -> user null', $r['status'] === 200 && $r['json'] === ['user' => null], dbg($r));
+check('forged session leaves no file', !file_exists(__DIR__ . '/../server/sessions/sess_' . $fake) && array_values(array_diff($sessFiles(), $beforeFiles)) === [], json_encode(array_diff($sessFiles(), $beforeFiles)));
 
 // 2
 reset_db();
@@ -148,6 +166,15 @@ $raw = curl_exec($ch);
 preg_match('/^Set-Cookie: (KATAGONIA_SID=[^\r\n]+)/mi', $raw, $m);
 $cookie = $m[1] ?? '';
 check('session cookie HttpOnly SameSite=Lax + 30 days', stripos($cookie, 'HttpOnly') !== false && stripos($cookie, 'SameSite=Lax') !== false && strpos($cookie, 'Max-Age=2592000') !== false, $cookie);
+
+$ch = curl_init(BASE . '/api/login.php');
+curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true, CURLOPT_POST => true,
+    CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+    CURLOPT_POSTFIELDS => json_encode(['email' => 'budi@example.com', 'password' => 'abcd1234', 'remember' => false])]);
+$raw = curl_exec($ch);
+preg_match('/^Set-Cookie: (KATAGONIA_SID=[^\r\n]+)/mi', $raw, $m);
+$cookie = $m[1] ?? '';
+check('remember=false cookie is session-only', $cookie !== '' && stripos($cookie, 'Max-Age') === false && stripos($cookie, 'Expires') === false, $cookie);
 
 // 405 / 400 / 415 / 403
 reset_db();

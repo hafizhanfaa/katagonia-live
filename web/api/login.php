@@ -9,7 +9,8 @@ if ($email === null) {
     json_out(422, ['error' => 'validation', 'field' => 'email']);
 }
 $password = $in['password'] ?? null;
-if (!is_string($password) || $password === '' || strlen($password) > 72) {
+if (!is_string($password) || $password === '' || strlen($password) > 72
+    || preg_match('/\p{Cc}/u', $password) !== 0) {
     json_out(422, ['error' => 'validation', 'field' => 'password']);
 }
 $remember = ($in['remember'] ?? false) === true;

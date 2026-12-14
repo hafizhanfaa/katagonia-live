@@ -135,6 +135,7 @@
       filePrefix: "katagonia-transcript",
       welcome: (name) => `Welcome, ${name}!`,
       loggedOut: "You have been logged out.",
+      logoutFailed: "Couldn't log out. Please try again.",
       tlPlaceholder: "Type or speak something to translate…",
       tlListening: "LISTENING",
       tlTranslating: "TRANSLATING",
@@ -171,6 +172,7 @@
       filePrefix: "transkrip-katagonia",
       welcome: (name) => `Selamat datang, ${name}!`,
       loggedOut: "Anda telah keluar.",
+      logoutFailed: "Gagal keluar. Silakan coba lagi.",
       tlPlaceholder: "Ketik atau ucapkan sesuatu untuk diterjemahkan…",
       tlListening: "MENDENGARKAN",
       tlTranslating: "MENERJEMAHKAN",
@@ -352,14 +354,17 @@
     }
   });
   $("#logoutBtn").addEventListener("click", async () => {
+    let ok = false;
     try {
-      await fetch("api/logout.php", {
+      const res = await fetch("api/logout.php", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
         body: "{}"
       });
-    } catch (_) { /* ignore: re-render below reflects the real state */ }
+      ok = res.ok;
+    } catch (_) { ok = false; }
+    if (!ok) { toast(t("logoutFailed")); return; }
     userDrop.hidden = true;
     await renderSession();
     toast(t("loggedOut"));
@@ -1022,6 +1027,12 @@
   /* ---------------------------------------------------------
      10. INIT
      --------------------------------------------------------- */
+  // Hapus data demo lama (login lewat localStorage sudah diganti API server).
+  try {
+    localStorage.removeItem("katagonia-users");
+    localStorage.removeItem("katagonia-session");
+    sessionStorage.removeItem("katagonia-session");
+  } catch (_) { /* storage blocked */ }
   let initial = "en";
   const param = new URLSearchParams(location.search).get("lang");
   if (param === "id" || param === "en") initial = param;

@@ -15,13 +15,10 @@ if ($email === null) {
 }
 $password = $in['password'] ?? null;
 if (!is_string($password) || strlen($password) < 8 || strlen($password) > 72
-    || !preg_match('/[A-Za-z]/', $password) || !preg_match('/[0-9]/', $password)) {
+    || preg_match('/\p{Cc}/u', $password) !== 0 || !preg_match('/[A-Za-z]/', $password) || !preg_match('/[0-9]/', $password)) {
     json_out(422, ['error' => 'validation', 'field' => 'password']);
 }
-$plan = $in['plan'] ?? 'starter';
-if (!is_string($plan) || !in_array($plan, ['starter', 'pro', 'enterprise'], true)) {
-    json_out(422, ['error' => 'validation', 'field' => 'plan']);
-}
+$plan = 'starter';   // paket tidak pernah diambil dari klien
 $remember = ($in['remember'] ?? false) === true;
 
 try {
