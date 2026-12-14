@@ -548,10 +548,133 @@
     captionText.dir = VIDEO.rtl.includes(capLangValue) ? "rtl" : "ltr";
   }
 
+  // Styled dropdown over the native <select> (which stays the source of
+  // truth, hidden): a pill button and a rounded listbox panel.
+  function customSelect(select) {
+    const box = document.createElement("div");
+    box.className = "cselect";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "cselect-btn";
+    btn.setAttribute("aria-haspopup", "listbox");
+    btn.setAttribute("aria-expanded", "false");
+    const label = document.createElement("span");
+    label.className = "cselect-label";
+    btn.append(label);
+    btn.insertAdjacentHTML("beforeend", '<svg class="cselect-chev" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+    const list = document.createElement("ul");
+    list.className = "cselect-list";
+    list.setAttribute("role", "listbox");
+    list.tabIndex = -1;
+    list.id = select.id + "List";
+    btn.setAttribute("aria-controls", list.id);
+    select.hidden = true;
+    select.after(box);
+    box.append(select, btn, list);
+
+    // The <label for> pointed at the hidden select: point it at the button.
+    const lab = document.querySelector(`label[for="${select.id}"]`);
+    if (lab) {
+      lab.id = lab.id || select.id + "Label";
+      lab.htmlFor = "";
+      lab.addEventListener("click", () => btn.focus());
+      btn.setAttribute("aria-labelledby", lab.id + " " + (label.id = select.id + "Value"));
+      list.setAttribute("aria-labelledby", lab.id);
+    }
+
+    let active = 0;
+    const items = () => Array.from(list.children);
+    const isOpen = () => box.classList.contains("is-open");
+
+    function setActive(i) {
+      const all = items();
+      active = (i + all.length) % all.length;
+      all.forEach((li, n) => li.classList.toggle("is-active", n === active));
+      list.setAttribute("aria-activedescendant", all[active].id);
+      all[active].scrollIntoView({ block: "nearest" });
+    }
+    function open() {
+      box.classList.add("is-open");
+      btn.setAttribute("aria-expanded", "true");
+      setActive(select.selectedIndex);
+      list.focus({ preventScroll: true });
+    }
+    function close(refocus) {
+      if (!isOpen()) return;
+      box.classList.remove("is-open");
+      btn.setAttribute("aria-expanded", "false");
+      if (refocus) btn.focus({ preventScroll: true });
+    }
+    function choose(i) {
+      if (select.selectedIndex !== i) {
+        select.selectedIndex = i;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      sync();
+      close(true);
+    }
+    function sync() {
+      const opts = Array.from(select.options);
+      list.innerHTML = opts.map((o, i) =>
+        `<li role="option" id="${list.id}-${i}" aria-selected="${o.selected}">` +
+        `<span>${o.textContent}</span>` +
+        '<svg class="cselect-check" viewBox="0 0 12 10" width="12" height="10" aria-hidden="true"><path d="M1 5.2l3.4 3.3L11 1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></li>'
+      ).join("");
+      label.textContent = select.selectedIndex >= 0 ? select.options[select.selectedIndex].textContent : "";
+    }
+
+    btn.addEventListener("click", () => (isOpen() ? close(true) : open()));
+    btn.addEventListener("keydown", (e) => {
+      if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) { e.preventDefault(); open(); }
+    });
+    list.addEventListener("click", (e) => {
+      const li = e.target.closest("li");
+      if (li) choose(items().indexOf(li));
+    });
+    list.addEventListener("mousemove", (e) => {
+      const li = e.target.closest("li");
+      if (li && !li.classList.contains("is-active")) setActive(items().indexOf(li));
+    });
+    list.addEventListener("keydown", (e) => {
+      const n = items().length;
+      const keys = {
+        ArrowDown: () => setActive(active + 1),
+        ArrowUp: () => setActive(active - 1),
+        Home: () => setActive(0),
+        End: () => setActive(n - 1),
+        Enter: () => choose(active),
+        " ": () => choose(active),
+        Escape: () => close(true),
+        Tab: () => close(false),
+      };
+      if (keys[e.key]) {
+        if (e.key !== "Tab") e.preventDefault();
+        keys[e.key]();
+        return;
+      }
+      // Type a letter to jump to the next language starting with it.
+      if (e.key.length === 1) {
+        const k = e.key.toLowerCase();
+        const all = items();
+        for (let s = 1; s <= n; s++) {
+          const i = (active + s) % n;
+          if (all[i].textContent.trim().toLowerCase().startsWith(k)) { setActive(i); break; }
+        }
+      }
+    });
+    document.addEventListener("pointerdown", (e) => { if (!box.contains(e.target)) close(false); });
+    list.addEventListener("focusout", (e) => { if (!box.contains(e.relatedTarget)) close(false); });
+
+    sync();
+    return { sync };
+  }
+  const capLangUI = customSelect(capLang);
+
   function renderCaptionLangs() {
     const names = t("langs");
     capLang.innerHTML = VIDEO.langs.map((c) => `<option value="${c}">${names[c]}</option>`).join("");
     capLang.value = capLangValue;
+    capLangUI.sync();
     stagePlay.setAttribute("aria-label", t("playVideo"));
     renderCaption();
   }
