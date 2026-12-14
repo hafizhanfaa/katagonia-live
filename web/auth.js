@@ -1,11 +1,8 @@
 /* =========================================================
    Katagonia Live — auth.js (login.html & register.html)
-
-   ⚠ Demo authentication: there is no server yet, so accounts are
-   stored in this browser's localStorage. Passwords are never stored
-   as plain text — they are hashed with PBKDF2-SHA256 + a random salt.
-   Replace saveUser()/findUser()/verify with real API calls once a
-   backend exists.
+   Talks to the PHP + MySQL API in api/ (register.php, login.php).
+   The session lives in an HttpOnly cookie set by the server; this
+   file never stores passwords or session tokens.
    ========================================================= */
 (() => {
   "use strict";
@@ -13,8 +10,6 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
-  const USERS_KEY = "katagonia-users";
-  const SESSION_KEY = "katagonia-session";
   const LANG_KEY = "katagonia-lang";
 
   /* ---------------------------------------------------------
@@ -28,7 +23,6 @@
     "auth.p1": "Teks langsung di setiap layar",
     "auth.p2": "Terjemahan langsung untuk audiens Anda",
     "auth.p3": "Transkrip yang bisa diunduh",
-    "auth.note": "Mode demo: akun hanya disimpan di browser ini.",
 
     "login.title": "Selamat datang kembali",
     "login.sub": "Masuk untuk mengelola acara langsung Anda.",
@@ -68,7 +62,9 @@
       terms: "Please accept the terms to continue.",
       exists: "An account with this email already exists. Try logging in.",
       wrong: "Email or password is incorrect.",
-      storage: "Your browser is blocking local storage, so the account can't be saved.",
+      rateLimited: "Too many attempts. Please try again later.",
+      server: "Something went wrong on our side. Please try again.",
+      network: "Can't reach the server. Check your connection and try again.",
       working: "Please wait…",
       strength: ["Too weak", "Weak", "Fair", "Good", "Strong"],
       created: "Account created! Redirecting…",
@@ -85,7 +81,9 @@
       terms: "Setujui ketentuan untuk melanjutkan.",
       exists: "Email ini sudah terdaftar. Silakan masuk.",
       wrong: "Email atau kata sandi salah.",
-      storage: "Browser Anda memblokir penyimpanan lokal, jadi akun tidak bisa disimpan.",
+      rateLimited: "Terlalu banyak percobaan. Coba lagi nanti.",
+      server: "Terjadi kesalahan di server kami. Silakan coba lagi.",
+      network: "Tidak dapat menghubungi server. Periksa koneksi Anda lalu coba lagi.",
       working: "Mohon tunggu…",
       strength: ["Terlalu lemah", "Lemah", "Cukup", "Baik", "Kuat"],
       created: "Akun berhasil dibuat! Mengalihkan…",
@@ -134,38 +132,34 @@
   }
 
   /* ---------------------------------------------------------
-     Storage + password hashing
+     API
      --------------------------------------------------------- */
-  function loadUsers() {
-    try { return JSON.parse(localStorage.getItem(USERS_KEY)) || []; } catch (_) { return []; }
+  async function api(path, body) {
+    const res = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify(body)
+    });
+    let data = null;
+    try { data = await res.json(); } catch (_) { /* non-JSON body */ }
+    return { status: res.status, data: data || {} };
   }
-  function saveUsers(users) { localStorage.setItem(USERS_KEY, JSON.stringify(users)); }
-  const findUser = (email) => loadUsers().find((u) => u.email === email);
 
-  const toHex = (buf) => Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
-  const fromHex = (hex) => new Uint8Array(hex.match(/.{2}/g).map((h) => parseInt(h, 16)));
-
-  async function hashPassword(password, saltHex) {
-    const salt = saltHex ? fromHex(saltHex) : crypto.getRandomValues(new Uint8Array(16));
-    if (window.crypto && crypto.subtle) {
-      const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-      const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 120000, hash: "SHA-256" }, key, 256);
-      return { salt: toHex(salt), hash: toHex(bits), algo: "pbkdf2" };
+  // Map a failed API response onto the form.
+  function showApiError(res, inputs) {
+    const { status, data } = res;
+    if (status === 409 && data.error === "exists") {
+      setError(inputs.email, "exists"); inputs.email.focus();
+    } else if (status === 422 && data.error === "validation" && inputs[data.field] && data.field !== "plan") {
+      setError(inputs[data.field], data.field); inputs[data.field].focus();
+    } else if (status === 401 && data.error === "wrong") {
+      setAlert("wrong");
+    } else if (status === 429) {
+      setAlert("rateLimited");
+    } else {
+      setAlert("server");
     }
-    // Fallback for very old browsers / insecure contexts (not cryptographically strong).
-    let h = 2166136261;
-    const str = toHex(salt) + password;
-    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
-    return { salt: toHex(salt), hash: h.toString(16), algo: "fnv" };
-  }
-
-  function startSession(user, remember) {
-    const data = JSON.stringify({ name: user.name, email: user.email, plan: user.plan, at: Date.now() });
-    try {
-      localStorage.removeItem(SESSION_KEY);
-      sessionStorage.removeItem(SESSION_KEY);
-      (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, data);
-    } catch (_) { /* ignore */ }
   }
 
   function goHome() {
@@ -278,23 +272,25 @@
         return;
       }
 
-      const emailNorm = email.value.trim().toLowerCase();
-      if (findUser(emailNorm)) { setError(email, "exists"); email.focus(); return; }
-
       lockForm(registerForm, true);
       try {
-        const secret = await hashPassword(pw);
-        const user = { name: name.value.trim(), email: emailNorm, plan: $("#plan").value, createdAt: new Date().toISOString(), ...secret };
-        const users = loadUsers();
-        users.push(user);
-        saveUsers(users);
-        startSession(user, true);
-        toast(m("created"));
-        setTimeout(goHome, 700);
+        const res = await api("api/register.php", {
+          name: name.value.trim(),
+          email: email.value.trim().toLowerCase(),
+          password: pw,
+          plan: $("#plan").value,
+          remember: true
+        });
+        if (res.status === 201) {
+          toast(m("created"));
+          setTimeout(goHome, 700);
+          return;
+        }
+        showApiError(res, { name, email, password, plan: $("#plan") });
       } catch (_) {
-        setAlert("storage");
-        lockForm(registerForm, false);
+        setAlert("network");
       }
+      lockForm(registerForm, false);
     });
   }
 
@@ -317,22 +313,23 @@
       }
 
       lockForm(loginForm, true);
-      const user = findUser(email.value.trim().toLowerCase());
-      let ok = false;
-      if (user) {
-        const attempt = await hashPassword(password.value, user.salt);
-        ok = attempt.hash === user.hash;
+      try {
+        const res = await api("api/login.php", {
+          email: email.value.trim().toLowerCase(),
+          password: password.value,
+          remember: $("#remember").checked
+        });
+        if (res.status === 200) {
+          toast(m("loggedIn"));
+          setTimeout(goHome, 600);
+          return;
+        }
+        showApiError(res, { email, password });
+        if (res.status === 401) password.select();
+      } catch (_) {
+        setAlert("network");
       }
-      if (!ok) {
-        // Same message for unknown email and wrong password (don't reveal which accounts exist).
-        setAlert("wrong");
-        lockForm(loginForm, false);
-        password.select();
-        return;
-      }
-      startSession(user, $("#remember").checked);
-      toast(m("loggedIn"));
-      setTimeout(goHome, 600);
+      lockForm(loginForm, false);
     });
   }
 

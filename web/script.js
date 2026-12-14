@@ -315,19 +315,20 @@
     if (navMenu.classList.contains("is-open") && !e.target.closest(".nav-panel")) setMenu(false);
   });
 
-  /* Session (set by login.html / register.html via auth.js) */
-  const SESSION_KEY = "katagonia-session";
-  function readSession() {
-    try {
-      const raw = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch (_) { return null; }
-  }
+  /* Session (server-side; cookie set by api/login.php & api/register.php) */
   const userMenu = $("#userMenu");
   const userDrop = $("#userDrop");
   const userBtn = $("#userBtn");
-  function renderSession() {
-    const s = readSession();
+  async function fetchSession() {
+    try {
+      const res = await fetch("api/me.php", { credentials: "same-origin" });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return data && data.user ? data.user : null;
+    } catch (_) { return null; }
+  }
+  async function renderSession() {
+    const s = await fetchSession();
     $("#loginBtn").hidden = !!s;
     userMenu.hidden = !s;
     if (s) {
@@ -336,6 +337,7 @@
       $("#userAvatar").textContent = first.charAt(0).toUpperCase();
       $("#userEmail").textContent = s.email || "";
     }
+    return s;
   }
   userBtn.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -349,10 +351,17 @@
       userBtn.setAttribute("aria-expanded", "false");
     }
   });
-  $("#logoutBtn").addEventListener("click", () => {
-    try { sessionStorage.removeItem(SESSION_KEY); localStorage.removeItem(SESSION_KEY); } catch (_) { /* ignore */ }
+  $("#logoutBtn").addEventListener("click", async () => {
+    try {
+      await fetch("api/logout.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: "{}"
+      });
+    } catch (_) { /* ignore: re-render below reflects the real state */ }
     userDrop.hidden = true;
-    renderSession();
+    await renderSession();
     toast(t("loggedOut"));
   });
 
@@ -1021,15 +1030,15 @@
   }
   applyLanguage(initial === "id" ? "id" : "en");
   syncRecorderState();
-  renderSession();
 
   // Coming back from login/register → greet the user once.
   const params = new URLSearchParams(location.search);
-  const session = readSession();
-  if (params.has("welcome") && session) {
-    toast(UI[state.lang].welcome((session.name || "").split(/\s+/)[0] || session.email));
-    params.delete("welcome");
-    const qs = params.toString();
-    history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
-  }
+  renderSession().then((session) => {
+    if (params.has("welcome") && session) {
+      toast(UI[state.lang].welcome((session.name || "").split(/\s+/)[0] || session.email));
+      params.delete("welcome");
+      const qs = params.toString();
+      history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+    }
+  });
 })();
