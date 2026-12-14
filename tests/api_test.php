@@ -25,6 +25,7 @@ class Client
         $hdrs = [];
         curl_setopt_array($ch, [
             CURLOPT_CUSTOMREQUEST => $method,
+            CURLOPT_TIMEOUT => 10,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_COOKIEJAR => $this->jar,
             CURLOPT_COOKIEFILE => $this->jar,
@@ -165,53 +166,62 @@ check('same Origin allowed', $r['status'] === 401, dbg($r));
 check('security headers', ($r['headers']['x-content-type-options'] ?? '') === 'nosniff' && ($r['headers']['cache-control'] ?? '') === 'no-store' && stripos($r['headers']['content-type'] ?? '', 'application/json') === 0, json_encode($r['headers']));
 
 // rate limits
+function statuses(int $n, callable $f): array
+{
+    $out = [];
+    for ($i = 1; $i <= $n; $i++) {
+        $out[] = $f($i);
+    }
+    return $out;
+}
+function retry_ok(array $r): bool
+{
+    return $r['status'] === 429 && ($r['json']['error'] ?? '') === 'rate_limited' && ctype_digit($r['headers']['retry-after'] ?? '') && (int) $r['headers']['retry-after'] > 0;
+}
 reset_db();
 $c = new Client();
-$last = null;
-for ($i = 1; $i <= 6; $i++) {
-    $last = $c->post('/api/login.php', ['email' => 'budi@example.com', 'password' => 'salah1234']);
-    if ($i <= 5 && $last['status'] !== 401) {
-        break;
-    }
-}
-check('login rate limit per email', $last['status'] === 429 && $last['json']['error'] === 'rate_limited' && (int) ($last['headers']['retry-after'] ?? 0) > 0, dbg($last));
+$rs = statuses(6, fn($i) => $c->post('/api/login.php', ['email' => 'budi@example.com', 'password' => 'salah1234']));
+check('login rate limit per email', array_column($rs, 'status') === [401, 401, 401, 401, 401, 429] && retry_ok($rs[5]), json_encode(array_column($rs, 'status')));
 
 reset_db();
-for ($i = 1; $i <= 6; $i++) {
-    $last = (new Client())->post('/api/register.php', ['name' => 'Budi', 'email' => "u$i@example.com", 'password' => 'abcd1234']);
-    if ($i <= 5 && $last['status'] !== 201) {
-        break;
-    }
-}
-check('register rate limit', $last['status'] === 429 && (int) ($last['headers']['retry-after'] ?? 0) > 0, dbg($last));
+$rs = statuses(6, fn($i) => (new Client())->post('/api/register.php', ['name' => 'Budi', 'email' => "u$i@example.com", 'password' => 'abcd1234']));
+check('register rate limit', array_column($rs, 'status') === [201, 201, 201, 201, 201, 429] && retry_ok($rs[5]), json_encode(array_column($rs, 'status')));
 
 reset_db();
-for ($i = 1; $i <= 11; $i++) {
-    $last = (new Client())->post('/api/login.php', ['email' => "p$i@example.com", 'password' => 'salah1234']);
-}
-check('login rate limit per IP', $last['status'] === 429, dbg($last));
+$rs = statuses(11, fn($i) => (new Client())->post('/api/login.php', ['email' => "p$i@example.com", 'password' => 'salah1234']));
+check('login rate limit per IP', array_column($rs, 'status') === array_merge(array_fill(0, 10, 401), [429]) && retry_ok($rs[10]), json_encode(array_column($rs, 'status')));
 
 reset_db();
-for ($i = 1; $i <= 31; $i++) {
-    $last = (new Client())->post('/api/logout.php', []);
-}
-check('logout rate limit', $last['status'] === 429, dbg($last));
+$rs = statuses(31, fn($i) => (new Client())->post('/api/logout.php', []));
+check('logout rate limit', $rs[29]['status'] === 200 && retry_ok($rs[30]), $rs[29]['status'] . '/' . $rs[30]['status']);
 
 reset_db();
-for ($i = 1; $i <= 121; $i++) {
-    $last = (new Client())->req('GET', '/api/me.php', null, []);
-}
-check('me rate limit', $last['status'] === 429, dbg($last));
+$rs = statuses(121, fn($i) => (new Client())->req('GET', '/api/me.php', null, []));
+check('me rate limit', $rs[119]['status'] === 200 && retry_ok($rs[120]), $rs[119]['status'] . '/' . $rs[120]['status']);
 
 // window expiry resets
 reset_db();
-$c = new Client();
 for ($i = 0; $i < 5; $i++) {
     reg(new Client(), ['email' => "w$i@example.com"]);
 }
 $pdo->exec('UPDATE rate_limits SET window_start = window_start - 4000');
 $r = reg(new Client(), ['email' => 'w9@example.com']);
 check('rate limit resets after window', $r['status'] === 201, dbg($r));
+
+// empty object reaches validation
+reset_db();
+$r = (new Client())->req('POST', '/api/register.php', '{}');
+check('empty object body 422', $r['status'] === 422 && $r['json']['field'] === 'name', dbg($r));
+
+// session expiry (server 8099 runs with KATAGONIA_SESSION_MAX_SHORT=3)
+reset_db();
+$c = new Client();
+reg($c);
+$r = $c->req('GET', '/api/me.php', null, []);
+check('session valid before expiry', ($r['json']['user']['email'] ?? '') === 'budi@example.com', dbg($r));
+sleep(4);
+$r = $c->req('GET', '/api/me.php', null, []);
+check('session expires after max age', $r['json'] === ['user' => null], dbg($r));
 
 // xss
 reset_db();

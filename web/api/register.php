@@ -35,8 +35,6 @@ try {
 }
 $id = (int) db()->lastInsertId();
 
-start_session($remember);
-session_regenerate_id(true);
-$_SESSION['uid'] = $id;
+begin_session($id, $remember);
 
 json_out(201, ['user' => public_user(['name' => $name, 'email' => $email, 'plan' => $plan])]);

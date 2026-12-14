@@ -31,8 +31,6 @@ if (!$ok) {
     json_out(401, ['error' => 'wrong']);
 }
 
-start_session($remember);
-session_regenerate_id(true);
-$_SESSION['uid'] = (int) $row['id'];
+begin_session((int) $row['id'], $remember);
 
 json_out(200, ['user' => public_user($row)]);

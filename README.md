@@ -8,7 +8,7 @@ Situs statis di `web/` dengan registrasi/login lewat API PHP + MySQL (`web/api/`
 2. Salin `server/config.example.php` menjadi `server/config.php` lalu sesuaikan kredensial DB (file ini di-gitignore; env `KATAGONIA_DB_HOST|USER|PASS|NAME` juga bisa dipakai).
 3. Buat database `katagonia` (utf8mb4) dan impor skema:
    `C:/xampp/mysql/bin/mysql.exe -uroot katagonia < server/database.sql`
-4. Jalankan server: `C:/xampp/php/php.exe -S localhost:8000 -t web`, lalu buka http://localhost:8000.
+4. Jalankan server: `C:/xampp/php/php.exe -d display_errors=0 -S localhost:8000 -t web`, lalu buka http://localhost:8000.
 
 ## Tes
 

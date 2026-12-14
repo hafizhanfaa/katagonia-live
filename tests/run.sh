@@ -10,20 +10,32 @@ for db in katagonia katagonia_test; do
   "$MYSQL" -uroot "$db" < server/database.sql || exit 1
 done
 
+for port in 8099 8098; do
+  if curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$port/"; then
+    echo "Port $port sudah dipakai; hentikan proses itu dulu." >&2
+    exit 1
+  fi
+done
+
 PIDS=()
 cleanup() { for p in "${PIDS[@]:-}"; do [ -n "$p" ] && kill "$p" 2>/dev/null; done; }
 trap cleanup EXIT
 
-KATAGONIA_DB_NAME=katagonia_test "$PHP" -S 127.0.0.1:8099 -t web >/dev/null 2>&1 &
+KATAGONIA_SESSION_MAX_SHORT=3 KATAGONIA_DB_NAME=katagonia_test "$PHP" -d display_errors=0 -S 127.0.0.1:8099 -t web >/dev/null 2>&1 &
 PIDS+=($!)
-KATAGONIA_DB_NAME=tidak_ada "$PHP" -S 127.0.0.1:8098 -t web >/dev/null 2>&1 &
+KATAGONIA_DB_NAME=tidak_ada "$PHP" -d display_errors=0 -S 127.0.0.1:8098 -t web >/dev/null 2>&1 &
 PIDS+=($!)
 
 for port in 8099 8098; do
+  ready=0
   for _ in $(seq 1 50); do
-    curl -s -o /dev/null "http://127.0.0.1:$port/api/me.php" && break
+    if curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$port/api/me.php"; then ready=1; break; fi
     sleep 0.2
   done
+  if [ "$ready" != 1 ]; then
+    echo "Server di port $port tidak siap." >&2
+    exit 1
+  fi
 done
 
 "$PHP" tests/api_test.php

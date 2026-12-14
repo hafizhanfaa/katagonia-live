@@ -13,6 +13,17 @@ set_exception_handler(function (Throwable $e): void {
     error_log('katagonia: ' . get_class($e) . ': ' . $e->getMessage());
     json_out(500, ['error' => 'server']);
 });
+register_shutdown_function(function (): void {
+    $e = error_get_last();
+    if ($e && in_array($e['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true) && !headers_sent()) {
+        error_log('katagonia fatal: ' . $e['message']);
+        http_response_code(500);
+        header('Content-Type: application/json; charset=utf-8');
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: no-store');
+        echo '{"error":"server"}';
+    }
+});
 set_error_handler(function (int $no, string $str, string $file, int $line): bool {
     throw new ErrorException($str, 0, $no, $file, $line);
 });
@@ -105,7 +116,7 @@ function read_json(): array
         json_out(400, ['error' => 'bad_request']);
     }
     $data = json_decode($raw, true);
-    if (!is_array($data) || array_is_list($data)) {
+    if (!is_array($data) || ltrim($raw)[0] !== '{') {
         json_out(400, ['error' => 'bad_request']);
     }
     return $data;
@@ -133,6 +144,11 @@ function start_session(?bool $remember = null): void
     if (session_status() === PHP_SESSION_ACTIVE) {
         return;
     }
+    $dir = __DIR__ . '/sessions';
+    if (!is_dir($dir)) {
+        mkdir($dir, 0700, true);
+    }
+    session_save_path($dir);
     session_name(SESSION_NAME);
     ini_set('session.gc_maxlifetime', (string) REMEMBER_SECONDS);
     ini_set('session.use_strict_mode', '1');
@@ -160,6 +176,24 @@ function destroy_session(): void
     ]);
 }
 
+function begin_session(int $uid, bool $remember): void
+{
+    start_session($remember);
+    session_regenerate_id(true);
+    $_SESSION['uid'] = $uid;
+    $_SESSION['remember'] = $remember;
+    $_SESSION['login_at'] = time();
+}
+
+function session_max_age(bool $remember): int
+{
+    $short = getenv('KATAGONIA_SESSION_MAX_SHORT');   // hanya untuk tes
+    if (!$remember && $short !== false && ctype_digit($short)) {
+        return (int) $short;
+    }
+    return $remember ? REMEMBER_SECONDS : 86400;
+}
+
 function current_user(): ?array
 {
     if (!isset($_COOKIE[SESSION_NAME])) {
@@ -168,6 +202,10 @@ function current_user(): ?array
     start_session();
     $uid = $_SESSION['uid'] ?? null;
     if (!is_int($uid)) {
+        return null;
+    }
+    if (time() - (int) ($_SESSION['login_at'] ?? 0) > session_max_age((bool) ($_SESSION['remember'] ?? false))) {
+        destroy_session();
         return null;
     }
     $st = db()->prepare('SELECT id, name, email, plan FROM users WHERE id = ?');
