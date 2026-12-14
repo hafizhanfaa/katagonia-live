@@ -49,7 +49,7 @@
     "live.title": "TEKS<br>LANGSUNG.",
     "live.accent": "Di Layar Anda!",
     "live.lead": "Ikuti setiap percakapan dengan teks langsung.",
-    "live.try": "Coba teks langsung",
+    "live.capLang": "Bahasa terjemahan",
 
     "tr.title": 'TERJEMAH<br><span class="c-orange-text">LANGSUNG.</span>',
     "tr.lead": "Terjemahkan suara menjadi teks seketika agar percakapan lintas bahasa tetap lancar.",
@@ -120,15 +120,8 @@
       langAria: "Ganti ke Bahasa Indonesia",
       perMonth: "/ month",
       perMonthAnnual: "/ month, billed yearly",
-      captionsDemo: [
-        "Hello, This is Katagonia.live",
-        "Good morning, everyone.",
-        "Welcome to Katagonia Live conference!",
-        "Captions appear as you speak."
-      ],
-      tryStart: "Try live captions",
-      tryStop: "Stop live captions",
-      listening: "Listening…",
+      playVideo: "Play video",
+      videoError: "The video couldn't load. Check your internet connection and try again.",
       recStart: "Start recording",
       recStop: "Stop recording",
       recListening: "Recording… speak now. Click the microphone again to stop.",
@@ -153,21 +146,18 @@
       tlNoVoice: "Text-to-speech isn't available for this language in your browser.",
       tlSpeak: "Speak",
       tlStop: "Stop",
+      tlWait: "Wait",
+      tlWords: "words",
+      tlMaxTime: "60-second recording limit reached.",
+      tlMaxWords: "50-word limit reached.",
       langs: { en: "English", id: "Indonesian", es: "Spanish", fr: "French", de: "German", ja: "Japanese", ko: "Korean", "zh-CN": "Chinese", ar: "Arabic", pt: "Portuguese" }
     },
     id: {
       langAria: "Switch to English",
       perMonth: "/ bulan",
       perMonthAnnual: "/ bulan, ditagih tahunan",
-      captionsDemo: [
-        "Halo, ini Katagonia.live",
-        "Selamat pagi semuanya.",
-        "Selamat datang di konferensi Katagonia Live!",
-        "Teks muncul saat Anda berbicara."
-      ],
-      tryStart: "Coba teks langsung",
-      tryStop: "Hentikan teks langsung",
-      listening: "Mendengarkan…",
+      playVideo: "Putar video",
+      videoError: "Video gagal dimuat. Periksa koneksi internet lalu coba lagi.",
       recStart: "Mulai merekam",
       recStop: "Hentikan rekaman",
       recListening: "Merekam… silakan bicara. Klik mikrofon lagi untuk berhenti.",
@@ -192,6 +182,10 @@
       tlNoVoice: "Suara untuk bahasa ini belum tersedia di browser Anda.",
       tlSpeak: "Bicara",
       tlStop: "Berhenti",
+      tlWait: "Tunggu",
+      tlWords: "kata",
+      tlMaxTime: "Batas rekaman 60 detik tercapai.",
+      tlMaxWords: "Batas 50 kata tercapai.",
       langs: { en: "Inggris", id: "Indonesia", es: "Spanyol", fr: "Prancis", de: "Jerman", ja: "Jepang", ko: "Korea", "zh-CN": "Mandarin", ar: "Arab", pt: "Portugis" }
     }
   };
@@ -295,9 +289,8 @@
     renderPrices();
     renderFaq();
     renderTranslatorLabels();
-    syncCaptionButton();
+    renderCaptionLangs();
     syncMicButton();
-    if (!captionLive) restartCaptionDemo();
     try { localStorage.setItem("katagonia-lang", lang); } catch (_) { /* storage blocked */ }
   }
 
@@ -363,7 +356,11 @@
     toast(t("loggedOut"));
   });
 
-  $("#backTop").addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  let lenis = null; // diisi di bagian MOTION
+  $("#backTop").addEventListener("click", () => {
+    if (lenis) lenis.scrollTo(0);
+    else window.scrollTo({ top: 0, behavior: "smooth" });
+  });
 
   /* ---------------------------------------------------------
      4. PRICING TOGGLES
@@ -454,11 +451,11 @@
   });
 
   /* ---------------------------------------------------------
-     6. SPEECH RECOGNITION (shared by caption demo + recorder)
+     6. SPEECH RECOGNITION (shared by recorder + translator)
      --------------------------------------------------------- */
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   let activeRec = null;     // the running SpeechRecognition instance
-  let activeOwner = null;   // "caption" | "recorder"
+  let activeOwner = null;   // "recorder" | "translator"
 
   function startSpeech(owner, { onResult, onStop, lang }) {
     if (!SpeechRec) { toast(t("noSpeech")); return false; }
@@ -478,7 +475,11 @@
       onResult(finalText, interim);
     };
     rec.onerror = (event) => {
-      if (event.error === "not-allowed" || event.error === "service-not-allowed") toast(t("micDenied"));
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        toast(t("micDenied"));
+        rec._failed = true;
+        if (activeRec === rec) stopAllSpeech(); // otherwise onend keeps restarting
+      }
       else if (event.error !== "no-speech" && event.error !== "aborted") toast(t("speechError"));
     };
     rec.onend = () => {
@@ -501,78 +502,134 @@
     activeRec = null;
     activeOwner = null;
     try { rec.stop(); } catch (_) { /* already stopped */ }
-    if (rec._onStop) rec._onStop();
+    if (rec._onStop) rec._onStop(!!rec._failed);
   }
 
   /* ---------------------------------------------------------
      7. LIVE CAPTION STAGE
      --------------------------------------------------------- */
-  const captionText = $("#captionText");
-  const captionTry = $("#captionTry");
+  // Company-profile video with a translation line in the chosen language
+  // (the English is burned into the video). Before play, the "Hello" line
+  // shows in both. Lines and timings live in captions.js.
+  const VIDEO = window.KATAGONIA_VIDEO;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let captionLive = false;
-  let demoTimer = null;
-  let captionInView = true;
+  const captionStage = $("#captionStage");
+  const captionSrc = $("#captionSrc");
+  const captionText = $("#captionText");
+  const capLang = $("#capLang");
+  const stagePlay = $("#stagePlay");
+  const CAP_LANG_KEY = "katagonia-cap-lang";
+  let capLangValue = "id";
+  try {
+    const saved = localStorage.getItem(CAP_LANG_KEY);
+    if (VIDEO.langs.includes(saved)) capLangValue = saved;
+  } catch (_) { /* storage blocked */ }
+  let ytPlayer = null;
+  let videoStarted = false; // false → show the "Hello" line
+  let capClock = null;
+  let shownKey = "";
 
-  function stopCaptionDemo() {
-    clearTimeout(demoTimer);
-    captionText.classList.remove("is-typing");
+  function currentLine() {
+    if (!videoStarted || !ytPlayer || !ytPlayer.getCurrentTime) return VIDEO.hello;
+    // Only while someone is speaking; during pauses the caption hides.
+    const time = ytPlayer.getCurrentTime();
+    return VIDEO.lines.find((line) => time >= line.t && time < line.e) || null;
   }
 
-  function restartCaptionDemo() {
-    stopCaptionDemo();
-    const lines = t("captionsDemo");
-    captionText.textContent = lines[0];
-    if (reduceMotion || !captionInView) return;
+  function renderCaption() {
+    const line = currentLine();
+    const key = (line ? line.en : "") + "|" + capLangValue;
+    if (key === shownKey) return; // keep screen readers from repeating the line
+    shownKey = key;
+    captionStage.classList.toggle("has-caption", !!line);
+    if (!line) return; // keep the last words while the bar fades out
+    captionSrc.textContent = line.en;
+    captionText.textContent = line[capLangValue];
+    captionText.dir = VIDEO.rtl.includes(capLangValue) ? "rtl" : "ltr";
+  }
 
-    let line = 0;
-    let char = lines[0].length;
-    const tick = () => {
-      const text = lines[line];
-      if (char < text.length) {
-        captionText.classList.add("is-typing");
-        captionText.textContent = text.slice(0, ++char);
-        demoTimer = setTimeout(tick, 55);
-      } else {
-        captionText.classList.remove("is-typing");
-        demoTimer = setTimeout(() => {
-          line = (line + 1) % lines.length;
-          char = 0;
-          captionText.textContent = "";
-          tick();
-        }, 2600);
-      }
+  function renderCaptionLangs() {
+    const names = t("langs");
+    capLang.innerHTML = VIDEO.langs.map((c) => `<option value="${c}">${names[c]}</option>`).join("");
+    capLang.value = capLangValue;
+    stagePlay.setAttribute("aria-label", t("playVideo"));
+    renderCaption();
+  }
+
+  capLang.addEventListener("change", () => {
+    capLangValue = capLang.value;
+    try { localStorage.setItem(CAP_LANG_KEY, capLangValue); } catch (_) { /* storage blocked */ }
+    renderCaption();
+  });
+
+  // The player uses YouTube's own controls; captions refresh while it plays.
+  function setCapClock(on) {
+    clearInterval(capClock);
+    capClock = on ? setInterval(renderCaption, 100) : null;
+  }
+
+  function loadYouTubeApi() {
+    if (window.YT && window.YT.Player) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { if (prev) prev(); resolve(); };
+      const s = document.createElement("script");
+      s.src = "https://www.youtube.com/iframe_api";
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  // The video already has English burned in; YouTube's auto captions would
+  // only add a third line. Its captions module loads
+  // after playback starts, so it is switched off then (and again shortly after).
+  function hideYouTubeCaptions(player) {
+    const off = () => {
+      try { player.setOption("captions", "track", {}); } catch (_) { /* not loaded yet */ }
+      try { player.unloadModule("captions"); player.unloadModule("cc"); } catch (_) { /* not loaded yet */ }
     };
-    demoTimer = setTimeout(() => { line = 0; char = lines[0].length; tick(); }, 2600);
+    off();
+    setTimeout(off, 1500);
   }
 
-  function syncCaptionButton() {
-    captionTry.setAttribute("aria-pressed", String(captionLive));
-    $(".stage-try-label", captionTry).textContent = captionLive ? t("tryStop") : t("tryStart");
-  }
-
-  captionTry.addEventListener("click", () => {
-    if (captionLive) { stopAllSpeech(); return; }
-    let committed = "";
-    const ok = startSpeech("caption", {
-      onResult(finalText, interim) {
-        if (finalText) committed = (committed + " " + finalText).trim();
-        const full = (committed + " " + interim).trim();
-        // Show the tail of the sentence, like broadcast captions.
-        captionText.textContent = full.length > 60 ? "…" + full.slice(-60) : full || t("listening");
-      },
-      onStop() {
-        captionLive = false;
-        syncCaptionButton();
-        restartCaptionDemo();
+  // The Play button loads the YouTube player (and its ~1 MB of scripts);
+  // from then on YouTube's own controls take over.
+  stagePlay.addEventListener("click", async () => {
+    if (ytPlayer) return;
+    stagePlay.disabled = true;
+    captionStage.classList.add("is-loading");
+    try {
+      await loadYouTubeApi();
+    } catch (_) {
+      stagePlay.disabled = false;
+      captionStage.classList.remove("is-loading");
+      toast(t("videoError"));
+      return;
+    }
+    const mount = document.createElement("div");
+    $("#stageVideo").appendChild(mount);
+    ytPlayer = new window.YT.Player(mount, {
+      videoId: VIDEO.id,
+      playerVars: { autoplay: 1, playsinline: 1, rel: 0, cc_load_policy: 0, iv_load_policy: 3, hl: state.lang },
+      events: {
+        onReady(e) {
+          stagePlay.disabled = false;
+          captionStage.classList.remove("is-loading");
+          captionStage.classList.add("is-playing");
+          e.target.playVideo();
+        },
+        onStateChange(e) {
+          const S = window.YT.PlayerState;
+          if (e.data === S.PLAYING) {
+            videoStarted = true;
+            hideYouTubeCaptions(e.target);
+          }
+          if (e.data === S.ENDED) videoStarted = false;
+          setCapClock(e.data === S.PLAYING);
+          renderCaption();
+        }
       }
     });
-    if (ok) {
-      captionLive = true;
-      stopCaptionDemo();
-      captionText.textContent = t("listening");
-      syncCaptionButton();
-    }
   });
 
   /* ---------------------------------------------------------
@@ -677,6 +734,7 @@
     tlInput.placeholder = t("tlPlaceholder");
     syncTlMic();
     syncTlStatus();
+    updateCount();
   }
 
   function syncTlStatus() {
@@ -685,13 +743,67 @@
     $("#tlLiveText").textContent = tl.live ? t("tlListening") : tl.busy ? t("tlTranslating") : t("tlReady");
   }
 
+  // Voice limits: one recording lasts at most TL_REC_SECONDS, then the mic rests.
+  // Client-side only — clearing browser storage resets the cooldown.
+  const TL_MAX_WORDS = 50;
+  const TL_REC_SECONDS = 60;
+  const TL_COOLDOWN_SECONDS = 60;
+  const TL_COOLDOWN_KEY = "katagonia-tl-cooldown";
+  let tlRecEnd = 0;   // when the running recording must stop (ms)
+  let tlCoolEnd = 0;  // when the mic unlocks again (ms)
+  let tlClock = null;
+  const secondsLeft = (end) => Math.max(0, Math.ceil((end - Date.now()) / 1000));
+
   function syncTlMic() {
+    const wait = secondsLeft(tlCoolEnd);
+    const label = tl.live ? `${t("tlStop")} (${secondsLeft(tlRecEnd)}s)`
+      : wait ? `${t("tlWait")} ${wait}s` : t("tlSpeak");
+    tlMic.disabled = !tl.live && wait > 0;
+    tlMic.classList.toggle("is-timing", tl.live || wait > 0);
     tlMic.setAttribute("aria-pressed", String(tl.live));
-    tlMic.setAttribute("aria-label", tl.live ? t("tlStop") : t("tlSpeak"));
-    $(".tl-mic-label", tlMic).textContent = tl.live ? t("tlStop") : t("tlSpeak");
+    tlMic.setAttribute("aria-label", label);
+    $(".tl-mic-label", tlMic).textContent = label;
   }
 
-  function updateCount() { tlCount.textContent = `${tlInput.value.length}/500`; }
+  function tickTlClock() {
+    if (tl.live && !secondsLeft(tlRecEnd)) {
+      toast(t("tlMaxTime"));
+      stopAllSpeech(); // onStop starts the cooldown
+    }
+    syncTlMic();
+    if (!tl.live && !secondsLeft(tlCoolEnd)) { clearInterval(tlClock); tlClock = null; }
+  }
+  function runTlClock() { if (!tlClock) tlClock = setInterval(tickTlClock, 250); }
+
+  function saveCooldown(end) {
+    try { localStorage.setItem(TL_COOLDOWN_KEY, String(end)); } catch (_) { /* storage blocked */ }
+  }
+  function startCooldown() {
+    tlCoolEnd = Date.now() + TL_COOLDOWN_SECONDS * 1000;
+    saveCooldown(tlCoolEnd);
+    runTlClock();
+  }
+  // Reloading or leaving mid-recording must not skip the cooldown.
+  window.addEventListener("pagehide", () => { if (tl.live) saveCooldown(Date.now() + TL_COOLDOWN_SECONDS * 1000); });
+  try {
+    tlCoolEnd = Math.min(Number(localStorage.getItem(TL_COOLDOWN_KEY)) || 0, Date.now() + TL_COOLDOWN_SECONDS * 1000);
+  } catch (_) { /* storage blocked */ }
+  if (secondsLeft(tlCoolEnd)) runTlClock();
+
+  // End position of every word. Japanese and Chinese have no spaces.
+  function wordEnds(text) {
+    if (/^(ja|zh)/.test(tl.from) && window.Intl && Intl.Segmenter) {
+      return Array.from(new Intl.Segmenter(tl.from, { granularity: "word" }).segment(text))
+        .filter((s) => s.isWordLike).map((s) => s.index + s.segment.length);
+    }
+    return Array.from(text.matchAll(/\S+/g), (m) => m.index + m[0].length);
+  }
+  function clampWords(text) {
+    const ends = wordEnds(text);
+    return ends.length > TL_MAX_WORDS ? text.slice(0, ends[TL_MAX_WORDS - 1]) : text;
+  }
+
+  function updateCount() { tlCount.textContent = `${wordEnds(tlInput.value).length}/${TL_MAX_WORDS} ${t("tlWords")}`; }
 
   const entityBox = document.createElement("textarea");
   function decodeEntities(str) { entityBox.innerHTML = str; return entityBox.value; }
@@ -741,7 +853,16 @@
     tl.timer = setTimeout(translateNow, delay);
   }
 
-  tlInput.addEventListener("input", () => { updateCount(); scheduleTranslate(); });
+  tlInput.addEventListener("input", () => {
+    const clamped = clampWords(tlInput.value);
+    if (clamped !== tlInput.value) {
+      const caret = Math.min(tlInput.selectionStart, clamped.length);
+      tlInput.value = clamped;
+      tlInput.setSelectionRange(caret, caret);
+    }
+    updateCount();
+    scheduleTranslate();
+  });
 
   tlFrom.addEventListener("change", () => {
     tl.from = tlFrom.value;
@@ -757,7 +878,7 @@
     tlTo.value = tl.to;
     if (!tlOutput.classList.contains("is-error") && tlOutput.textContent.trim()) {
       const prevIn = tlInput.value;
-      tlInput.value = tlOutput.textContent.trim().slice(0, 500);
+      tlInput.value = clampWords(tlOutput.textContent.trim().slice(0, 500));
       showOutput(prevIn);
       tl.cache.set(`${tl.from}|${tl.to}|${tlInput.value.trim()}`, prevIn.trim());
     }
@@ -767,17 +888,26 @@
 
   tlMic.addEventListener("click", () => {
     if (tl.live) { stopAllSpeech(); return; }
+    if (secondsLeft(tlCoolEnd)) return;
     let committed = "";
     const ok = startSpeech("translator", {
       lang: SPEECH_CODES[tl.from],
       onResult(finalText, interim) {
         if (finalText) committed = (committed + " " + finalText).trim();
-        tlInput.value = (committed + " " + interim).trim().slice(0, 500);
+        const heard = (committed + " " + interim).trim();
+        tlInput.value = clampWords(heard.slice(0, 500));
         updateCount();
         scheduleTranslate(finalText ? 150 : 700);
+        // A 51st word, or a finished 50th, fills the quota.
+        const words = wordEnds(heard).length;
+        if (tl.live && (words > TL_MAX_WORDS || (finalText && words === TL_MAX_WORDS))) {
+          toast(t("tlMaxWords"));
+          stopAllSpeech();
+        }
       },
-      onStop() {
+      onStop(failed) {
         tl.live = false;
+        if (!failed) startCooldown(); // a blocked mic recorded nothing
         syncTlMic();
         syncTlStatus();
         scheduleTranslate(0);
@@ -785,6 +915,8 @@
     });
     if (ok) {
       tl.live = true;
+      tlRecEnd = Date.now() + TL_REC_SECONDS * 1000;
+      runTlClock();
       tlInput.value = "";
       showOutput("");
       updateCount();
@@ -827,19 +959,18 @@
   /* ---------------------------------------------------------
      MOTION — reveal-on-scroll, navbar shadow, pause offscreen demo
      --------------------------------------------------------- */
+  // Smooth scroll (Lenis). Skipped for reduced motion, or if the CDN fails.
+  // allowNestedScroll keeps the textareas scrollable on their own.
+  if (window.Lenis && !reduceMotion) {
+    lenis = new window.Lenis({ autoRaf: true, anchors: true, allowNestedScroll: true });
+  }
+
   const navbar = $("#navbar");
   const onScroll = () => navbar.classList.toggle("is-scrolled", window.scrollY > 8);
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
   if ("IntersectionObserver" in window) {
-    // Typing caption demo only runs while its section is on screen.
-    new IntersectionObserver(([entry]) => {
-      captionInView = entry.isIntersecting;
-      if (captionLive) return;
-      if (captionInView) restartCaptionDemo(); else stopCaptionDemo();
-    }).observe($("#captionStage"));
-
     if (!reduceMotion) {
       // Hero: fixed, staggered entrance on load.
       const heroOrder = [".ht-1", ".ht-2", ".hero-better", ".hero-sub", ".btn-go", ".hero-visual"];
@@ -853,7 +984,7 @@
       // Everything else: revealed as it scrolls into view.
       const revealSel = [
         ".features-intro", ".fcard",
-        ".split-copy", ".caption-stage", ".recorder",
+        ".split-copy", ".stage-col", ".recorder",
         ".translator", ".translate-copy",
         ".uc-title", ".uc-card",
         ".faq-intro", ".faq-main",

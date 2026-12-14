@@ -45,6 +45,7 @@
 /* ---------- Reset ---------- */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; scroll-padding-top: var(--nav-h); }
+html.lenis { scroll-behavior: auto; } /* Lenis yang menganimasikan; hindari dobel smooth */
 body {
   font-family: var(--f-jakarta);
   color: #000;
@@ -443,63 +444,112 @@ html[lang="id"] .hero-better-text {
    ========================================================= */
 .live { background: var(--grad-light); }
 .live .lead { max-width: calc(488 * var(--u)); }
-.caption-stage {
-  position: relative;
+/* Column: the video, then the caption-language picker below it
+   (YouTube's own buttons fill the video's corners). */
+.stage-col {
   flex: none;
   align-self: flex-start;
-  margin: calc(213 * var(--u)) calc(61 * var(--u)) 0 0;
-  width: calc(820 * var(--u));
-  height: calc(556 * var(--u));
-  background: #d9d9d9;
+  margin: calc(213 * var(--u)) calc(45 * var(--u)) 0 0; /* right gap = the text's left gap */
+  width: calc(840 * var(--u));
+}
+.caption-stage {
+  position: relative;
+  height: calc(472.5 * var(--u)); /* 16:9 */
+  background: #fff;
   border-radius: calc(25 * var(--u));
   box-shadow: 0 4px 4px 3px rgba(0, 0, 0, .25);
   overflow: hidden;
 }
+.caption-stage.is-playing { background: #111; }
+.stage-video { position: absolute; inset: 0; }
+/* Before play: the Katagonia.Live logo above the centred play button */
+.stage-logo { position: absolute; left: 50%; top: 25%; width: 34%; height: auto; transform: translate(-50%, -50%); }
+/* The whole 16:9 video with YouTube's own player controls. */
+.stage-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.caption-stage.is-playing .stage-logo,
+.caption-stage.is-playing .stage-play { display: none; }
+
+/* Text column as tall as the video: its last line sits on the video's bottom edge */
+.live .split-copy { display: flex; flex-direction: column; height: calc((213 + 472.5) * var(--u)); }
+.live .split-copy .accent-64 { min-height: 0; }
+.live .split-copy .lead { margin-top: auto; }
+
+/* Before play: styled like YouTube's own play button */
+.stage-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: clamp(44px, calc(72 * var(--u)), 72px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(40, 40, 40, .6);
+  color: #fff;
+  transform: translate(-50%, -50%);
+  transition: background .2s;
+}
+.stage-play svg { width: 46%; height: 46%; } /* the icon's own shape already sits optically centred */
+.stage-play:hover { background: rgba(40, 40, 40, .8); }
+.caption-stage.is-loading .stage-play { cursor: progress; opacity: .7; }
+
+.stage-langbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  font: 600 14px/20px var(--f-jakarta);
+  color: var(--primary-1);
+}
+.stage-lang {
+  padding: 6px 12px;
+  border: 1px solid rgba(26, 31, 77, .18);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--primary-1);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Before play: two lines (English "Hello" above, translation below).
+   While the video runs: translation only, just above the video's own
+   black bottom band, where its English captions are burned in.
+   Clicks pass through to the player. */
 .caption-bar {
   position: absolute;
   left: 50%;
-  top: calc(461 * var(--u));
-  transform: translateX(calc(-50% + 16 * var(--u)));
-  min-width: calc(429 * var(--u));
-  max-width: 92%;
-  min-height: calc(48 * var(--u));
-  padding: calc(5 * var(--u)) calc(29 * var(--u));
-  background: rgba(0, 0, 0, .5);
-  text-align: left;
+  bottom: max(10px, calc(18 * var(--u)));
+  z-index: 2;
+  width: max-content;
+  max-width: 80%;
+  padding: calc(5 * var(--u)) calc(16 * var(--u));
+  border-radius: 6px;
+  background: rgba(0, 0, 0, .6);
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+  transition: opacity .25s, bottom .25s var(--ease-out);
+}
+.caption-stage.is-playing .caption-bar { bottom: 12%; } /* just above the video's own captions */
+.caption-stage.is-playing .caption-src { display: none; }
+.caption-stage:not(.has-caption) .caption-bar { opacity: 0; }
+.caption-src {
+  display: block;
+  font-size: max(10px, calc(14 * var(--u)));
+  line-height: 1.35;
+  color: rgba(255, 255, 255, .78);
 }
 .caption-text {
   display: block;
   font-family: var(--f-42dot);
   font-weight: 500;
-  font-size: max(14px, calc(32 * var(--u)));
+  font-size: max(12px, calc(20 * var(--u)));
   letter-spacing: -0.02em;
-  line-height: normal;
+  line-height: 1.3;
   color: #fff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  direction: ltr;
 }
-.caption-text.is-typing::after { content: "▍"; animation: blink 1s steps(1) infinite; margin-left: 2px; opacity: .8; }
-.stage-try {
-  position: absolute;
-  left: calc(24 * var(--u));
-  top: calc(24 * var(--u));
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .85);
-  color: var(--primary-1);
-  font-weight: 600;
-  font-size: 14px;
-  line-height: 20px;
-  transition: background .2s;
-}
-.stage-try:hover { background: #fff; }
-.stage-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--gray); }
-.stage-try[aria-pressed="true"] .stage-dot { background: var(--primary-3); animation: pulse 1.2s infinite; }
 
 /* =========================================================
    4. TRANSLATE
@@ -572,6 +622,8 @@ html[lang="id"] .hero-better-text {
 }
 .tl-mic:hover { background: #e3e7f6; }
 .tl-mic[aria-pressed="true"] { background: rgba(22, 163, 74, .12); color: #15803d; }
+.tl-mic:disabled { opacity: .55; cursor: not-allowed; }
+.tl-mic.is-timing .tl-mic-label { display: inline; font-variant-numeric: tabular-nums; } /* tampil juga di HP */
 .tl-input {
   display: block;
   width: 100%;
@@ -1270,12 +1322,16 @@ html[lang="id"] .hero-better-text {
   .accent-48 { font-size: clamp(22px, 3.4vw, 36px); }
   .split-copy .accent-64, .split-copy .accent-48 { min-height: 0; margin: 14px 0 24px; }
   .split-copy .lead, .live .lead { max-width: 520px; }
-  .caption-stage { margin: 0; align-self: center; width: 100%; max-width: 720px; height: auto; aspect-ratio: 820 / 556; --u: min(.88px, calc((100vw - 64px) / 820)); }
-  .recorder { margin: 0; align-self: center; width: 100%; max-width: 460px; height: calc(805 * var(--u)); --u: min(.72px, calc((100vw - 64px) / 638)); }
+  .stage-col { margin: 0; align-self: center; width: 100%; max-width: 720px; --u: min(.88px, calc((100vw - 64px) / 840)); }
+  .caption-stage { height: auto; aspect-ratio: 16 / 9; }
+  .live .split-copy { height: auto; }
+  .live .split-copy .lead { margin-top: 0; }
+  /* Same width as the text above it */
+  .recorder { margin: 0; align-self: stretch; width: auto; height: calc(805 * var(--u)); --u: min(.72px, calc((100vw - 64px) / 638)); }
 
   /* Translate */
   .translate-wrap { flex-direction: column-reverse; min-height: 0; padding: 64px 32px; gap: 28px; }
-  .translator { margin: 0 auto; width: 100%; max-width: 560px; }
+  .translator { margin: 0; width: 100%; } /* same width as the text above it */
   .translate-copy { margin: 0; padding: 0; }
   .translate-title { width: auto; min-height: 0; font-size: clamp(40px, 6.6vw, 72px); }
   .translate-lead { width: auto; max-width: 600px; margin-top: 16px; }
@@ -1352,8 +1408,9 @@ html[lang="id"] .hero-better-text {
   .display, .translate-title { font-size: clamp(34px, 10vw, 52px); }
   .accent-64 { font-size: clamp(26px, 7.6vw, 40px); }
   .accent-48 br { display: none; }
-  .caption-stage { --u: calc((100vw - 40px) / 820); }
-  .stage-try { left: 10px; top: 10px; padding: 6px 12px; font-size: 12px; }
+  .stage-col { --u: calc((100vw - 40px) / 840); }
+  .stage-langbar { font-size: 13px; margin-top: 10px; }
+  .stage-logo { top: 22%; width: 30%; } /* the play button keeps a 44px minimum, so give it room */
   .caption-bar { max-width: 96%; }
   .recorder { --u: calc((100vw - 40px) / 638); }
   .recorder-title { font-size: 26px; }
