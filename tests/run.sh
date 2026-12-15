@@ -17,8 +17,14 @@ for port in 8099 8098; do
   fi
 done
 
+# Folder session khusus tes (bukan server/sessions/), dihapus saat selesai.
+SESS_DIR="$(cygpath -m "$PWD")/tests/.sessions"
+rm -rf "$SESS_DIR"
+mkdir -p "$SESS_DIR"
+export KATAGONIA_SESSION_DIR="$SESS_DIR"
+
 PIDS=()
-cleanup() { for p in "${PIDS[@]:-}"; do [ -n "$p" ] && kill "$p" 2>/dev/null; done; }
+cleanup() { for p in "${PIDS[@]:-}"; do [ -n "$p" ] && kill "$p" 2>/dev/null; done; rm -rf "$SESS_DIR"; }
 trap cleanup EXIT
 
 KATAGONIA_SESSION_MAX_SHORT=3 KATAGONIA_DB_NAME=katagonia_test "$PHP" -d display_errors=0 -S 127.0.0.1:8099 -t web >/dev/null 2>&1 &

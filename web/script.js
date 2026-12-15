@@ -991,7 +991,7 @@
   /* ---------------------------------------------------------
      10. INIT
      --------------------------------------------------------- */
-  // Hapus data demo lama (login lewat localStorage sudah diganti API server).
+  // Hapus data demo lama (login kini lewat form PHP dan session server).
   try {
     localStorage.removeItem("katagonia-users");
     localStorage.removeItem("katagonia-session");
@@ -1014,5 +1014,11 @@
     toast(t("welcome")(first));
   } else if (flash === "loggedOut") {
     toast(t("loggedOut"));
+    // Buang ?bye=1 dari URL agar refresh/bagikan tidak memunculkan toast lagi.
+    try {
+      const url = new URL(location.href);
+      url.searchParams.delete("bye");
+      history.replaceState(null, "", url.pathname + url.search + url.hash);
+    } catch (_) { /* abaikan */ }
   }
 })();

@@ -13,6 +13,7 @@ $redirect = '';
 
 // Batas per IP untuk semua request (GET dan POST), sebelum hal lain.
 page_guard('register');
+allow_methods(['GET', 'HEAD', 'POST']);
 // Pengguna yang sudah login tidak perlu mendaftar lagi.
 if (current_user() !== null) {
     redirect_to('index.php');
@@ -140,13 +141,13 @@ page_headers($status, $extra);
 
           <div class="<?= field_class($errors, 'name') ?>">
             <label for="name" data-i18n="f.name">Full name</label>
-            <input id="name" name="name" type="text" autocomplete="name" required maxlength="60" value="<?= e($name) ?>">
+            <input id="name" name="name" type="text" autocomplete="name" required maxlength="60" value="<?= e($name) ?>"<?= field_aria($errors, 'name') ?>>
             <?= field_error_html($errors, 'name') ?>
           </div>
 
           <div class="<?= field_class($errors, 'email') ?>">
             <label for="email" data-i18n="f.email">Email</label>
-            <input id="email" name="email" type="email" autocomplete="email" required maxlength="190" placeholder="you@example.com" value="<?= e($email) ?>">
+            <input id="email" name="email" type="email" autocomplete="email" required maxlength="190" placeholder="you@example.com" value="<?= e($email) ?>"<?= field_aria($errors, 'email') ?>>
             <?= field_error_html($errors, 'email') ?>
           </div>
 
@@ -154,7 +155,7 @@ page_headers($status, $extra);
             <div class="<?= field_class($errors, 'password') ?>">
               <label for="password" data-i18n="f.password">Password</label>
               <div class="pw-wrap">
-                <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8">
+                <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8"<?= field_aria($errors, 'password') ?>>
                 <button class="pw-toggle" type="button" data-target="password" data-i18n="f.show">Show</button>
               </div>
               <div class="pw-meter" aria-hidden="true"><i id="pwBar"></i></div>
@@ -165,7 +166,7 @@ page_headers($status, $extra);
             <div class="<?= field_class($errors, 'confirm') ?>">
               <label for="confirm" data-i18n="f.confirm">Confirm password</label>
               <div class="pw-wrap">
-                <input id="confirm" name="confirm" type="password" autocomplete="new-password" required>
+                <input id="confirm" name="confirm" type="password" autocomplete="new-password" required<?= field_aria($errors, 'confirm') ?>>
                 <button class="pw-toggle" type="button" data-target="confirm" data-i18n="f.show">Show</button>
               </div>
               <?= field_error_html($errors, 'confirm') ?>
@@ -173,7 +174,7 @@ page_headers($status, $extra);
           </div>
 
           <div class="<?= field_class($errors, 'terms') ?>">
-            <label class="check check--top"><input type="checkbox" id="terms" name="terms" value="1"<?= $terms ? ' checked' : '' ?>> <span data-i18n="reg.terms">I agree to the Terms of Service and Privacy Policy.</span></label>
+            <label class="check check--top"><input type="checkbox" id="terms" name="terms" value="1"<?= $terms ? ' checked' : '' ?><?= field_aria($errors, 'terms') ?>> <span data-i18n="reg.terms">I agree to the Terms of Service and Privacy Policy.</span></label>
             <?= field_error_html($errors, 'terms') ?>
           </div>
 

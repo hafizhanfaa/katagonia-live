@@ -1,6 +1,7 @@
 <?php
-// Teks pesan (bahasa Inggris). Terjemahan Indonesia ada di web/auth.js,
-// dipilih lewat atribut data-key pada HTML.
+// Teks pesan (bahasa Inggris). Terjemahan Indonesia ada di web/auth.js
+// (halaman login/daftar, dipilih lewat atribut data-key pada HTML) dan
+// di web/script.js (toast di beranda, lewat body[data-flash]).
 return [
     'required'    => 'This field is required.',
     'name'        => 'Please enter your name (at least 2 characters).',

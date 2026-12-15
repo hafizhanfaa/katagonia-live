@@ -12,6 +12,7 @@ $flash = null;
 
 // Batas per IP untuk semua request (GET dan POST), sebelum hal lain.
 page_guard('login');
+allow_methods(['GET', 'HEAD', 'POST']);
 // Pengguna yang sudah login tidak perlu melihat form login.
 if (current_user() !== null) {
     redirect_to('index.php');
@@ -133,14 +134,14 @@ page_headers($status, $extra);
 
           <div class="<?= field_class($errors, 'email') ?>">
             <label for="email" data-i18n="f.email">Email</label>
-            <input id="email" name="email" type="email" autocomplete="email" required maxlength="190" placeholder="you@example.com" value="<?= e($email) ?>">
+            <input id="email" name="email" type="email" autocomplete="email" required maxlength="190" placeholder="you@example.com" value="<?= e($email) ?>"<?= field_aria($errors, 'email') ?>>
             <?= field_error_html($errors, 'email') ?>
           </div>
 
           <div class="<?= field_class($errors, 'password') ?>">
             <label for="password" data-i18n="f.password">Password</label>
             <div class="pw-wrap">
-              <input id="password" name="password" type="password" autocomplete="current-password" required>
+              <input id="password" name="password" type="password" autocomplete="current-password" required<?= field_aria($errors, 'password') ?>>
               <button class="pw-toggle" type="button" data-target="password" data-i18n="f.show">Show</button>
             </div>
             <?= field_error_html($errors, 'password') ?>

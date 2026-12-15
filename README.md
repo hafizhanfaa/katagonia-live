@@ -17,6 +17,31 @@ Situs di `web/` dengan registrasi/login lewat halaman PHP ber-form (`login.php`,
 - Document root harus `web/` saja. Jangan sajikan root repo: `server/` (config, berkas sesi) dan `tests/` tidak boleh bisa diakses lewat HTTP. `server/.htaccess` dan `tests/.htaccess` (`Require all denied`) hanya pengaman tambahan untuk Apache.
 - Di Apache/PHP produksi set `display_errors=Off` (php.ini atau `php_flag display_errors off`) agar error tidak bocor ke respons.
 
+### Konfigurasi Apache (XAMPP)
+
+Taruh di `httpd.conf` atau `extra/httpd-vhosts.conf`, ganti path dengan lokasi repo ini:
+
+```apache
+Alias /katagonia "C:/path/ke/katagonia/web"
+<Directory "C:/path/ke/katagonia/web">
+    Options -Indexes
+    AllowOverride None
+    Require local
+    DirectoryIndex index.php index.html
+    php_admin_flag display_errors off
+</Directory>
+```
+
+### Sebelum situs publik
+
+- [ ] Pakai HTTPS (cookie sesi otomatis diberi `Secure`).
+- [ ] Bersihkan tabel `rate_limits` secara berkala (hapus baris lama).
+- [ ] Batas per IP: kelompokkan alamat IPv6 per /64, bukan per alamat penuh.
+- [ ] Tinjau kebijakan kunci login per email (saat ini menghitung semua percobaan, termasuk yang benar).
+- [ ] Persingkat umur sesi anonim (sesi yang hanya berisi token CSRF).
+- [ ] Set path cookie sesi ke `/katagonia` (sekarang `/`).
+- [ ] Baru setelah semua di atas: hapus `Require local` dari konfigurasi Apache.
+
 ## Tes
 
 `bash tests/run.sh` — membuat/mengimpor DB `katagonia` dan `katagonia_test`, menyalakan server tes di port 8099 dan 8098, menjalankan `tests/web_test.php`, lalu mematikan server. Butuh MySQL aktif.

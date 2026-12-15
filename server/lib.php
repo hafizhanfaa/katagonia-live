@@ -21,6 +21,10 @@ register_shutdown_function(function (): void {
     }
 });
 set_error_handler(function (int $no, string $str, string $file, int $line): bool {
+    // Error yang ditekan dengan @ (error_reporting tidak memuatnya): biarkan PHP yang urus.
+    if (!(error_reporting() & $no)) {
+        return false;
+    }
     throw new ErrorException($str, 0, $no, $file, $line);
 });
 
@@ -53,7 +57,7 @@ function page_headers(int $status, array $extra = []): void
     }
 }
 
-/** Halaman sederhana berisi satu pesan (dipakai untuk 429 dan 500). */
+/** Halaman sederhana berisi satu pesan (dipakai untuk 403, 405, 429 dan 500). */
 function render_message_page(int $status, string $message, array $headers = []): never
 {
     if (!headers_sent()) {
@@ -61,13 +65,23 @@ function render_message_page(int $status, string $message, array $headers = []):
     }
     echo '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1.0">'
-        . '<title>Katagonia Live</title></head><body><p>' . e($message) . '</p></body></html>';
+        . '<title>Katagonia Live</title></head><body><p>' . e($message) . '</p>'
+        . '<p><a href="index.php">Back to home</a></p></body></html>';
     exit;
 }
 
 function render_error_page(int $status): never
 {
     render_message_page($status, msg('server'));
+}
+
+/** Tolak (405) bila metode request tidak ada di daftar. Panggil tepat setelah page_guard(). */
+function allow_methods(array $methods): void
+{
+    $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+    if (!in_array($method, $methods, true)) {
+        render_message_page(405, 'Method not allowed.', ['Allow' => implode(', ', $methods)]);
+    }
 }
 
 /** Pengalihan 303 (Post/Redirect/GET). */
@@ -110,14 +124,20 @@ function field_class(array $errors, string $field): string
     return isset($errors[$field]) ? 'field has-error' : 'field';
 }
 
+/** Atribut aria untuk input yang errornya dirender server (kosong bila tak ada error). */
+function field_aria(array $errors, string $field): string
+{
+    return isset($errors[$field]) ? ' aria-invalid="true" aria-describedby="' . e($field) . '-error"' : '';
+}
+
 /** <p> pesan error untuk satu field (kosong bila tak ada error). */
 function field_error_html(array $errors, string $field): string
 {
     $key = $errors[$field] ?? null;
     if ($key === null) {
-        return '<p class="field-error" aria-live="polite"></p>';
+        return '<p class="field-error" id="' . e($field) . '-error" aria-live="polite"></p>';
     }
-    return '<p class="field-error" aria-live="polite" data-key="' . e($key) . '">' . e(msg($key)) . '</p>';
+    return '<p class="field-error" id="' . e($field) . '-error" aria-live="polite" data-key="' . e($key) . '">' . e(msg($key)) . '</p>';
 }
 
 /** <p> pesan umum di atas tombol submit (tersembunyi bila kosong). */
@@ -311,12 +331,15 @@ function is_https(): bool
     return !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
 }
 
-function start_session(?bool $remember = null): void
+/** Mulai session. Umur cookie diatur belakangan oleh resend_session_cookie(). */
+function start_session(): void
 {
     if (session_status() === PHP_SESSION_ACTIVE) {
         return;
     }
-    $dir = __DIR__ . '/sessions';
+    // KATAGONIA_SESSION_DIR hanya dipakai oleh tes.
+    $custom = getenv('KATAGONIA_SESSION_DIR');
+    $dir = $custom !== false && $custom !== '' ? $custom : __DIR__ . '/sessions';
     if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
         throw new RuntimeException('cannot create session dir');
     }
@@ -325,7 +348,7 @@ function start_session(?bool $remember = null): void
     ini_set('session.gc_maxlifetime', (string) REMEMBER_SECONDS);
     ini_set('session.use_strict_mode', '1');
     session_set_cookie_params([
-        'lifetime' => $remember ? REMEMBER_SECONDS : 0,
+        'lifetime' => 0,
         'path' => '/',
         'secure' => is_https(),
         'httponly' => true,
@@ -379,7 +402,7 @@ function resend_session_cookie(bool $remember): void
 
 function begin_session(int $uid, bool $remember): void
 {
-    start_session($remember);
+    start_session();
     session_regenerate_id(true);
     $_SESSION['csrf'] = bin2hex(random_bytes(32));   // token baru setelah login
     $_SESSION['uid'] = $uid;

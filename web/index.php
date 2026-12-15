@@ -3,8 +3,10 @@ require __DIR__ . '/../server/lib.php';
 
 // Batas per IP untuk semua request, sebelum hal lain.
 page_guard('index');
+allow_methods(['GET', 'HEAD']);
 
 $user = current_user();   // tidak memulai session bila tak ada cookie
+$csrf = $user !== null ? csrf_token() : '';   // token form logout
 $flash = null;
 if ($user !== null && flash_take('notice') === 'welcome') {
     $flash = 'welcome';
@@ -71,7 +73,7 @@ page_headers(200);
             <div class="user-drop" id="userDrop" hidden>
               <p class="user-email" id="userEmail"><?= e((string) $user['email']) ?></p>
               <form method="post" action="logout.php">
-                <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+                <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
                 <button type="submit" id="logoutBtn" data-i18n="nav.logout">Log out</button>
               </form>
             </div>
