@@ -36,6 +36,12 @@ function e(?string $s): string
     return htmlspecialchars($s ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+/** Alamat CSS/JS + waktu ubah file, supaya browser tidak memakai cache lama. */
+function asset(string $file): string
+{
+    return e($file . '?v=' . filemtime(__DIR__ . '/../web/' . $file));
+}
+
 /** Teks pesan bahasa Inggris dari server/messages.php. Kunci tak dikenal -> 'server'. */
 function msg(string $key): string
 {

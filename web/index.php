@@ -36,7 +36,7 @@ page_headers(200);
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=42dot+Sans:wght@500&family=EB+Garamond:wght@500&family=Geist:wght@800;900&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="<?= asset('style.css') ?>">
 </head>
 <body<?= $flash !== null ? ' data-flash="' . e($flash) . '"' : '' ?>>
 
@@ -416,7 +416,7 @@ page_headers(200);
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js"></script>
-  <script src="captions.js"></script>
-  <script src="script.js"></script>
+  <script src="<?= asset('captions.js') ?>"></script>
+  <script src="<?= asset('script.js') ?>"></script>
 </body>
 </html>

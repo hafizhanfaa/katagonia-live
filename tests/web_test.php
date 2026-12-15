@@ -483,6 +483,14 @@ check('links updated', $ok, $detail);
 $r = (new Client())->get('/index.php');
 check('pricing links to plain register.php', has($r, 'href="register.php"') && !has($r, '?plan='), '');
 
+// berkas CSS/JS diberi versi agar browser tidak memakai cache lama
+foreach (['/login.php' => ['style.css', 'auth.css', 'auth.js'], '/register.php' => ['style.css', 'auth.css', 'auth.js'], '/index.php' => ['style.css', 'captions.js', 'script.js']] as $p => $files) {
+    $b = (new Client())->get($p)['body'];
+    foreach ($files as $f) {
+        check("versioned asset $f on $p", (bool) preg_match('/(?:href|src)="' . preg_quote($f, '/') . '\?v=\d+"/', $b), '');
+    }
+}
+
 reset_db();
 echo "\n$passes passed, $failures failed\n";
 exit($failures > 0 ? 1 : 0);

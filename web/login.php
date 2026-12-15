@@ -89,8 +89,8 @@ page_headers($status, $extra);
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@800;900&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="auth.css">
+  <link rel="stylesheet" href="<?= asset('style.css') ?>">
+  <link rel="stylesheet" href="<?= asset('auth.css') ?>">
 </head>
 <body class="auth-body grid-surface"<?= $flash !== null ? " data-flash=\"" . e($flash) . "\"" : "" ?>>
 
@@ -161,6 +161,6 @@ page_headers($status, $extra);
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="auth.js"></script>
+  <script src="<?= asset('auth.js') ?>"></script>
 </body>
 </html>
