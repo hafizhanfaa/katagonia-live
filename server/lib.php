@@ -185,7 +185,7 @@ function client_ip(): string
     return $_SERVER['REMOTE_ADDR'] ?? 'unknown';
 }
 
-/** Rate limit untuk GET halaman (120 per menit per halaman per IP). */
+/** Rate limit 120/60s per IP per halaman. Dipanggil PERTAMA pada setiap request (GET dan POST) ke tiap halaman. */
 function page_guard(string $page): void
 {
     $retry = rate_hit('page:' . $page . ':' . client_ip(), 120, 60);

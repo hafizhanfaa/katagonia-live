@@ -11,9 +11,8 @@ $email = '';
 $terms = false;
 $redirect = '';
 
-if (!$isPost) {
-    page_guard('register');
-}
+// Batas per IP untuk semua request (GET dan POST), sebelum hal lain.
+page_guard('register');
 // Pengguna yang sudah login tidak perlu mendaftar lagi.
 if (current_user() !== null) {
     redirect_to('index.php');

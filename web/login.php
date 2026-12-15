@@ -10,9 +10,8 @@ $email = '';
 $remember = true;      // "Ingat saya" tercentang secara bawaan
 $flash = null;
 
-if (!$isPost) {
-    page_guard('login');
-}
+// Batas per IP untuk semua request (GET dan POST), sebelum hal lain.
+page_guard('login');
 // Pengguna yang sudah login tidak perlu melihat form login.
 if (current_user() !== null) {
     redirect_to('index.php');
@@ -38,6 +37,8 @@ if ($isPost) {
             $errors['password'] = 'required';
         } elseif (strlen($password) > 72) {
             $errors['password'] = 'passwordLong';
+        } elseif (preg_match('/\p{Cc}/u', $password) !== 0) {
+            $errors['password'] = 'password';   // karakter kontrol / UTF-8 rusak
         }
 
         if ($errors) {
@@ -58,8 +59,7 @@ if ($isPost) {
                 password_hash($password, PASSWORD_DEFAULT);
                 $ok = false;
             }
-            // Password berisi karakter kontrol tidak mungkin valid (pendaftaran menolaknya).
-            if ($ok && preg_match('/\p{Cc}/u', $password) === 0) {
+            if ($ok) {
                 begin_session((int) $row['id'], $remember);
                 flash_set('notice', 'welcome');
                 redirect_to(safe_redirect($redirect));

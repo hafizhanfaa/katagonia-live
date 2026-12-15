@@ -290,6 +290,13 @@ foreach ($targets as $in => $want) {
 }
 check('open redirect blocked', $ok, $detail);
 
+reset_db();
+make_user();
+$r = login(new Client(), ['password' => "abcd\x001234"]);
+check('login password with NUL is 422', $r['status'] === 422 && has($r, 'data-key="password"'), dbg($r));
+$r = login(new Client(), ['password' => str_repeat('a', 73)]);
+check('login password 73 bytes is 422', $r['status'] === 422 && has($r, 'data-key="passwordLong"'), dbg($r));
+
 /* ---------- XSS / SQL injection ---------- */
 
 reset_db();
@@ -352,6 +359,14 @@ for ($i = 0; $i < 121; $i++) {
     $codes[] = $r['status'];
 }
 check('rate limit GET login.php', count(array_unique(array_slice($codes, 0, 120))) === 1 && $codes[0] === 200 && $codes[120] === 429 && $retryOk($r), $codes[0] . '..' . $codes[120]);
+
+reset_db();
+$codes = [];
+for ($i = 0; $i < 121; $i++) {
+    $r = (new Client())->req('POST', '/login.php', ['email' => 'a@b.co', 'password' => 'x']);
+    $codes[] = $r['status'];
+}
+check('rate limit POST without cookie/csrf', count(array_unique(array_slice($codes, 0, 120))) === 1 && $codes[0] === 403 && $codes[120] === 429 && $retryOk($r), $codes[0] . '..' . $codes[120]);
 
 /* ---------- Session, errors, misc ---------- */
 
