@@ -186,11 +186,10 @@ page_headers(200);
         <!-- Live translator: type or speak, get a translation (styled like the Figma illustration) -->
         <div class="translator" id="translator">
           <div class="tl-head">
-            <span class="tl-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="tl-head-title">INTERPRET / LIVE SESSION</span>
             <span class="tl-live" id="tlLive"><i aria-hidden="true"></i><span id="tlLiveText">READY</span></span>
           </div>
 
+          <div class="tl-body">
           <div class="tl-pane">
             <div class="tl-row">
               <label class="sr-only" for="tlFrom" data-i18n="tl.from">Translate from</label>
@@ -201,7 +200,7 @@ page_headers(200);
               </button>
             </div>
             <label class="sr-only" for="tlInput" data-i18n="tl.inputLabel">Text to translate</label>
-            <textarea class="tl-input" id="tlInput" maxlength="500" rows="3">Good morning, everyone. Welcome to today's meeting.</textarea>
+            <textarea class="tl-input" id="tlInput" maxlength="500" rows="3"></textarea>
             <div class="tl-meta">
               <div class="tl-wave" id="tlWave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
               <span class="tl-count" id="tlCount">0/50 words</span>
@@ -218,16 +217,16 @@ page_headers(200);
               <select class="tl-select" id="tlTo"></select>
               <span class="tl-state" id="tlState" data-i18n="tl.translated">TRANSLATED</span>
             </div>
-            <p class="tl-output" id="tlOutput" aria-live="polite">Selamat pagi semuanya. Selamat datang di rapat hari ini.</p>
+            <p class="tl-output" id="tlOutput" aria-live="polite"></p>
             <div class="tl-actions">
               <button class="tl-btn" id="tlListen" type="button" data-i18n="tl.listen">🔊 Listen</button>
               <button class="tl-btn" id="tlCopy" type="button" data-i18n="tl.copy">Copy</button>
             </div>
           </div>
+          </div>
 
           <div class="tl-foot">
             <span data-i18n="tl.foot">Real-time voice translation</span>
-            <span>Powered by MyMemory</span>
           </div>
         </div>
         <div class="translate-copy">
