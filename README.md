@@ -1,6 +1,6 @@
 # Katagonia
 
-Situs statis di `web/` dengan registrasi/login lewat API PHP + MySQL (`web/api/`, logika di `server/`).
+Situs di `web/` dengan registrasi/login lewat halaman PHP ber-form (`login.php`, `register.php`, `logout.php`, `index.php`) + MySQL; logika di `server/`.
 
 ## Menjalankan
 
@@ -10,7 +10,7 @@ Situs statis di `web/` dengan registrasi/login lewat API PHP + MySQL (`web/api/`
    `C:/xampp/mysql/bin/mysql.exe -uroot -e "CREATE DATABASE katagonia CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"`
    (atau jalankan `CREATE DATABASE katagonia CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;` di tab SQL phpMyAdmin), lalu
    `C:/xampp/mysql/bin/mysql.exe -uroot katagonia < server/database.sql`
-4. Jalankan server: `C:/xampp/php/php.exe -d display_errors=0 -S localhost:8000 -t web`, lalu buka http://localhost:8000.
+4. Buka lewat Apache XAMPP di http://localhost/katagonia/ (pastikan `DirectoryIndex index.php` di konfigurasi Apache), atau jalankan server bawaan PHP: `C:/xampp/php/php.exe -d display_errors=0 -S localhost:8000 -t web`, lalu buka http://localhost:8000.
 
 ## Keamanan deployment
 
@@ -19,4 +19,4 @@ Situs statis di `web/` dengan registrasi/login lewat API PHP + MySQL (`web/api/`
 
 ## Tes
 
-`bash tests/run.sh` — membuat/mengimpor DB `katagonia` dan `katagonia_test`, menyalakan server tes di port 8099 dan 8098, menjalankan `tests/api_test.php`, lalu mematikan server. Butuh MySQL aktif.
+`bash tests/run.sh` — membuat/mengimpor DB `katagonia` dan `katagonia_test`, menyalakan server tes di port 8099 dan 8098, menjalankan `tests/web_test.php`, lalu mematikan server. Butuh MySQL aktif.

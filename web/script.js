@@ -135,7 +135,6 @@
       filePrefix: "katagonia-transcript",
       welcome: (name) => `Welcome, ${name}!`,
       loggedOut: "You have been logged out.",
-      logoutFailed: "Couldn't log out. Please try again.",
       tlPlaceholder: "Type or speak something to translate…",
       tlListening: "LISTENING",
       tlTranslating: "TRANSLATING",
@@ -172,7 +171,6 @@
       filePrefix: "transkrip-katagonia",
       welcome: (name) => `Selamat datang, ${name}!`,
       loggedOut: "Anda telah keluar.",
-      logoutFailed: "Gagal keluar. Silakan coba lagi.",
       tlPlaceholder: "Ketik atau ucapkan sesuatu untuk diterjemahkan…",
       tlListening: "MENDENGARKAN",
       tlTranslating: "MENERJEMAHKAN",
@@ -317,58 +315,24 @@
     if (navMenu.classList.contains("is-open") && !e.target.closest(".nav-panel")) setMenu(false);
   });
 
-  /* Session (server-side; cookie set by api/login.php & api/register.php) */
+  /* User menu (rendered by index.php only when logged in) */
   const userMenu = $("#userMenu");
-  const userDrop = $("#userDrop");
-  const userBtn = $("#userBtn");
-  async function fetchSession() {
-    try {
-      const res = await fetch("api/me.php", { credentials: "same-origin" });
-      if (!res.ok) return null;
-      const data = await res.json();
-      return data && data.user ? data.user : null;
-    } catch (_) { return null; }
+  if (userMenu) {
+    const userDrop = $("#userDrop");
+    const userBtn = $("#userBtn");
+    userBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = userDrop.hidden;
+      userDrop.hidden = !open;
+      userBtn.setAttribute("aria-expanded", String(open));
+    });
+    document.addEventListener("click", (e) => {
+      if (!userDrop.hidden && !e.target.closest("#userMenu")) {
+        userDrop.hidden = true;
+        userBtn.setAttribute("aria-expanded", "false");
+      }
+    });
   }
-  async function renderSession() {
-    const s = await fetchSession();
-    $("#loginBtn").hidden = !!s;
-    userMenu.hidden = !s;
-    if (s) {
-      const first = (s.name || s.email || "").trim().split(/\s+/)[0] || "User";
-      $("#userName").textContent = first;
-      $("#userAvatar").textContent = first.charAt(0).toUpperCase();
-      $("#userEmail").textContent = s.email || "";
-    }
-    return s;
-  }
-  userBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const open = userDrop.hidden;
-    userDrop.hidden = !open;
-    userBtn.setAttribute("aria-expanded", String(open));
-  });
-  document.addEventListener("click", (e) => {
-    if (!userDrop.hidden && !e.target.closest("#userMenu")) {
-      userDrop.hidden = true;
-      userBtn.setAttribute("aria-expanded", "false");
-    }
-  });
-  $("#logoutBtn").addEventListener("click", async () => {
-    let ok = false;
-    try {
-      const res = await fetch("api/logout.php", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: "{}"
-      });
-      ok = res.ok;
-    } catch (_) { ok = false; }
-    if (!ok) { toast(t("logoutFailed")); return; }
-    userDrop.hidden = true;
-    await renderSession();
-    toast(t("loggedOut"));
-  });
 
   let lenis = null; // diisi di bagian MOTION
   $("#backTop").addEventListener("click", () => {
@@ -1042,14 +1006,13 @@
   applyLanguage(initial === "id" ? "id" : "en");
   syncRecorderState();
 
-  // Coming back from login/register → greet the user once.
-  const params = new URLSearchParams(location.search);
-  renderSession().then((session) => {
-    if (params.has("welcome") && session) {
-      toast(UI[state.lang].welcome((session.name || "").split(/\s+/)[0] || session.email));
-      params.delete("welcome");
-      const qs = params.toString();
-      history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
-    }
-  });
+  // One-time toast from the server (body[data-flash]); text only via textContent.
+  const flash = document.body.dataset.flash;
+  if (flash === "welcome") {
+    const nameEl = $("#userName");
+    const first = nameEl ? nameEl.textContent.trim().split(/\s+/)[0] : "";
+    toast(t("welcome")(first));
+  } else if (flash === "loggedOut") {
+    toast(t("loggedOut"));
+  }
 })();

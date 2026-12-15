@@ -388,6 +388,91 @@ foreach (['/../server/config.php', '/api/../../server/config.php'] as $p) {
 $r = (new Client())->get('/api/me.php');
 check('old api removed', $r['status'] === 404, dbg($r));
 
+/* ---------- Beranda & logout ---------- */
+
+reset_db();
+make_user();
+$c = new Client();
+login($c);
+$r = $c->get('/index.php');
+check('index shows user', $r['status'] === 200 && has($r, 'id="userMenu"') && has($r, 'Budi') && has($r, 'budi@example.com')
+    && has($r, 'action="logout.php"') && preg_match('/name="csrf" value="[a-f0-9]{64}"/', $r['body']) === 1
+    && substr_count($r['body'], 'data-flash="welcome"') === 1 && !has($r, 'id="loginBtn"'), dbg($r));
+$r = $c->get('/index.php');
+check('welcome flash only once', $r['status'] === 200 && !has($r, 'data-flash'), dbg($r));
+
+$r = (new Client())->get('/index.php');
+check('index anonymous', $r['status'] === 200 && has($r, 'id="loginBtn"') && !has($r, 'id="userMenu"') && !has($r, 'logout.php')
+    && $r['cookies'] === [], dbg($r) . ' cookies=' . json_encode($r['cookies']));
+
+reset_db();
+$c = new Client();
+reg($c, ['name' => '<script>alert(1)</script>']);
+login($c);
+$r = $c->get('/index.php');
+check('xss name on index', has($r, '&lt;script&gt;alert(1)&lt;/script&gt;') && !has($r, '<script>alert(1)'), dbg($r));
+
+reset_db();
+make_user();
+$c = new Client();
+login($c);
+$r = $c->get('/logout.php');
+check('logout GET is 405', $r['status'] === 405 && ($r['headers']['allow'] ?? '') === 'POST', dbg($r));
+$r = $c->req('POST', '/logout.php', []);
+check('logout without csrf', $r['status'] === 403, dbg($r));
+$r = $c->req('POST', '/logout.php', ['csrf' => str_repeat('a', 64)]);
+check('logout wrong csrf', $r['status'] === 403, dbg($r));
+$r = $c->get('/index.php');
+check('still logged in after failed logout', has($r, 'id="userMenu"'), dbg($r));
+$tok = $c->token('/index.php');
+$r = $c->req('POST', '/logout.php', ['csrf' => $tok]);
+check('logout success', $r['status'] === 303 && ($r['headers']['location'] ?? '') === 'index.php?bye=1', dbg($r));
+$r = $c->get('/index.php?bye=1');
+check('after logout anonymous with toast', has($r, 'id="loginBtn"') && !has($r, 'id="userMenu"') && has($r, 'data-flash="loggedOut"'), dbg($r));
+$r = $c->get('/index.php');
+check('bye flag only with query', !has($r, 'data-flash'), dbg($r));
+
+reset_db();
+$codes = [];
+for ($i = 0; $i < 31; $i++) {
+    $c = new Client();
+    $tok = $c->token('/login.php');
+    $r = $c->req('POST', '/logout.php', ['csrf' => $tok]);
+    $codes[] = $r['status'];
+}
+check('logout rate limit', $codes === array_merge(array_fill(0, 30, 303), [429]) && $retryOk($r), json_encode($codes));
+
+reset_db();
+$c = new Client();
+$codes = [];
+for ($i = 0; $i < 121; $i++) {
+    $r = $c->get('/index.php');
+    $codes[] = $r['status'];
+}
+check('index rate limit', count(array_unique(array_slice($codes, 0, 120))) === 1 && $codes[0] === 200 && $codes[120] === 429 && $retryOk($r), $codes[0] . '..' . $codes[120]);
+
+reset_db();
+make_user();
+$c = new Client();
+login($c);
+sleep(4);
+$r = $c->get('/index.php');
+check('session expiry on index', $r['status'] === 200 && has($r, 'id="loginBtn"') && !has($r, 'id="userMenu"'), dbg($r));
+
+reset_db();
+$ok = true;
+$detail = '';
+foreach (['/index.php', '/login.php', '/register.php'] as $p) {
+    $b = (new Client())->get($p)['body'];
+    if (preg_match('/(?:href|src|action)="(?!https?:)[^"]*\.html(?:[?#"])/', $b) || str_contains($b, 'api/')) {
+        $ok = false;
+        $detail .= " $p";
+    }
+}
+check('links updated', $ok, $detail);
+$r = (new Client())->get('/index.php');
+check('pricing links to plain register.php', has($r, 'href="register.php"') && !has($r, '?plan='), '');
+
 reset_db();
 echo "\n$passes passed, $failures failed\n";
 exit($failures > 0 ? 1 : 0);
