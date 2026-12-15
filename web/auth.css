@@ -233,3 +233,9 @@
   .auth-form-wrap { padding: 26px 20px 28px; }
   .field-grid { grid-template-columns: 1fr; }
 }
+
+/* Sembunyikan ikon mata bawaan Edge: sudah ada tombol Show/Hide sendiri */
+.pw-wrap input::-ms-reveal,
+.pw-wrap input::-ms-clear {
+  display: none;
+}
