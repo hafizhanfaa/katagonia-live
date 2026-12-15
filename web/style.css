@@ -245,6 +245,7 @@ html[lang="id"] .flag-id { display: block; }
   flex-direction: column;
   gap: 10px;
 }
+.user-drop form { display: contents; }   /* form tak mengubah tata letak dropdown */
 .user-email { font-size: 13px; color: var(--text-body); word-break: break-all; }
 .user-drop button {
   height: 40px;

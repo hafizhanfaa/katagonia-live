@@ -1,3 +1,29 @@
+<?php
+require __DIR__ . '/../server/lib.php';
+
+// Batas per IP untuk semua request, sebelum hal lain.
+page_guard('index');
+allow_methods(['GET', 'HEAD']);
+
+$user = current_user();   // tidak memulai session bila tak ada cookie
+$csrf = $user !== null ? csrf_token() : '';   // token form logout
+$flash = null;
+if ($user !== null && flash_take('notice') === 'welcome') {
+    $flash = 'welcome';
+} elseif (($_GET['bye'] ?? null) === '1' && $user === null) {
+    $flash = 'loggedOut';
+}
+
+$first = '';
+$initial = '';
+if ($user !== null) {
+    $parts = preg_split('/\s+/u', trim((string) $user['name']), -1, PREG_SPLIT_NO_EMPTY);
+    $first = $parts[0] ?? (string) $user['email'];
+    $initial = mb_strtoupper(mb_substr($first, 0, 1, 'UTF-8'), 'UTF-8');
+}
+
+page_headers(200);
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,9 +36,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=42dot+Sans:wght@500&family=EB+Garamond:wght@500&family=Geist:wght@800;900&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="<?= asset('style.css') ?>">
 </head>
-<body>
+<body<?= $flash !== null ? ' data-flash="' . e($flash) . '"' : '' ?>>
 
   <!-- ============ NAVBAR ============ -->
   <header class="navbar" id="navbar">
@@ -36,17 +62,23 @@
             <span class="flag flag-id" aria-hidden="true"></span>
             <span class="lang-code" id="langCode">EN</span>
           </button>
-          <a class="btn-login" href="login.html" id="loginBtn" data-i18n="nav.login">Login</a>
-          <div class="user-menu" id="userMenu" hidden>
+<?php if ($user === null): ?>
+          <a class="btn-login" href="login.php" id="loginBtn" data-i18n="nav.login">Login</a>
+<?php else: ?>
+          <div class="user-menu" id="userMenu">
             <button class="btn-login user-btn" id="userBtn" type="button" aria-expanded="false" aria-controls="userDrop">
-              <span class="user-avatar" id="userAvatar" aria-hidden="true">K</span>
-              <span class="user-name" id="userName">User</span>
+              <span class="user-avatar" id="userAvatar" aria-hidden="true"><?= e($initial) ?></span>
+              <span class="user-name" id="userName"><?= e($first) ?></span>
             </button>
             <div class="user-drop" id="userDrop" hidden>
-              <p class="user-email" id="userEmail"></p>
-              <button type="button" id="logoutBtn" data-i18n="nav.logout">Log out</button>
+              <p class="user-email" id="userEmail"><?= e((string) $user['email']) ?></p>
+              <form method="post" action="logout.php">
+                <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                <button type="submit" id="logoutBtn" data-i18n="nav.logout">Log out</button>
+              </form>
             </div>
           </div>
+<?php endif; ?>
         </div>
       </div>
       <button class="nav-burger" id="navBurger" type="button" aria-expanded="false" aria-controls="navMenu" aria-label="Menu">
@@ -315,7 +347,7 @@
                 <li data-i18n="price.s.f3">Single-event workflow</li>
               </ul>
             </div>
-            <a class="plan-btn" href="register.html?plan=starter" data-i18n="price.s.btn">Choose Starter &nbsp;↗</a>
+            <a class="plan-btn" href="register.php" data-i18n="price.s.btn">Choose Starter &nbsp;↗</a>
           </article>
 
           <article class="plan plan--featured">
@@ -331,7 +363,7 @@
                 <li data-i18n="price.p.f3">Multilingual event workflow</li>
               </ul>
             </div>
-            <a class="plan-btn plan-btn--filled" href="register.html?plan=pro" data-i18n="price.p.btn">Choose Pro &nbsp;↗</a>
+            <a class="plan-btn plan-btn--filled" href="register.php" data-i18n="price.p.btn">Choose Pro &nbsp;↗</a>
           </article>
 
           <article class="plan">
@@ -384,7 +416,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js"></script>
-  <script src="captions.js"></script>
-  <script src="script.js"></script>
+  <script src="<?= asset('captions.js') ?>"></script>
+  <script src="<?= asset('script.js') ?>"></script>
 </body>
 </html>

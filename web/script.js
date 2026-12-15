@@ -315,46 +315,24 @@
     if (navMenu.classList.contains("is-open") && !e.target.closest(".nav-panel")) setMenu(false);
   });
 
-  /* Session (set by login.html / register.html via auth.js) */
-  const SESSION_KEY = "katagonia-session";
-  function readSession() {
-    try {
-      const raw = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch (_) { return null; }
-  }
+  /* User menu (rendered by index.php only when logged in) */
   const userMenu = $("#userMenu");
-  const userDrop = $("#userDrop");
-  const userBtn = $("#userBtn");
-  function renderSession() {
-    const s = readSession();
-    $("#loginBtn").hidden = !!s;
-    userMenu.hidden = !s;
-    if (s) {
-      const first = (s.name || s.email || "").trim().split(/\s+/)[0] || "User";
-      $("#userName").textContent = first;
-      $("#userAvatar").textContent = first.charAt(0).toUpperCase();
-      $("#userEmail").textContent = s.email || "";
-    }
+  if (userMenu) {
+    const userDrop = $("#userDrop");
+    const userBtn = $("#userBtn");
+    userBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = userDrop.hidden;
+      userDrop.hidden = !open;
+      userBtn.setAttribute("aria-expanded", String(open));
+    });
+    document.addEventListener("click", (e) => {
+      if (!userDrop.hidden && !e.target.closest("#userMenu")) {
+        userDrop.hidden = true;
+        userBtn.setAttribute("aria-expanded", "false");
+      }
+    });
   }
-  userBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const open = userDrop.hidden;
-    userDrop.hidden = !open;
-    userBtn.setAttribute("aria-expanded", String(open));
-  });
-  document.addEventListener("click", (e) => {
-    if (!userDrop.hidden && !e.target.closest("#userMenu")) {
-      userDrop.hidden = true;
-      userBtn.setAttribute("aria-expanded", "false");
-    }
-  });
-  $("#logoutBtn").addEventListener("click", () => {
-    try { sessionStorage.removeItem(SESSION_KEY); localStorage.removeItem(SESSION_KEY); } catch (_) { /* ignore */ }
-    userDrop.hidden = true;
-    renderSession();
-    toast(t("loggedOut"));
-  });
 
   let lenis = null; // diisi di bagian MOTION
   $("#backTop").addEventListener("click", () => {
@@ -1136,6 +1114,12 @@
   /* ---------------------------------------------------------
      10. INIT
      --------------------------------------------------------- */
+  // Hapus data demo lama (login kini lewat form PHP dan session server).
+  try {
+    localStorage.removeItem("katagonia-users");
+    localStorage.removeItem("katagonia-session");
+    sessionStorage.removeItem("katagonia-session");
+  } catch (_) { /* storage blocked */ }
   let initial = "en";
   const param = new URLSearchParams(location.search).get("lang");
   if (param === "id" || param === "en") initial = param;
@@ -1144,15 +1128,20 @@
   }
   applyLanguage(initial === "id" ? "id" : "en");
   syncRecorderState();
-  renderSession();
 
-  // Coming back from login/register → greet the user once.
-  const params = new URLSearchParams(location.search);
-  const session = readSession();
-  if (params.has("welcome") && session) {
-    toast(UI[state.lang].welcome((session.name || "").split(/\s+/)[0] || session.email));
-    params.delete("welcome");
-    const qs = params.toString();
-    history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+  // One-time toast from the server (body[data-flash]); text only via textContent.
+  const flash = document.body.dataset.flash;
+  if (flash === "welcome") {
+    const nameEl = $("#userName");
+    const first = nameEl ? nameEl.textContent.trim().split(/\s+/)[0] : "";
+    toast(t("welcome")(first));
+  } else if (flash === "loggedOut") {
+    toast(t("loggedOut"));
+    // Buang ?bye=1 dari URL agar refresh/bagikan tidak memunculkan toast lagi.
+    try {
+      const url = new URL(location.href);
+      url.searchParams.delete("bye");
+      history.replaceState(null, "", url.pathname + url.search + url.hash);
+    } catch (_) { /* abaikan */ }
   }
 })();
