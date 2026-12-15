@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Menjalankan tes API. Butuh MySQL XAMPP aktif.
+# Menjalankan tes form PHP. Butuh MySQL XAMPP aktif.
 set -u
 cd "$(dirname "$0")/.."
 PHP="${PHP:-C:/xampp/php/php.exe}"
@@ -29,7 +29,7 @@ PIDS+=($!)
 for port in 8099 8098; do
   ready=0
   for _ in $(seq 1 50); do
-    if curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$port/api/me.php"; then ready=1; break; fi
+    if curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$port/__ping"; then ready=1; break; fi
     sleep 0.2
   done
   if [ "$ready" != 1 ]; then
@@ -38,6 +38,6 @@ for port in 8099 8098; do
   fi
 done
 
-"$PHP" tests/api_test.php
+"$PHP" tests/web_test.php
 status=$?
 exit $status

@@ -1,8 +1,9 @@
 /* =========================================================
-   Katagonia Live — auth.js (login.html & register.html)
-   Talks to the PHP + MySQL API in api/ (register.php, login.php).
-   The session lives in an HttpOnly cookie set by the server; this
-   file never stores passwords or session tokens.
+   Katagonia Live — auth.js (login.php & register.php)
+   Hanya untuk tampilan: ganti bahasa, lihat/sembunyikan password,
+   meter kekuatan, kunci tombol saat submit, dan toast.
+   Validasi dan login dikerjakan server (PHP); file ini tidak pernah
+   menyimpan password atau token sesi.
    ========================================================= */
 (() => {
   "use strict";
@@ -11,10 +12,9 @@
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
   const LANG_KEY = "katagonia-lang";
-  const PREFILL_KEY = "katagonia-registered-email"; // hanya email, dibaca sekali di login.html
 
   /* ---------------------------------------------------------
-     Translations (English lives in the HTML)
+     Translations (English lives in the HTML / server/messages.php)
      --------------------------------------------------------- */
   const ID = {
     "auth.back": "Kembali ke beranda",
@@ -43,12 +43,8 @@
     "f.email": "Email",
     "f.password": "Kata sandi",
     "f.confirm": "Konfirmasi kata sandi",
-    "f.plan": "Paket",
     "f.show": "Lihat",
-    "f.pwHint": "Minimal 8 karakter, berisi huruf dan angka.",
-    "plan.starter": "Dasar — acara satu kali",
-    "plan.pro": "Pro — acara rutin",
-    "plan.enterprise": "Bisnis — acara besar"
+    "f.pwHint": "Minimal 8 karakter, berisi huruf dan angka."
   };
 
   const MSG = {
@@ -66,12 +62,12 @@
       wrong: "Email or password is incorrect.",
       rateLimited: "Too many attempts. Please try again later.",
       server: "Something went wrong on our side. Please try again.",
-      network: "Can't reach the server. Check your connection and try again.",
+      csrf: "Your session expired. Please try again.",
       working: "Please wait…",
       strength: ["Too weak", "Weak", "Fair", "Good", "Strong"],
-      created: "Account created! Taking you to log in…",
       pleaseLogin: "Your account is ready. Please log in.",
-      loggedIn: "Logged in! Redirecting…"
+      welcome: "Logged in! Welcome back.",
+      loggedOut: "You have been logged out."
     },
     id: {
       langAria: "Switch to English",
@@ -87,12 +83,12 @@
       wrong: "Email atau kata sandi salah.",
       rateLimited: "Terlalu banyak percobaan. Coba lagi nanti.",
       server: "Terjadi kesalahan di server kami. Silakan coba lagi.",
-      network: "Tidak dapat menghubungi server. Periksa koneksi Anda lalu coba lagi.",
+      csrf: "Sesi Anda kedaluwarsa. Silakan coba lagi.",
       working: "Mohon tunggu…",
       strength: ["Terlalu lemah", "Lemah", "Cukup", "Baik", "Kuat"],
-      created: "Akun berhasil dibuat! Mengalihkan ke halaman masuk…",
       pleaseLogin: "Akun Anda sudah siap. Silakan masuk.",
-      loggedIn: "Berhasil masuk! Mengalihkan…"
+      welcome: "Berhasil masuk! Selamat datang kembali.",
+      loggedOut: "Anda telah keluar."
     }
   };
 
@@ -116,10 +112,10 @@
       const input = document.getElementById(btn.dataset.target);
       btn.textContent = input.type === "text" ? m("hide") : m("show");
     });
-    // re-translate visible errors
+    // pesan error dari server membawa data-key: terjemahkan ulang
     $$(".field-error").forEach((p) => { if (p.dataset.key) p.textContent = m(p.dataset.key); });
     const alertEl = $("#formAlert");
-    if (alertEl.dataset.key) alertEl.textContent = m(alertEl.dataset.key);
+    if (alertEl && alertEl.dataset.key) alertEl.textContent = m(alertEl.dataset.key);
     updateStrength();
     try { localStorage.setItem(LANG_KEY, next); } catch (_) { /* ignore */ }
   }
@@ -137,70 +133,24 @@
   }
 
   /* ---------------------------------------------------------
-     API
-     --------------------------------------------------------- */
-  async function api(path, body) {
-    const res = await fetch(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "same-origin",
-      body: JSON.stringify(body)
-    });
-    let data = null;
-    try { data = await res.json(); } catch (_) { /* non-JSON body */ }
-    return { status: res.status, data: data || {} };
-  }
-
-  // Map a failed API response onto the form.
-  function showApiError(res, inputs) {
-    const { status, data } = res;
-    if (status === 409 && data.error === "exists") {
-      setError(inputs.email, "exists"); inputs.email.focus();
-    } else if (status === 422 && data.error === "validation" && inputs[data.field]) {
-      setError(inputs[data.field], data.field); inputs[data.field].focus();
-    } else if (status === 401 && data.error === "wrong") {
-      setAlert("wrong");
-    } else if (status === 429) {
-      setAlert("rateLimited");
-    } else {
-      setAlert("server");
-    }
-  }
-
-  function goHome() {
-    const back = new URLSearchParams(location.search).get("redirect");
-    const safe = back && /^[\w\-./#?=&]+$/.test(back) && !back.includes("//") ? back : "index.html";
-    location.href = safe + (safe.includes("?") ? "&" : "?") + "welcome=1";
-  }
-
-  // Setelah daftar: ke halaman login (parameter redirect ikut diteruskan).
-  function goLogin() {
-    const next = new URLSearchParams({ registered: "1" });
-    const back = new URLSearchParams(location.search).get("redirect");
-    if (back) next.set("redirect", back);
-    location.href = "login.html?" + next.toString();
-  }
-
-  /* ---------------------------------------------------------
      Field helpers
      --------------------------------------------------------- */
-  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-  function setError(input, key) {
+  // Hapus pesan error sebuah field (dipakai saat pengguna mengetik lagi).
+  function clearError(input) {
     const field = input.closest(".field");
+    if (!field) return;
     const p = $(".field-error", field);
-    field.classList.toggle("has-error", !!key);
-    input.setAttribute("aria-invalid", key ? "true" : "false");
-    p.dataset.key = key || "";
-    p.textContent = key ? m(key) : "";
-    return !key;
+    field.classList.remove("has-error");
+    input.setAttribute("aria-invalid", "false");
+    if (p) { delete p.dataset.key; p.textContent = ""; }
   }
 
-  function setAlert(key) {
+  function clearAlert() {
     const el = $("#formAlert");
-    el.dataset.key = key || "";
-    el.textContent = key ? m(key) : "";
-    el.hidden = !key;
+    if (!el) return;
+    delete el.dataset.key;
+    el.textContent = "";
+    el.hidden = true;
   }
 
   $$(".pw-toggle").forEach((btn) => {
@@ -213,10 +163,9 @@
     });
   });
 
-  // Clear an error as soon as the user edits the field.
-  $$(".field input, .field select").forEach((input) => {
-    input.addEventListener("input", () => { setError(input, null); setAlert(null); });
-    input.addEventListener("change", () => { setError(input, null); setAlert(null); });
+  $$(".field input").forEach((input) => {
+    input.addEventListener("input", () => { clearError(input); clearAlert(); });
+    input.addEventListener("change", () => { clearError(input); clearAlert(); });
   });
 
   /* Password strength (register page) */
@@ -255,97 +204,17 @@
     else if (btn.dataset.label) btn.innerHTML = btn.dataset.label;
   }
 
-  /* ---------------------------------------------------------
-     Register
-     --------------------------------------------------------- */
-  const registerForm = $("#registerForm");
-  if (registerForm) {
-    registerForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      setAlert(null);
-      const name = $("#name");
-      const email = $("#email");
-      const password = $("#password");
-      const confirm = $("#confirm");
-      const terms = $("#terms");
-
-      const okName = setError(name, name.value.trim().length < 2 ? (name.value.trim() ? "name" : "required") : null);
-      const okEmail = setError(email, !email.value.trim() ? "required" : !EMAIL_RE.test(email.value.trim()) ? "email" : null);
-      const pw = password.value;
-      const okPw = setError(password, !pw ? "required" : new TextEncoder().encode(pw).length > 72 ? "passwordLong" : (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) ? "password" : null);
-      const okConfirm = setError(confirm, !confirm.value ? "required" : confirm.value !== pw ? "confirm" : null);
-      const okTerms = setError(terms, terms.checked ? null : "terms");
-
-      if (!(okName && okEmail && okPw && okConfirm && okTerms)) {
-        const firstBad = $(".field.has-error input", registerForm);
-        if (firstBad) firstBad.focus();
-        return;
-      }
-
-      lockForm(registerForm, true);
-      try {
-        const res = await api("api/register.php", {
-          name: name.value.trim(),
-          email: email.value.trim().toLowerCase(),
-          password: pw
-        });
-        if (res.status === 201) {
-          try { sessionStorage.setItem(PREFILL_KEY, email.value.trim().toLowerCase()); } catch (_) { /* ignore */ }
-          toast(m("created"));
-          setTimeout(goLogin, 900);
-          return;
-        }
-        showApiError(res, { name, email, password });
-      } catch (_) {
-        setAlert("network");
-      }
-      lockForm(registerForm, false);
-    });
-  }
-
-  /* ---------------------------------------------------------
-     Login
-     --------------------------------------------------------- */
-  const loginForm = $("#loginForm");
-  if (loginForm) {
-    loginForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      setAlert(null);
-      const email = $("#email");
-      const password = $("#password");
-      const okEmail = setError(email, !email.value.trim() ? "required" : !EMAIL_RE.test(email.value.trim()) ? "email" : null);
-      const okPw = setError(password, password.value ? null : "required");
-      if (!(okEmail && okPw)) {
-        const firstBad = $(".field.has-error input", loginForm);
-        if (firstBad) firstBad.focus();
-        return;
-      }
-
-      lockForm(loginForm, true);
-      try {
-        const res = await api("api/login.php", {
-          email: email.value.trim().toLowerCase(),
-          password: password.value,
-          remember: $("#remember").checked
-        });
-        if (res.status === 200) {
-          toast(m("loggedIn"));
-          setTimeout(goHome, 600);
-          return;
-        }
-        showApiError(res, { email, password });
-        if (res.status === 401) password.select();
-      } catch (_) {
-        setAlert("network");
-      }
-      lockForm(loginForm, false);
-    });
-  }
+  // Saat form dikirim ke server, kunci tombol agar tidak terkirim dua kali.
+  $$(".auth-form").forEach((form) => {
+    form.addEventListener("submit", () => lockForm(form, true));
+  });
+  // Tombol "kembali" browser memulihkan halaman dari cache: buka kunci lagi.
+  window.addEventListener("pageshow", () => $$(".auth-form").forEach((f) => lockForm(f, false)));
 
   /* ---------------------------------------------------------
      Init
      --------------------------------------------------------- */
-  // Hapus data demo lama (login lewat localStorage sudah diganti API server).
+  // Hapus data demo lama (login lewat localStorage sudah diganti server).
   try {
     localStorage.removeItem("katagonia-users");
     localStorage.removeItem("katagonia-session");
@@ -355,18 +224,11 @@
   try { initial = localStorage.getItem(LANG_KEY) || "en"; } catch (_) { /* ignore */ }
   applyLanguage(initial === "id" ? "id" : "en");
 
-  // Baru selesai mendaftar: isi email otomatis dan minta pengguna masuk.
-  if (loginForm) {
-    const params = new URLSearchParams(location.search);
-    if (params.has("registered")) {
-      let prefill = null;
-      try { prefill = sessionStorage.getItem(PREFILL_KEY); sessionStorage.removeItem(PREFILL_KEY); } catch (_) { /* ignore */ }
-      if (prefill) $("#email").value = prefill;
-      toast(m("pleaseLogin"));
-      (prefill ? $("#password") : $("#email")).focus();
-      params.delete("registered");
-      const qs = params.toString();
-      history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
-    }
-  }
+  // Pesan sekali-baca dari server (mis. pleaseLogin setelah daftar) -> toast.
+  const flash = document.body.dataset.flash;
+  if (flash && MSG.en[flash]) toast(m(flash));
+
+  // Fokus ke kolom pertama yang salah (setelah server merender ulang form).
+  const firstBad = $(".field.has-error input");
+  if (firstBad) firstBad.focus();
 })();

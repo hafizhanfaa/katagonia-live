@@ -5,43 +5,131 @@ ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 error_reporting(E_ALL);
 
-const JSON_FLAGS = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE;
 const SESSION_NAME = 'KATAGONIA_SID';
 const REMEMBER_SECONDS = 2592000;
 
+// Error tak terduga: tampilkan halaman 500 generik, detail hanya masuk log.
 set_exception_handler(function (Throwable $e): void {
     error_log('katagonia: ' . get_class($e) . ': ' . $e->getMessage());
-    json_out(500, ['error' => 'server']);
+    render_error_page(500);
 });
 register_shutdown_function(function (): void {
     $e = error_get_last();
     if ($e && in_array($e['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true) && !headers_sent()) {
         error_log('katagonia fatal: ' . $e['message']);
-        http_response_code(500);
-        header('Content-Type: application/json; charset=utf-8');
-        header('X-Content-Type-Options: nosniff');
-        header('Cache-Control: no-store');
-        echo '{"error":"server"}';
+        render_error_page(500);
     }
 });
 set_error_handler(function (int $no, string $str, string $file, int $line): bool {
     throw new ErrorException($str, 0, $no, $file, $line);
 });
 
-function json_out(int $status, array $data, array $headers = []): never
+/* ---------- Tampilan dasar ---------- */
+
+/** Escape data untuk HTML. Wajib dipakai untuk semua data yang dicetak. */
+function e(?string $s): string
+{
+    return htmlspecialchars($s ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+/** Teks pesan bahasa Inggris dari server/messages.php. Kunci tak dikenal -> 'server'. */
+function msg(string $key): string
+{
+    static $all = null;
+    $all ??= require __DIR__ . '/messages.php';
+    return $all[$key] ?? $all['server'];
+}
+
+/** Header standar halaman HTML. */
+function page_headers(int $status, array $extra = []): void
+{
+    http_response_code($status);
+    header('Content-Type: text/html; charset=utf-8');
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: DENY');
+    header('Cache-Control: no-store');
+    foreach ($extra as $name => $value) {
+        header($name . ': ' . $value);
+    }
+}
+
+/** Halaman sederhana berisi satu pesan (dipakai untuk 429 dan 500). */
+function render_message_page(int $status, string $message, array $headers = []): never
 {
     if (!headers_sent()) {
-        http_response_code($status);
-        header('Content-Type: application/json; charset=utf-8');
-        header('X-Content-Type-Options: nosniff');
+        page_headers($status, $headers);
+    }
+    echo '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">'
+        . '<meta name="viewport" content="width=device-width, initial-scale=1.0">'
+        . '<title>Katagonia Live</title></head><body><p>' . e($message) . '</p></body></html>';
+    exit;
+}
+
+function render_error_page(int $status): never
+{
+    render_message_page($status, msg('server'));
+}
+
+/** Pengalihan 303 (Post/Redirect/GET). */
+function redirect_to(string $path, array $headers = []): never
+{
+    if (!headers_sent()) {
+        http_response_code(303);
+        header('Location: ' . $path);
         header('Cache-Control: no-store');
         foreach ($headers as $name => $value) {
             header($name . ': ' . $value);
         }
     }
-    echo json_encode($data, JSON_FLAGS) ?: '{"error":"server"}';
     exit;
 }
+
+/** Tujuan setelah login: hanya halaman .php relatif di situs ini, selain itu index.php. */
+function safe_redirect(?string $target): string
+{
+    $re = '/\A(?!.*\.\.)[A-Za-z0-9_\-\/]*[A-Za-z0-9_\-]\.php(\?[A-Za-z0-9_\-=&%]*)?(#[A-Za-z0-9_\-]*)?\z/';
+    if ($target === null || $target === '' || $target[0] === '/' || strlen($target) > 200
+        || !preg_match($re, $target)) {
+        return 'index.php';
+    }
+    return $target;
+}
+
+/** Nilai string dari $_POST (selain string, mis. array, dianggap kosong). */
+function post_str(string $key): string
+{
+    $v = $_POST[$key] ?? '';
+    return is_string($v) ? $v : '';
+}
+
+/* ---------- Potongan HTML form ---------- */
+
+/** Atribut class untuk .field; menandai error bila ada. */
+function field_class(array $errors, string $field): string
+{
+    return isset($errors[$field]) ? 'field has-error' : 'field';
+}
+
+/** <p> pesan error untuk satu field (kosong bila tak ada error). */
+function field_error_html(array $errors, string $field): string
+{
+    $key = $errors[$field] ?? null;
+    if ($key === null) {
+        return '<p class="field-error" aria-live="polite"></p>';
+    }
+    return '<p class="field-error" aria-live="polite" data-key="' . e($key) . '">' . e(msg($key)) . '</p>';
+}
+
+/** <p> pesan umum di atas tombol submit (tersembunyi bila kosong). */
+function alert_html(?string $key): string
+{
+    if ($key === null) {
+        return '<p class="form-alert" id="formAlert" role="alert" hidden></p>';
+    }
+    return '<p class="form-alert" id="formAlert" role="alert" data-key="' . e($key) . '">' . e(msg($key)) . '</p>';
+}
+
+/* ---------- Database ---------- */
 
 function db(): PDO
 {
@@ -67,7 +155,13 @@ function db(): PDO
     return $pdo;
 }
 
-function rate_limit(string $bucket, int $max, int $windowSec): void
+/* ---------- Rate limit ---------- */
+
+/**
+ * Catat satu percobaan pada "bucket". Mengembalikan detik Retry-After bila
+ * batas terlewati, selain itu null. Atomik lewat INSERT ... ON DUPLICATE KEY.
+ */
+function rate_hit(string $bucket, int $max, int $windowSec): ?int
 {
     $now = time();
     $pdo = db();
@@ -81,46 +175,92 @@ function rate_limit(string $bucket, int $max, int $windowSec): void
     $st->execute([$bucket]);
     $row = $st->fetch();
     if ($row && (int) $row['hits'] > $max) {
-        $retry = max(1, (int) $row['window_start'] + $windowSec - $now);
-        json_out(429, ['error' => 'rate_limited'], ['Retry-After' => (string) $retry]);
+        return max(1, (int) $row['window_start'] + $windowSec - $now);
+    }
+    return null;
+}
+
+function client_ip(): string
+{
+    return $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+}
+
+/** Rate limit untuk GET halaman (120 per menit per halaman per IP). */
+function page_guard(string $page): void
+{
+    $retry = rate_hit('page:' . $page . ':' . client_ip(), 120, 60);
+    if ($retry !== null) {
+        render_message_page(429, msg('rateLimited'), ['Retry-After' => (string) $retry]);
     }
 }
 
-function guard(string $method, string $endpoint, int $max, int $windowSec): void
+/**
+ * Pemeriksaan setiap POST, berurutan: Origin -> CSRF -> rate limit per IP.
+ * Mengembalikan null bila lolos; jika tidak, array status/key (dan retry)
+ * yang dipakai pemanggil untuk merender ulang form.
+ */
+function post_check(string $endpoint, int $max, int $windowSec): ?array
 {
-    if (($_SERVER['REQUEST_METHOD'] ?? '') !== $method) {
-        json_out(405, ['error' => 'method'], ['Allow' => $method]);
-    }
-    if ($method === 'POST') {
-        $origin = $_SERVER['HTTP_ORIGIN'] ?? null;
-        if ($origin !== null) {
-            $host = parse_url($origin, PHP_URL_HOST);
-            $port = parse_url($origin, PHP_URL_PORT);
-            $originHost = $host === null || $host === false ? '' : strtolower($host . ($port ? ':' . $port : ''));
-            if ($originHost === '' || $originHost !== strtolower($_SERVER['HTTP_HOST'] ?? '')) {
-                json_out(403, ['error' => 'forbidden']);
-            }
-        }
-        $type = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0]));
-        if ($type !== 'application/json') {
-            json_out(415, ['error' => 'unsupported_media']);
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? null;
+    if ($origin !== null) {
+        $host = parse_url($origin, PHP_URL_HOST);
+        $port = parse_url($origin, PHP_URL_PORT);
+        $originHost = $host === null || $host === false ? '' : strtolower($host . ($port ? ':' . $port : ''));
+        if ($originHost === '' || $originHost !== strtolower($_SERVER['HTTP_HOST'] ?? '')) {
+            return ['status' => 403, 'key' => 'csrf'];
         }
     }
-    rate_limit($endpoint . ':' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'), $max, $windowSec);
+    if (!csrf_ok($_POST['csrf'] ?? null)) {
+        return ['status' => 403, 'key' => 'csrf'];
+    }
+    $retry = rate_hit($endpoint . ':' . client_ip(), $max, $windowSec);
+    if ($retry !== null) {
+        return ['status' => 429, 'key' => 'rateLimited', 'retry' => $retry];
+    }
+    return null;
 }
 
-function read_json(): array
+/* ---------- CSRF & flash ---------- */
+
+/** Token CSRF untuk form (memulai session anonim bila perlu). */
+function csrf_token(): string
 {
-    $raw = file_get_contents('php://input', false, null, 0, 65537);
-    if ($raw === false || $raw === '' || strlen($raw) > 65536) {
-        json_out(400, ['error' => 'bad_request']);
+    start_session();
+    if (!isset($_SESSION['csrf']) || !is_string($_SESSION['csrf'])) {
+        $_SESSION['csrf'] = bin2hex(random_bytes(32));
     }
-    $data = json_decode($raw, true);
-    if (!is_array($data) || ltrim($raw)[0] !== '{') {
-        json_out(400, ['error' => 'bad_request']);
-    }
-    return $data;
+    return $_SESSION['csrf'];
 }
+
+function csrf_ok(mixed $token): bool
+{
+    if (!is_string($token) || !preg_match('/\A[a-f0-9]{64}\z/', $token) || !isset($_COOKIE[SESSION_NAME])) {
+        return false;
+    }
+    start_session();
+    $expected = $_SESSION['csrf'] ?? null;
+    return is_string($expected) && hash_equals($expected, $token);
+}
+
+/** Simpan pesan sekali-baca untuk request berikutnya. */
+function flash_set(string $key, string $value): void
+{
+    start_session();
+    $_SESSION['flash'][$key] = $value;
+}
+
+function flash_take(string $key): ?string
+{
+    if (!isset($_COOKIE[SESSION_NAME])) {
+        return null;
+    }
+    start_session();
+    $v = $_SESSION['flash'][$key] ?? null;
+    unset($_SESSION['flash'][$key]);
+    return is_string($v) ? $v : null;
+}
+
+/* ---------- Validasi ---------- */
 
 function valid_email(mixed $v): ?string
 {
@@ -133,6 +273,38 @@ function valid_email(mixed $v): ?string
     }
     return $e;
 }
+
+/** Nama: trim, 2-60 karakter, tanpa karakter kontrol. */
+function valid_name(mixed $v): ?string
+{
+    if (!is_string($v)) {
+        return null;
+    }
+    $name = trim($v);
+    $len = preg_match('//u', $name) ? mb_strlen($name, 'UTF-8') : 0;
+    if ($len < 2 || $len > 60 || preg_match('/\p{Cc}/u', $name)) {
+        return null;
+    }
+    return $name;
+}
+
+/** Aturan password pendaftaran. null = valid, selain itu kunci pesan error. */
+function password_rule_key(mixed $pw): ?string
+{
+    if (!is_string($pw) || $pw === '') {
+        return 'required';
+    }
+    if (strlen($pw) > 72) {
+        return 'passwordLong';
+    }
+    if (strlen($pw) < 8 || preg_match('/\p{Cc}/u', $pw) !== 0
+        || !preg_match('/[A-Za-z]/', $pw) || !preg_match('/[0-9]/', $pw)) {
+        return 'password';
+    }
+    return null;
+}
+
+/* ---------- Session ---------- */
 
 function is_https(): bool
 {
@@ -176,13 +348,44 @@ function destroy_session(): void
     ]);
 }
 
+/**
+ * Kirim ulang cookie sesi dengan umur yang benar. Diperlukan karena sesi anonim
+ * (untuk token CSRF) sudah dimulai sebelum login, jadi parameter cookie awal
+ * tidak tahu pilihan "ingat saya". Max-Age hanya dikirim bila remember.
+ */
+function resend_session_cookie(bool $remember): void
+{
+    // Buang Set-Cookie sesi sebelumnya (dari session_regenerate_id) agar hanya ada satu.
+    $others = [];
+    foreach (headers_list() as $h) {
+        if (stripos($h, 'Set-Cookie: ' . SESSION_NAME . '=') !== 0) {
+            $others[] = $h;
+        }
+    }
+    header_remove('Set-Cookie');
+    foreach ($others as $h) {
+        header($h, false);
+    }
+    $cookie = SESSION_NAME . '=' . session_id() . '; path=/; HttpOnly; SameSite=Lax';
+    if ($remember) {
+        $cookie .= '; Max-Age=' . REMEMBER_SECONDS
+            . '; Expires=' . gmdate('D, d M Y H:i:s', time() + REMEMBER_SECONDS) . ' GMT';
+    }
+    if (is_https()) {
+        $cookie .= '; Secure';
+    }
+    header('Set-Cookie: ' . $cookie, false);
+}
+
 function begin_session(int $uid, bool $remember): void
 {
     start_session($remember);
     session_regenerate_id(true);
+    $_SESSION['csrf'] = bin2hex(random_bytes(32));   // token baru setelah login
     $_SESSION['uid'] = $uid;
     $_SESSION['remember'] = $remember;
     $_SESSION['login_at'] = time();
+    resend_session_cookie($remember);
 }
 
 function session_max_age(bool $remember): int
@@ -194,6 +397,7 @@ function session_max_age(bool $remember): int
     return $remember ? REMEMBER_SECONDS : 86400;
 }
 
+/** Pengguna yang sedang login (dibaca dari DB), atau null. */
 function current_user(): ?array
 {
     if (!isset($_COOKIE[SESSION_NAME])) {
@@ -202,8 +406,7 @@ function current_user(): ?array
     start_session();
     $uid = $_SESSION['uid'] ?? null;
     if (!is_int($uid)) {
-        destroy_session();   // sesi asing/kosong: hapus berkas & cookie
-        return null;
+        return null;   // sesi anonim (hanya token CSRF): biarkan
     }
     if (time() - (int) ($_SESSION['login_at'] ?? 0) > session_max_age((bool) ($_SESSION['remember'] ?? false))) {
         destroy_session();
@@ -212,18 +415,4 @@ function current_user(): ?array
     $st = db()->prepare('SELECT id, name, email, plan FROM users WHERE id = ?');
     $st->execute([$uid]);
     return $st->fetch() ?: null;
-}
-
-function require_auth(): array
-{
-    $user = current_user();
-    if ($user === null) {
-        json_out(401, ['error' => 'auth']);
-    }
-    return $user;
-}
-
-function public_user(array $row): array
-{
-    return ['name' => $row['name'], 'email' => $row['email'], 'plan' => $row['plan']];
 }
