@@ -87,7 +87,7 @@ $c = new Client();
 $r = reg($c);
 check('register 201 returns user', $r['status'] === 201 && $r['json']['user'] === ['name' => 'Budi', 'email' => 'budi@example.com', 'plan' => 'starter'], dbg($r));
 $r = $c->req('GET', '/api/me.php', null, []);
-check('me returns user after register', $r['status'] === 200 && ($r['json']['user']['email'] ?? '') === 'budi@example.com', dbg($r));
+check('register does not log in', $r['status'] === 200 && $r['json'] === ['user' => null], dbg($r));
 $r = (new Client())->req('GET', '/api/me.php', null, []);
 check('me without session is null', $r['status'] === 200 && $r['json'] === ['user' => null], dbg($r));
 
@@ -242,8 +242,9 @@ check('empty object body 422', $r['status'] === 422 && $r['json']['field'] === '
 
 // session expiry (server 8099 runs with KATAGONIA_SESSION_MAX_SHORT=3)
 reset_db();
+reg(new Client());
 $c = new Client();
-reg($c);
+$c->post('/api/login.php', ['email' => 'budi@example.com', 'password' => 'abcd1234']);
 $r = $c->req('GET', '/api/me.php', null, []);
 check('session valid before expiry', ($r['json']['user']['email'] ?? '') === 'budi@example.com', dbg($r));
 sleep(4);

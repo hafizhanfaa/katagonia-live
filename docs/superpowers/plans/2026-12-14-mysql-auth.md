@@ -37,7 +37,7 @@
 - Test: `tests/api_test.php`, `tests/run.sh`
 
 **Interfaces (Produces):**
-- `POST api/register.php` `{name,email,password,plan?,remember?}` → 201 `{user:{name,email,plan}}`; 422 `{error:"validation",field:"name|email|password|plan"}`; 409 `{error:"exists"}`. Langsung login.
+- `POST api/register.php` `{name,email,password,plan?,remember?}` → 201 `{user:{name,email,plan}}`; 422 `{error:"validation",field:"name|email|password"}`; 409 `{error:"exists"}`. Tidak membuat sesi — frontend mengarahkan ke login.html (2026-12-15).
 - `POST api/login.php` `{email,password,remember}` → 200 `{user}`; 401 `{error:"wrong"}`; 422 validation.
 - `POST api/logout.php` → 200 `{ok:true}`.
 - `GET api/me.php` → 200 `{user}` atau `{user:null}`.

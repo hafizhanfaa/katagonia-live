@@ -11,6 +11,7 @@
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
   const LANG_KEY = "katagonia-lang";
+  const PREFILL_KEY = "katagonia-registered-email"; // hanya email, dibaca sekali di login.html
 
   /* ---------------------------------------------------------
      Translations (English lives in the HTML)
@@ -68,7 +69,8 @@
       network: "Can't reach the server. Check your connection and try again.",
       working: "Please wait…",
       strength: ["Too weak", "Weak", "Fair", "Good", "Strong"],
-      created: "Account created! Redirecting…",
+      created: "Account created! Taking you to log in…",
+      pleaseLogin: "Your account is ready. Please log in.",
       loggedIn: "Logged in! Redirecting…"
     },
     id: {
@@ -88,7 +90,8 @@
       network: "Tidak dapat menghubungi server. Periksa koneksi Anda lalu coba lagi.",
       working: "Mohon tunggu…",
       strength: ["Terlalu lemah", "Lemah", "Cukup", "Baik", "Kuat"],
-      created: "Akun berhasil dibuat! Mengalihkan…",
+      created: "Akun berhasil dibuat! Mengalihkan ke halaman masuk…",
+      pleaseLogin: "Akun Anda sudah siap. Silakan masuk.",
       loggedIn: "Berhasil masuk! Mengalihkan…"
     }
   };
@@ -168,6 +171,14 @@
     const back = new URLSearchParams(location.search).get("redirect");
     const safe = back && /^[\w\-./#?=&]+$/.test(back) && !back.includes("//") ? back : "index.html";
     location.href = safe + (safe.includes("?") ? "&" : "?") + "welcome=1";
+  }
+
+  // Setelah daftar: ke halaman login (parameter redirect ikut diteruskan).
+  function goLogin() {
+    const next = new URLSearchParams({ registered: "1" });
+    const back = new URLSearchParams(location.search).get("redirect");
+    if (back) next.set("redirect", back);
+    location.href = "login.html?" + next.toString();
   }
 
   /* ---------------------------------------------------------
@@ -276,12 +287,12 @@
         const res = await api("api/register.php", {
           name: name.value.trim(),
           email: email.value.trim().toLowerCase(),
-          password: pw,
-          remember: true
+          password: pw
         });
         if (res.status === 201) {
+          try { sessionStorage.setItem(PREFILL_KEY, email.value.trim().toLowerCase()); } catch (_) { /* ignore */ }
           toast(m("created"));
-          setTimeout(goHome, 700);
+          setTimeout(goLogin, 900);
           return;
         }
         showApiError(res, { name, email, password });
@@ -343,4 +354,19 @@
   let initial = "en";
   try { initial = localStorage.getItem(LANG_KEY) || "en"; } catch (_) { /* ignore */ }
   applyLanguage(initial === "id" ? "id" : "en");
+
+  // Baru selesai mendaftar: isi email otomatis dan minta pengguna masuk.
+  if (loginForm) {
+    const params = new URLSearchParams(location.search);
+    if (params.has("registered")) {
+      let prefill = null;
+      try { prefill = sessionStorage.getItem(PREFILL_KEY); sessionStorage.removeItem(PREFILL_KEY); } catch (_) { /* ignore */ }
+      if (prefill) $("#email").value = prefill;
+      toast(m("pleaseLogin"));
+      (prefill ? $("#password") : $("#email")).focus();
+      params.delete("registered");
+      const qs = params.toString();
+      history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+    }
+  }
 })();

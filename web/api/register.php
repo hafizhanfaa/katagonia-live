@@ -19,7 +19,6 @@ if (!is_string($password) || strlen($password) < 8 || strlen($password) > 72
     json_out(422, ['error' => 'validation', 'field' => 'password']);
 }
 $plan = 'starter';   // paket tidak pernah diambil dari klien
-$remember = ($in['remember'] ?? false) === true;
 
 try {
     $st = db()->prepare('INSERT INTO users (name, email, password_hash, plan) VALUES (?, ?, ?, ?)');
@@ -30,8 +29,6 @@ try {
     }
     throw $e;
 }
-$id = (int) db()->lastInsertId();
-
-begin_session($id, $remember);
+// Pendaftaran tidak membuat sesi: pengguna diarahkan ke halaman login dan masuk sendiri.
 
 json_out(201, ['user' => public_user(['name' => $name, 'email' => $email, 'plan' => $plan])]);
