@@ -1,5 +1,5 @@
 # python3 measure.py film.mp4 outsheet.jpg : timing, blinks, stray jumps, edge fill, contact sheet
-import sys,json,subprocess,numpy as np
+import os,sys,json,subprocess,numpy as np
 from PIL import Image
 from shots import shots
 f,sheet=sys.argv[1:3]; S=shots(json.load(open('cap/en/meta.json'))['rects'],'en')

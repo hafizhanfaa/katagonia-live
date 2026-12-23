@@ -40,5 +40,5 @@ void render(const Cam*c,const Tex*P,const Tex*H,int W,int Hh,uint8_t*out){
     float dl=sqrtf(d[0]*d[0]+d[1]*d[1]+d[2]*d[2]),ca=fabsf(d[2]/dl),fall=.90f+.10f*ssf(.90f,1,ca);
     float qx=(fx/W-.5f)*2,qy=(fy/Hh-.5f)*2*Hh/W,vg=1-.15f*ssf(.3f,1.25f,sqrtf(qx*qx+qy*qy));
     float gr=(hs(x+7919,y,c->seed*3+1)+hs(x,y+104729,c->seed*5+2)-1)*.026f,v[3];
-    for(int k=0;k<3;k++){float q=(o[k]*.975f+g[k]*.025f)*fall*vg+.0035f*(1+.15f*k)*(1-.6f*fy/Hh);q*=c->expo;q=q/(1+.05f*q*q);v[k]=powf(q<0?0:q>1?1:q,1/2.2f);}
+    for(int k=0;k<3;k++){float q=(o[k]*.990f+g[k]*.010f)*fall*vg+.0012f*(1+.15f*k)*(1-.6f*fy/Hh);q*=c->expo;q=q-.0045f*(1-q);v[k]=powf(q<0?0:q>1?1:q,1/2.2f);}
     float l=.3f*v[0]+.6f*v[1]+.1f*v[2];for(int k=0;k<3;k++){float q=v[k]+gr*(1-.55f*l);out[(y*W+x)*3+k]=(uint8_t)(255*(q<0?0:q>1?1:q)+.5f);}}}
