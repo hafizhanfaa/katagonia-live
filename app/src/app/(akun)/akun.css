@@ -83,6 +83,7 @@
 .auth-body .check { display: flex; align-items: center; gap: 10px; font-size: 14px; line-height: 20px; color: var(--text-body); cursor: pointer; }
 .auth-body .check-top { align-items: flex-start; }
 .auth-body .check input { flex: none; width: 18px; height: 18px; margin-top: 1px; accent-color: var(--primary-1); cursor: pointer; }
+.auth-body .form-ok { margin-bottom: 16px; padding: 12px 14px; border-radius: 12px; background: #e9ecfa; color: #283272; font-size: 14px; line-height: 20px; }
 .auth-body .form-alert { margin-bottom: 16px; padding: 12px 14px; border-radius: 12px; background: #fdecec; color: #b4161b; font-size: 14px; line-height: 20px; }
 .auth-body .auth-submit { width: 100%; height: 52px; border-radius: 999px; background: var(--primary-1); color: #fff; font-weight: 600; font-size: 16px; transition: background .2s, transform .2s; }
 .auth-body .auth-submit:hover { background: #1d2558; }

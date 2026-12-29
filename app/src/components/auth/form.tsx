@@ -9,9 +9,9 @@ import { browserClient } from "@/lib/supabase/browser";
 import { TEXT, useLang } from "./text";
 
 type Mode = "masuk" | "daftar" | "lupa" | "ganti";
-type FieldName = "name" | "email" | "password" | "confirm" | "terms";
+type FieldName = "name" | "email" | "current" | "password" | "confirm" | "terms";
 type Errors = Partial<Record<FieldName, AuthMessage>>;
-const ORDER: FieldName[] = ["name", "email", "password", "confirm", "terms"];
+const ORDER: FieldName[] = ["name", "email", "current", "password", "confirm", "terms"];
 const STRENGTH = ["#e81018", "#e8590c", "#ee833b", "#3b82f6", "#16a34a"];
 
 function check(mode: Mode, data: FormData): Errors {
@@ -22,6 +22,7 @@ function check(mode: Mode, data: FormData): Errors {
   };
   if (mode === "daftar") set("name", nameRule(value("name")));
   if (mode !== "ganti") set("email", emailRule(value("email")));
+  if (data.has("current")) set("current", value("current") ? null : "required");
   if (mode === "masuk") set("password", value("password") ? null : "required");
   if (mode === "daftar" || mode === "ganti") {
     set("password", newPasswordRule(value("password")));
@@ -35,7 +36,7 @@ function check(mode: Mode, data: FormData): Errors {
  * Login dipanggil langsung dari browser (bukan lewat server kita), supaya
  * batas percobaan di Supabase Auth dihitung per alamat pengunjung.
  */
-export function AuthForm({ mode, next = "/dashboard", account, notice }: { mode: Mode; next?: string; account?: string; notice?: AuthMessage }) {
+export function AuthForm({ mode, next = "/dashboard", account, notice, activated, askCurrent }: { mode: Mode; next?: string; account?: string; notice?: AuthMessage; activated?: boolean; askCurrent?: boolean }) {
   const t = TEXT[useLang()];
   const [errors, setErrors] = useState<Errors>({});
   const [alert, setAlert] = useState<AuthMessage | undefined>(notice);
@@ -67,7 +68,7 @@ export function AuthForm({ mode, next = "/dashboard", account, notice }: { mode:
       mode === "masuk" ? await auth.signInWithPassword({ email, password })
       : mode === "daftar" ? await auth.signUp({ email, password, options: { data: { name: String(data.get("name")).trim() }, emailRedirectTo: confirm } })
       : mode === "lupa" ? await auth.resetPasswordForEmail(email, { redirectTo: `${confirm}?type=recovery` })
-      : await auth.updateUser({ password });
+      : await auth.updateUser({ password, ...(askCurrent && { current_password: String(data.get("current")) }) });
     // Supabase tidak memberi error untuk email yang sudah aktif; tandanya daftar identities kosong.
     const user = result.data && "user" in result.data ? (result.data.user as User | null) : null;
     const taken = mode === "daftar" && user?.identities?.length === 0;
@@ -76,6 +77,7 @@ export function AuthForm({ mode, next = "/dashboard", account, notice }: { mode:
       const message = result.error ? authMessage(result.error) : "exists";
       if (message === "exists" || message === "email") return showErrors(form, { email: message });
       if (message === "password" || message === "samePassword") return showErrors(form, { password: message });
+      if (message === "wrongCurrent" && askCurrent) return showErrors(form, { current: message });
       return setAlert(message);
     }
     if (mode === "daftar" || mode === "lupa") return setSentTo(email);
@@ -125,6 +127,13 @@ export function AuthForm({ mode, next = "/dashboard", account, notice }: { mode:
             {error("email")}
           </div>
         )}
+        {askCurrent && (
+          <div className="field">
+            <label htmlFor="current">{t.currentPassword}</label>
+            <Secret name="current" autoComplete="current-password" onChange={() => clear("current")} {...aria("current")} />
+            {error("current")}
+          </div>
+        )}
         {mode !== "lupa" && (
           <div className={isNew ? "field-grid" : undefined}>
             <div className="field">
@@ -159,6 +168,7 @@ export function AuthForm({ mode, next = "/dashboard", account, notice }: { mode:
             {error("terms")}
           </div>
         )}
+        {activated && !alert && <p className="form-ok" role="status">{t.activated}</p>}
         {alert && <p className="form-alert" role="alert">{t.msg[alert]}</p>}
         <button className="auth-submit" disabled={busy}>{busy ? t.working : t[mode].submit}</button>
       </form>
@@ -169,7 +179,7 @@ export function AuthForm({ mode, next = "/dashboard", account, notice }: { mode:
   );
 }
 
-function Secret({ name, onChange, ...rest }: { name: "password" | "confirm"; autoComplete: string; onChange: (value: string) => void; "aria-invalid": boolean; "aria-describedby"?: string }) {
+function Secret({ name, onChange, ...rest }: { name: "current" | "password" | "confirm"; autoComplete: string; onChange: (value: string) => void; "aria-invalid": boolean; "aria-describedby"?: string }) {
   const t = TEXT[useLang()];
   const [shown, setShown] = useState(false);
   return (

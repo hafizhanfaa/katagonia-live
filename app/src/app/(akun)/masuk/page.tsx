@@ -8,5 +8,5 @@ const safeNext = (value: unknown) =>
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
-  return <AuthForm mode="masuk" next={safeNext(params.lanjut)} notice={params.pesan === "tautan" ? "link" : undefined} />;
+  return <AuthForm mode="masuk" next={safeNext(params.lanjut)} notice={params.pesan === "tautan" ? "link" : undefined} activated={params.pesan === "aktif"} />;
 }
