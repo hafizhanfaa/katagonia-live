@@ -20,31 +20,31 @@ export default async function Page() {
         <p>Nama orang, produk, dan istilah khusus beserta terjemahan yang Anda inginkan.</p>
       </div></div>
       {account.limits?.can_glossary ? (
-        <div className="card">
+        <section className="split">
+          <div><h2>Tambah istilah</h2><p>Glosarium mulai dipakai saat mesin terjemahan asli disambungkan. Suara contoh belum memakainya.</p></div>
           <ActionForm action={addTerm} submit="Tambah istilah" resetOnSuccess>
             <div className="two">
               <div className="field"><label htmlFor="term_id">Istilah Indonesia</label><input id="term_id" name="term_id" className="input" required maxLength={80} placeholder="mis. surat jalan" /></div>
               <div className="field"><label htmlFor="term_en">Terjemahan Inggris</label><input id="term_en" name="term_en" className="input" required maxLength={80} placeholder="mis. delivery note" /></div>
             </div>
           </ActionForm>
-          <p className="muted" style={{ marginTop: 12 }}>Glosarium mulai dipakai saat mesin terjemahan asli disambungkan. Suara contoh belum memakainya.</p>
-        </div>
+        </section>
       ) : <p className="notice">Glosarium tersedia di paket Per acara dan Pro. <Link href="/langganan">Lihat paket</Link></p>}
       <section className="section">
         <h2>{data.length} istilah</h2>
         {data.length ? (
-          <table className="table">
+          <table className="terms">
             <thead><tr><th>Indonesia</th><th>Inggris</th><th>Ditambahkan</th><th><span className="sr">Aksi</span></th></tr></thead>
             <tbody>
               {data.map((t) => (
                 <tr key={t.id}>
-                  <td>{t.term_id}</td><td>{t.term_en}</td><td>{dateText(t.created_at)}</td>
+                  <td lang="id">{t.term_id}</td><td lang="en">{t.term_en}</td><td>{dateText(t.created_at)}</td>
                   <td><form action={deleteTerm}><input type="hidden" name="id" value={t.id} /><button className="link danger" aria-label={`Hapus ${t.term_id}`}>Hapus</button></form></td>
                 </tr>
               ))}
             </tbody>
           </table>
-        ) : <p className="card">Belum ada istilah. Mulai dari nama pembicara dan nama produk yang akan disebut di acara.</p>}
+        ) : <p className="empty">Belum ada istilah. Mulai dari nama pembicara dan nama produk yang akan disebut di acara.</p>}
       </section>
     </>
   );

@@ -29,6 +29,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <button className="btn">Cari</button>
         </Form>
       </div>
+      <h2 className="sr">{query ? "Hasil pencarian" : "Daftar transkrip"}</h2>
       {rows.length ? <EventHistory events={rows} quotes={quotes} /> : (
         <p className="empty">
           {query ? <>Tidak ada acara atau teks yang memuat “{query}”. <Link href="/transkrip">Tampilkan semua</Link></> : <>Belum ada transkrip. Transkrip muncul setelah acara pertama Anda diakhiri. <Link href="/dashboard">Lihat acara</Link></>}

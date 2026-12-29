@@ -92,6 +92,8 @@ textarea.input { resize: vertical; }
 .quota { margin-top: auto; padding: 18px 10px 0; border-top: 1px solid rgb(255 255 255 / .2); font-size: .875rem; }
 .quota strong { display: block; font-size: .9375rem; overflow-wrap: anywhere; }
 .quota .left { margin-top: 14px; font: 800 1.625rem/1.1 var(--display); letter-spacing: -.02em; }
+.split .left { margin: 0; color: var(--blue); font: 800 3rem/1.05 var(--display); letter-spacing: -.03em; }
+.split .bar.light { height: 10px; margin: 16px 0; }
 .quota a { color: #fff; }
 .bar { height: 6px; border-radius: 99px; background: rgb(255 255 255 / .28); margin: 10px 0 8px; overflow: hidden; }
 .bar i { display: block; height: 100%; border-radius: inherit; background: #fff; }
@@ -146,12 +148,12 @@ textarea.input { resize: vertical; }
 .title { font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
 .muted { font-size: .9375rem; }
 
-.table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: var(--card); overflow: hidden; }
-.table th { text-align: left; font-size: .875rem; font-weight: 600; background: var(--surface); }
-.table th, .table td { padding: 14px 18px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-.table tr:last-child td { border-bottom: 0; }
-.table td:first-child { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
-.table td:last-child, .table th:last-child { text-align: right; }
+.terms { width: 100%; border-collapse: collapse; }
+.terms th { padding: 0 24px 10px 0; text-align: left; font-size: .9375rem; font-weight: 600; }
+.terms td { padding: 16px 24px 16px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.terms td:first-child { color: var(--blue); font: 800 1.375rem/1.2 var(--display); letter-spacing: -.03em; }
+.terms td:nth-child(2) { color: var(--ink); font-size: 1.1875rem; font-weight: 500; }
+.terms :is(td, th):last-child { padding-right: 0; text-align: right; }
 
 /* Buat acara */
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 20px; }
@@ -240,7 +242,7 @@ html:has(.overlay), body:has(.overlay) { background: transparent; }
 /* Langganan */
 .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
 .plan { display: flex; flex-direction: column; gap: 14px; }
-.plan.on { border: 2px solid var(--blue); }
+.plan.on { border: 2px solid var(--blue); border-radius: 0 40px; }
 .price { font-size: 1.625rem; font-weight: 700; color: var(--blue); letter-spacing: -.02em; }
 .price small { font-size: .875rem; font-weight: 500; color: var(--body); letter-spacing: 0; }
 .plan li { padding: 6px 0; border-top: 1px solid var(--line); font-size: .9375rem; }
@@ -277,12 +279,11 @@ html:has(.overlay), body:has(.overlay) { background: transparent; }
   .stage h2.long { font-size: 1.75rem; }
   .stage-form { flex-direction: column; align-items: stretch; }
   .card { padding: 18px; }
-  .table thead { display: none; }
-  .table, .table tbody, .table tr, .table td { display: block; }
-  .table tr { padding: 14px 16px; border-bottom: 1px solid var(--line); }
-  .table tr:last-child { border-bottom: 0; }
-  .table td { padding: 2px 0; border: 0; }
-  .table td:last-child { text-align: left; }
+  .terms thead { display: none; }
+  .terms, .terms tbody, .terms tr, .terms td { display: block; }
+  .terms tr { padding: 18px 0 8px; border-top: 1px solid var(--line); }
+  .terms td { padding: 2px 0; border: 0; }
+  .terms td:last-child { text-align: left; }
   .line, .line.pair { grid-template-columns: minmax(0, 1fr); }
   .actions .btn { flex: 1 1 100%; }
 }
