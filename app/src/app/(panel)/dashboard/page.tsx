@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { getAccount } from "@/lib/data";
-import { dateText, duration, langPair, timeText } from "@/lib/format";
+import { EventHistory, type EndedEvent } from "@/components/event-history";
+import { EventStage, NewEventStage, NoPlanStage } from "@/components/stage";
+import { getAccount, getOpenings } from "@/lib/data";
+import { langPair } from "@/lib/format";
 import { serverClient } from "@/lib/supabase/server";
 import { EVENT_COLUMNS, KIND_NAME, type EventRow } from "@/lib/types";
 
@@ -11,76 +13,50 @@ export default async function Page() {
   const db = await serverClient();
   const [open, ended] = await Promise.all([
     db.from("events").select(EVENT_COLUMNS).neq("status", "ended").order("created_at", { ascending: false }).limit(50).returns<EventRow[]>(),
-    db.from("events").select(EVENT_COLUMNS).eq("status", "ended").order("ended_at", { ascending: false }).limit(5).returns<EventRow[]>(),
+    db.from("events").select("id,title,source_lang,target_lang,ended_at,active_seconds").eq("status", "ended").order("ended_at", { ascending: false }).limit(5).returns<EndedEvent[]>(),
   ]);
   if (open.error) throw open.error;
   if (ended.error) throw ended.error;
-  const running = open.data.filter((e) => e.status !== "draft");
-  const drafts = open.data.filter((e) => e.status === "draft");
+  const openings = await getOpenings(ended.data.map((e) => e.id));
+
+  // Acara yang sedang berjalan selalu didahulukan, lalu acara yang terakhir dibuat.
+  const main = open.data.find((e) => e.status !== "draft") ?? open.data[0];
+  const others = open.data.filter((e) => e !== main);
 
   return (
     <>
       <div className="head">
-        <div>
-          <h1>Acara</h1>
-          <p>Teks langsung dan terjemahan untuk pidato dan presentasi.</p>
-        </div>
-        <Link className="btn" href={account.plan ? "/acara/baru" : "/langganan"}>{account.plan ? "Buat acara" : "Pilih paket"}</Link>
+        <h1>Acara</h1>
+        {account.plan && main && <Link className="btn" href="/acara/baru">Buat acara</Link>}
       </div>
 
-      {!account.plan && <p className="notice warn">Akun Anda belum punya paket. Pilih paket dulu untuk membuat acara.</p>}
+      {main ? <EventStage event={main} /> : account.plan ? <NewEventStage /> : <NoPlanStage />}
 
-      {running.map((e) => (
-        <div className="card row" key={e.id}>
-          <span className={e.status === "live" ? "tag live" : "tag"}>{e.status === "live" ? "Sedang berlangsung" : "Dijeda"}</span>
-          <div>
-            <p className="title">{e.title}</p>
-            <p className="muted">{langPair(e.source_lang, e.target_lang)}, mulai {timeText(e.started_at!)} WIB</p>
-          </div>
-          <Link className="btn push" href={`/acara/${e.id}/langsung`}>Buka acara</Link>
-        </div>
-      ))}
-
-      {drafts.length > 0 && (
+      {others.length > 0 && (
         <section className="section">
-          <h2>Siap dimulai</h2>
-          <div className="stack">
-            {drafts.map((e) => (
-              <div className="card row" key={e.id}>
+          <h2>Juga siap dimulai</h2>
+          <ul className="queue">
+            {others.map((e) => (
+              <li key={e.id}>
                 <div>
-                  <p className="title">{e.title}</p>
+                  <h3>{e.title}</h3>
                   <p className="muted">{KIND_NAME[e.kind]}, {langPair(e.source_lang, e.target_lang)}</p>
                 </div>
-                <Link className="btn plain push" href={`/acara/${e.id}`}>Siapkan</Link>
-              </div>
+                <Link className="btn plain" href={`/acara/${e.id}`}>Siapkan<span className="sr"> {e.title}</span></Link>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       )}
 
       <section className="section">
-        <h2>Acara terakhir</h2>
-        {ended.data.length ? (
-          <>
-            <table className="table">
-              <thead><tr><th>Acara</th><th>Bahasa</th><th>Tanggal</th><th>Durasi</th><th><span className="sr">Aksi</span></th></tr></thead>
-              <tbody>
-                {ended.data.map((e) => (
-                  <tr key={e.id}>
-                    <td>{e.title}</td>
-                    <td>{langPair(e.source_lang, e.target_lang)}</td>
-                    <td>{dateText(e.ended_at!)}</td>
-                    <td>{duration(e.active_seconds)}</td>
-                    <td><Link href={`/acara/${e.id}/transkrip`}>Lihat transkrip</Link></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="section"><Link href="/transkrip">Lihat semua transkrip</Link></p>
-          </>
-        ) : (
-          <p className="card">Belum ada acara yang selesai. Transkripnya muncul di sini setelah acara pertama Anda diakhiri.</p>
-        )}
+        <div className="section-head">
+          <h2>Yang sudah selesai</h2>
+          {ended.data.length > 0 && <Link href="/transkrip">Lihat semua transkrip</Link>}
+        </div>
+        {ended.data.length
+          ? <EventHistory events={ended.data} quotes={openings} />
+          : <p className="empty">Belum ada acara yang selesai. Kalimat pembuka dan transkripnya muncul di sini setelah acara pertama Anda diakhiri.</p>}
       </section>
     </>
   );

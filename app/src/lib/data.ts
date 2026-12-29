@@ -71,3 +71,18 @@ export async function getSegments(eventId: string): Promise<SegmentRow[]> {
     if (data.length < 1000) return rows;
   }
 }
+
+/** Kalimat pertama tiap acara, supaya acara mudah dikenali di daftar. */
+export async function getOpenings(eventIds: string[]): Promise<Map<string, { text: string; translation: string | null }>> {
+  if (!eventIds.length) return new Map();
+  const db = await serverClient();
+  const { data, error } = await db
+    .from("events")
+    .select("id,segments(source_text,target_text)")
+    .in("id", eventIds)
+    .order("seq", { referencedTable: "segments" })
+    .limit(1, { referencedTable: "segments" })
+    .returns<{ id: string; segments: { source_text: string; target_text: string | null }[] }[]>();
+  if (error) throw error;
+  return new Map(data.flatMap((e) => e.segments.map((s) => [e.id, { text: s.source_text, translation: s.target_text }] as const)));
+}

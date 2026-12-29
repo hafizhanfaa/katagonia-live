@@ -7,12 +7,12 @@ import { KIND_NAME, LANG_NAME } from "@/lib/types";
 
 export const metadata = { title: "Buat acara" };
 
-export default async function Page() {
-  const account = await getAccount();
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const [account, { nama }] = await Promise.all([getAccount(), searchParams]);
   if (!account.limits) redirect("/langganan");
   const canTranslate = account.limits.can_translate;
   return (
-    <div className="narrow serif">
+    <>
       <p><Link href="/dashboard">Kembali ke daftar acara</Link></p>
       <div className="head" style={{ marginTop: 16 }}>
         <div>
@@ -21,10 +21,11 @@ export default async function Page() {
         </div>
       </div>
       <ActionForm action={createEvent} submit="Simpan dan lanjut">
+        <div className="form-grid">
         <div className="card stack">
           <div className="field">
             <label htmlFor="title">Nama acara</label>
-            <input id="title" name="title" className="input" required minLength={3} maxLength={120} placeholder="mis. Seminar Nasional 2027" />
+            <input id="title" name="title" className="input" required minLength={3} maxLength={120} placeholder="mis. Seminar Nasional 2027" defaultValue={typeof nama === "string" ? nama.trim().slice(0, 120) : ""} />
           </div>
           <div className="field">
             <label htmlFor="speaker">Nama pembicara (boleh dikosongkan)</label>
@@ -57,7 +58,8 @@ export default async function Page() {
             </span>
           </label>
         </div>
+        </div>
       </ActionForm>
-    </div>
+    </>
   );
 }

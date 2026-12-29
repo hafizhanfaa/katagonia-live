@@ -21,21 +21,24 @@ export default async function Page() {
   return (
     <>
       <div className="head"><div><h1>Langganan</h1><p>Paket dan sisa jatah Anda.</p></div></div>
-      <section className="card stack">
-        {limits ? (
-          <>
+      {limits ? (
+        <section className="split">
+          <div>
             <h2>Paket {limits.label}</h2>
+            <p>Kalau jatah habis di tengah acara, teks tetap berjalan sampai acara selesai.</p>
+          </div>
+          <div>
             {quota !== null && left !== null && (
-              <div>
-                <p><strong className="title">{left ? duration(left) : "0 menit"}</strong> tersisa dari {duration(quota)}{account.plan === "per_acara" ? "" : " bulan ini"}</p>
+              <>
+                <p className="left">{left ? duration(left) : "0 menit"}</p>
+                <p>tersisa dari {duration(quota)}{account.plan === "per_acara" ? "" : " bulan ini"}</p>
                 <div className={`bar light${left < quota * 0.2 ? " low" : ""}`} aria-hidden="true"><i style={{ width: `${(left / quota) * 100}%` }} /></div>
-              </div>
+              </>
             )}
             {limits.max_events !== null && <p>{Math.max(0, limits.max_events - account.usedEvents)} dari {limits.max_events} acara belum dipakai.</p>}
-            <p>Kalau jatah habis di tengah acara, teks tetap berjalan sampai acara selesai.</p>
-          </>
-        ) : <p>Anda belum punya paket. Pilih salah satu di bawah.</p>}
-      </section>
+          </div>
+        </section>
+      ) : <p className="empty">Anda belum punya paket. Pilih salah satu di bawah.</p>}
       <section className="section">
         <h2>Pilihan paket</h2>
         <p className={testing ? "notice warn" : "notice"} style={{ marginBottom: 14 }}>

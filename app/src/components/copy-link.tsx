@@ -2,18 +2,26 @@
 
 import { useState } from "react";
 
-export function CopyLink({ url }: { url: string }) {
+export function CopyButton({ url, label, className }: { url: string; label: string; className: string }) {
   const [state, setState] = useState<"" | "ok" | "fail">("");
+  return (
+    <>
+      <button
+        type="button" className={className}
+        onClick={() => navigator.clipboard.writeText(url).then(() => setState("ok"), () => setState("fail"))}
+      >
+        {state === "ok" ? "Tersalin" : label}
+      </button>
+      {state === "fail" && <p role="alert" style={{ overflowWrap: "anywhere" }}>Belum tersalin. Salin sendiri: {url}</p>}
+    </>
+  );
+}
+
+export function CopyLink({ url }: { url: string }) {
   return (
     <div className="stack" style={{ gap: 10 }}>
       <input className="input" readOnly value={url} aria-label="Tautan penonton" onFocus={(e) => e.currentTarget.select()} />
-      <button
-        type="button" className="btn plain"
-        onClick={() => navigator.clipboard.writeText(url).then(() => setState("ok"), () => setState("fail"))}
-      >
-        {state === "ok" ? "Tersalin" : "Salin tautan"}
-      </button>
-      {state === "fail" && <p role="alert">Belum tersalin. Pilih teks di atas, lalu salin sendiri.</p>}
+      <CopyButton className="btn plain" url={url} label="Salin tautan" />
     </div>
   );
 }

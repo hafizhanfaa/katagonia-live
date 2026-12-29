@@ -59,6 +59,14 @@ Aturan: warna selalu lewat variabel. Jangan menulis abu-abu atau biru baru. Mera
 - **Akordeon:** kartu putih bergaris `--line`; terbuka = `--surface`, ikon terisi biru tua.
 - **Fokus keyboard:** `outline: 3px solid var(--primary-2); outline-offset: 3px`.
 
+## 5a. Aplikasi (setelah login)
+
+- **Isi selalu selebar layar.** Tidak ada batas lebar halaman. Yang dibatasi hanya panjang baris teks.
+- **Panggung:** panel gradasi biru dengan sudut `0 70px` dan kisi tipis, hanya untuk acara yang berjalan atau berikutnya. Satu panel per halaman.
+- **Riwayat:** baris bergaris tipis tanpa kartu. Setiap acara dikenali dari kalimat pembukanya dalam dua bahasa.
+- **Menu samping:** menu aktif putih dengan sudut `0 20px`. Menu acara dan menu akun dipisah garis.
+- **Merah** hanya untuk acara yang sedang berlangsung dan tindakan menghapus.
+
 ## 6. Gerak
 
 - Easing: `cubic-bezier(.22, .61, .36, 1)`.
