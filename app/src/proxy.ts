@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/env";
+import { FORGET, sessionOptions } from "@/lib/supabase/remember";
 
 const PUBLIC = ["/masuk", "/daftar", "/lupa-sandi", "/auth", "/galat"];
 const CODE = /^[a-z0-9]{10}$/;
@@ -42,7 +43,7 @@ export async function proxy(request: NextRequest) {
       setAll(items) {
         for (const { name, value } of items) request.cookies.set(name, value);
         response = NextResponse.next({ request });
-        for (const { name, value, options } of items) response.cookies.set(name, value, options);
+        for (const { name, value, options } of items) response.cookies.set(name, value, sessionOptions(options, request.cookies.has(FORGET)));
       },
     },
   });

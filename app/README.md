@@ -10,6 +10,12 @@ Alamat utama (`/`) menampilkan web pemasaran. HTML-nya di `src/beranda/index.htm
 
 Berkas ini disalin dari `../web`. Untuk situs yang online, ubah yang di folder ini. `../web` adalah versi PHP lama.
 
+## Masuk dan daftar
+
+Tampilan dan aturan isiannya mengikuti login PHP lama (`../web/login.php`, `../web/register.php`). Akunnya disimpan di Supabase Auth. Formulirnya ada di `src/components/auth/`, aturannya di `src/lib/auth-rules.ts`.
+
+Aturan kata sandi (minimal 8 karakter, huruf dan angka) dicek di browser. Supaya juga ditegakkan server, samakan di dashboard Supabase bagian Authentication.
+
 ## Menjalankan di komputer sendiri
 
 Butuh Node.js 22 dan Docker.

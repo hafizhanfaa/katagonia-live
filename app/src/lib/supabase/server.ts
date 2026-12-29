@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/env";
+import { FORGET, sessionOptions } from "./remember";
 
 export async function serverClient() {
   const store = await cookies();
@@ -11,7 +12,7 @@ export async function serverClient() {
       getAll: () => store.getAll(),
       setAll(items) {
         try {
-          for (const { name, value, options } of items) store.set(name, value, options);
+          for (const { name, value, options } of items) store.set(name, value, sessionOptions(options, store.has(FORGET)));
         } catch {
           // Server Component tidak boleh menulis cookie; proxy.ts yang memperbarui sesi.
         }
