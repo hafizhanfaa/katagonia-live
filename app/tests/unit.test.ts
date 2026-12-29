@@ -1,0 +1,74 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { SAMPLE_SPEECH, SampleEngine } from "@/lib/engine/sample";
+import { clock, duration, srtTime } from "@/lib/format";
+import { SendQueue } from "@/lib/send-queue";
+import { srt } from "@/lib/srt";
+
+afterEach(() => vi.useRealTimers());
+
+describe("format", () => {
+  it("menulis jam dan durasi", () => {
+    expect(clock(3725)).toBe("01:02:05");
+    expect(duration(0)).toBe("0 menit");
+    expect(duration(61)).toBe("2 menit");
+    expect(duration(7200)).toBe("2 jam");
+    expect(duration(7260)).toBe("2 jam 1 menit");
+    expect(srtTime(62_345)).toBe("00:01:02,345");
+  });
+});
+
+describe("srt", () => {
+  const seg = (seq: number, start_ms: number, end_ms: number, target_text: string | null = "x") =>
+    ({ seq, start_ms, end_ms, source_text: `asli ${seq}`, target_text, created_at: "" });
+  it("tidak menumpuk waktu dan melewati terjemahan kosong", () => {
+    const out = srt([seg(1, 0, 3000), seg(2, 2000, 5000), seg(3, 5000, 6000, null)], false);
+    expect(out).toBe("1\r\n00:00:00,000 --> 00:00:03,000\r\nx\r\n\r\n2\r\n00:00:03,000 --> 00:00:05,000\r\nx\r\n");
+    expect(srt([seg(3, 0, 1000, null)], true)).toContain("asli 3");
+  });
+});
+
+describe("antrean kirim", () => {
+  it("menjaga urutan dan mengulang saat gagal", async () => {
+    const sent: number[] = [];
+    let fails = 2;
+    const q = new SendQueue<number>(async (n) => {
+      if (n === 2 && fails-- > 0) throw new Error("offline");
+      sent.push(n);
+      return "ok";
+    }, undefined, 1);
+    [1, 2, 3].forEach((n) => q.push(n));
+    expect(await q.drained(1000)).toBe(true);
+    expect(sent).toEqual([1, 2, 3]);
+  });
+  it("melapor kalau belum terkirim sampai batas waktu", async () => {
+    const q = new SendQueue<number>(async () => "retry", undefined, 5);
+    q.push(1);
+    expect(await q.drained(30)).toBe(false);
+  });
+});
+
+describe("mesin contoh", () => {
+  it("menyelesaikan kalimat terakhir saat dihentikan", async () => {
+    vi.useFakeTimers();
+    const interim: string[] = [];
+    const final: Array<{ source: string; target: string | null }> = [];
+    const engine = new SampleEngine("id", "en", { onInterim: (c) => interim.push(c.source), onFinal: (c) => final.push(c) });
+    engine.start();
+    vi.advanceTimersByTime(1500);
+    expect(interim.length).toBeGreaterThan(1);
+    expect(final).toHaveLength(0);
+    await engine.stop();
+    expect(final).toEqual([{ source: SAMPLE_SPEECH[0].id, target: SAMPLE_SPEECH[0].en }]);
+    vi.advanceTimersByTime(10_000);
+    expect(final).toHaveLength(1);
+  });
+  it("tidak menerjemahkan kalau terjemahan dimatikan", async () => {
+    vi.useFakeTimers();
+    const targets: Array<string | null> = [];
+    const engine = new SampleEngine("en", null, { onInterim: (c) => targets.push(c.target), onFinal: (c) => targets.push(c.target) });
+    engine.start();
+    vi.advanceTimersByTime(5000);
+    await engine.stop();
+    expect(new Set(targets)).toEqual(new Set([null]));
+  });
+});

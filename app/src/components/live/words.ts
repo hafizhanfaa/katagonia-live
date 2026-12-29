@@ -1,0 +1,43 @@
+import type { Lang } from "@/lib/types";
+
+/** Tulisan antarmuka penonton. Ikut bahasa yang dipilih, karena penonton bisa tamu asing. */
+export const WORDS = {
+  id: {
+    ended: "Acara sudah selesai", thanks: "Terima kasih sudah mengikuti acara ini.",
+    ledEnded: "Acara sudah selesai. Terima kasih.",
+    missing: "Acara tidak ditemukan", missingHelp: "Coba pindai ulang kode QR di lokasi acara.",
+    full: "Teks di ponsel sedang penuh",
+    fullHelp: "Jumlah pembaca sudah mencapai batas acara ini. Baca teks di layar besar. Halaman ini mencoba lagi sendiri.",
+    opening: "Membuka teks acara…", connecting: "Belum tersambung. Mencoba lagi…",
+    lost: "Sambungan terputus. Menyambung lagi…",
+    soon: "Acara segera dimulai. Teks akan muncul di sini.", ledSoon: "Acara segera dimulai.",
+    paused: "Teks dijeda sebentar.", waiting: "Menunggu pembicara…",
+    smaller: "Perkecil huruf", bigger: "Perbesar huruf", textArea: "Teks acara",
+    toNow: "Ke teks terbaru", hideOriginal: "Tutup teks asli", showOriginal: "Lihat teks asli",
+    ask: "Ajukan pertanyaan", askHelp: "Pertanyaan dibaca operator, lalu bisa disampaikan ke pembicara.",
+    question: "Pertanyaan", name: "Nama (boleh dikosongkan)", cancel: "Batal", send: "Kirim pertanyaan", sending: "Mengirim…",
+    sent: "Pertanyaan Anda sudah terkirim ke operator acara.", back: "Kembali ke teks",
+    too_fast: "Tunggu sebentar sebelum mengirim pertanyaan lagi.", invalid: "Tulis pertanyaan 3 sampai 300 huruf.",
+    askFailed: "Pertanyaan belum terkirim. Periksa internet, lalu coba lagi.",
+    scan: "Pindai untuk teks di ponsel Anda", qr: "Kode QR untuk membuka teks di ponsel",
+  },
+  en: {
+    ended: "The event has ended", thanks: "Thank you for joining.",
+    ledEnded: "The event has ended. Thank you.",
+    missing: "Event not found", missingHelp: "Try scanning the QR code at the venue again.",
+    full: "Phone captions are full",
+    fullHelp: "This event has reached its reader limit. Please read the big screen. This page keeps trying.",
+    opening: "Opening the captions…", connecting: "Not connected yet. Trying again…",
+    lost: "Connection lost. Reconnecting…",
+    soon: "The event will start soon. Captions will appear here.", ledSoon: "The event will start soon.",
+    paused: "Captions are paused.", waiting: "Waiting for the speaker…",
+    smaller: "Smaller text", bigger: "Larger text", textArea: "Event captions",
+    toNow: "Go to latest", hideOriginal: "Hide original", showOriginal: "Show original",
+    ask: "Ask a question", askHelp: "The operator reads your question and may pass it to the speaker.",
+    question: "Question", name: "Name (optional)", cancel: "Cancel", send: "Send question", sending: "Sending…",
+    sent: "Your question was sent to the event operator.", back: "Back to captions",
+    too_fast: "Please wait a moment before sending another question.", invalid: "Write a question of 3 to 300 characters.",
+    askFailed: "Your question was not sent. Check your connection and try again.",
+    scan: "Scan to read on your phone", qr: "QR code to open the captions on your phone",
+  },
+} satisfies Record<Lang, Record<string, string>>;
