@@ -311,6 +311,10 @@ async function networkFlow() {
 let failed;
 try {
   equal(await status("/a/zzzzzzzzzz"), 404, "kode acara salah");
+  const home = await (await fetch(`${BASE}/`)).text();
+  equal([home.includes('href="/masuk"'), home.includes('href="/daftar"'), /\{\{|\.php/.test(home)], [true, true, false], "halaman awal tanpa login");
+  const files = [...new Set(home.match(/\/beranda\/[\w./-]+/g))];
+  equal((await Promise.all(files.map(status))).filter((s) => s !== 200), [], "berkas halaman awal");
   equal(await status("/halaman-tidak-ada"), 307, "alamat asing tanpa login");
   equal(await status("/dashboard"), 307, "dashboard tanpa login");
   const [main] = await Promise.all([mainFlow(), starterFlow(), networkFlow()]);
@@ -319,6 +323,15 @@ try {
   await other.open(`/acara/${main.event.id}`);
   await other.shot("23-bukan-milik");
   step("acara orang lain 404");
+
+  // Halaman awal mengenali pengguna yang sudah masuk.
+  await op.open("/?lang=id");
+  equal(await op.js(`[document.querySelector("#userName").textContent, document.querySelector(".plan-btn").pathname]`), ["Uji", "/langganan"], "halaman awal setelah masuk");
+  await op.ab("click", "#userBtn");
+  await op.shot("24-halaman-awal-sudah-masuk");
+  await op.ab("click", "#userDrop a");
+  await op.url("**/dashboard");
+  step("halaman awal ke dashboard");
 
   // Lebar ponsel tidak boleh bisa digeser ke samping.
   await op.size(360, 740);
@@ -331,7 +344,10 @@ try {
   await op.click("button", "Menu");
   await op.shot("31-menu-ponsel");
   await op.click("button", "Keluar");
-  await op.url("**/masuk");
+  await op.until(`document.querySelector("#toast.is-visible")?.textContent.length > 0 && location.pathname === "/"`);
+  equal(await op.js(`document.querySelector("#loginBtn")?.pathname`), "/masuk", "tombol masuk setelah keluar");
+  equal(await op.js(`document.documentElement.scrollWidth <= innerWidth`), true, "halaman awal melebar di ponsel");
+  step("keluar kembali ke halaman awal");
   for (const b of all) {
     const errors = await b.ab("errors");
     equal(/No page errors|^$/i.test(errors) ? "" : errors, "", "kesalahan JavaScript");

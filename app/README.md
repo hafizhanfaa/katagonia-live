@@ -4,6 +4,12 @@ Teks langsung, terjemahan, dan transkrip untuk pidato dan presentasi. Istilah ya
 
 Tahap ini memakai **pidato contoh**. Mesin suara asli, ringkasan, dan pembayaran belum disambungkan.
 
+## Halaman awal
+
+Alamat utama (`/`) menampilkan web pemasaran. HTML-nya di `src/beranda/index.html`, sedangkan gaya, skrip, dan gambarnya di `public/beranda/`. Tombol Masuk, Daftar, dan menu pengguna diisi oleh `src/app/route.ts`.
+
+Berkas ini disalin dari `../web`. Untuk situs yang online, ubah yang di folder ini. `../web` adalah versi PHP lama.
+
 ## Menjalankan di komputer sendiri
 
 Butuh Node.js 22 dan Docker.

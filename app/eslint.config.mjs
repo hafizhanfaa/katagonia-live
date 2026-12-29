@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Berkas web pemasaran, disalin apa adanya dari ../web.
+    "public/beranda/**",
   ]),
 ]);
 

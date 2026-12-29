@@ -47,18 +47,18 @@ export async function proxy(request: NextRequest) {
     },
   });
   const { data } = await db.auth.getClaims();
-  const isPublic = PUBLIC.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const isPublic = pathname === "/" || PUBLIC.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   const go = (path: string) => {
     const redirect = NextResponse.redirect(new URL(path, request.url));
     for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
     return redirect;
   };
-  if (!data?.claims && !isPublic) return go(pathname === "/" ? "/masuk" : `/masuk?lanjut=${encodeURIComponent(pathname)}`);
-  if (data?.claims && (pathname === "/" || pathname === "/masuk" || pathname === "/daftar")) return go("/dashboard");
+  if (!data?.claims && !isPublic) return go(`/masuk?lanjut=${encodeURIComponent(pathname)}`);
+  if (data?.claims && (pathname === "/masuk" || pathname === "/daftar")) return go("/dashboard");
   return response;
 }
 
 export const config = {
-  matcher: ["/((?!_next/|.*\\.(?:png|ico|svg|txt|woff2?)$).*)"],
+  matcher: ["/((?!_next/|beranda/|.*\\.(?:png|ico|svg|txt|woff2?)$).*)"],
 };
