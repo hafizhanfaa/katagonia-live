@@ -213,7 +213,6 @@
 .auth-switch { margin-top: 22px; text-align: center; font-size: 15px; color: var(--text-body); }
 .auth-switch a { font-weight: 700; color: var(--primary-1); text-decoration: underline; text-underline-offset: 3px; }
 .auth-switch a:hover { color: var(--primary-2); }
-.auth-note { margin-top: 12px; text-align: center; font-size: 12px; color: #8a8fa6; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 860px) {
@@ -233,4 +232,10 @@
   .auth-points { display: none; }
   .auth-form-wrap { padding: 26px 20px 28px; }
   .field-grid { grid-template-columns: 1fr; }
+}
+
+/* Sembunyikan ikon mata bawaan Edge: sudah ada tombol Show/Hide sendiri */
+.pw-wrap input::-ms-reveal,
+.pw-wrap input::-ms-clear {
+  display: none;
 }

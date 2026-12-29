@@ -1,3 +1,29 @@
+<?php
+require __DIR__ . '/../server/lib.php';
+
+// Batas per IP untuk semua request, sebelum hal lain.
+page_guard('index');
+allow_methods(['GET', 'HEAD']);
+
+$user = current_user();   // tidak memulai session bila tak ada cookie
+$csrf = $user !== null ? csrf_token() : '';   // token form logout
+$flash = null;
+if ($user !== null && flash_take('notice') === 'welcome') {
+    $flash = 'welcome';
+} elseif (($_GET['bye'] ?? null) === '1' && $user === null) {
+    $flash = 'loggedOut';
+}
+
+$first = '';
+$initial = '';
+if ($user !== null) {
+    $parts = preg_split('/\s+/u', trim((string) $user['name']), -1, PREG_SPLIT_NO_EMPTY);
+    $first = $parts[0] ?? (string) $user['email'];
+    $initial = mb_strtoupper(mb_substr($first, 0, 1, 'UTF-8'), 'UTF-8');
+}
+
+page_headers(200);
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,9 +35,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=42dot+Sans:wght@500&family=EB+Garamond:wght@500&family=Geist:wght@800;900&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.css">
+  <link rel="stylesheet" href="<?= asset('style.css') ?>">
 </head>
-<body>
+<body<?= $flash !== null ? ' data-flash="' . e($flash) . '"' : '' ?>>
 
   <!-- ============ NAVBAR ============ -->
   <header class="navbar" id="navbar">
@@ -35,17 +62,23 @@
             <span class="flag flag-id" aria-hidden="true"></span>
             <span class="lang-code" id="langCode">EN</span>
           </button>
-          <a class="btn-login" href="login.html" id="loginBtn" data-i18n="nav.login">Login</a>
-          <div class="user-menu" id="userMenu" hidden>
+<?php if ($user === null): ?>
+          <a class="btn-login" href="login.php" id="loginBtn" data-i18n="nav.login">Login</a>
+<?php else: ?>
+          <div class="user-menu" id="userMenu">
             <button class="btn-login user-btn" id="userBtn" type="button" aria-expanded="false" aria-controls="userDrop">
-              <span class="user-avatar" id="userAvatar" aria-hidden="true">K</span>
-              <span class="user-name" id="userName">User</span>
+              <span class="user-avatar" id="userAvatar" aria-hidden="true"><?= e($initial) ?></span>
+              <span class="user-name" id="userName"><?= e($first) ?></span>
             </button>
             <div class="user-drop" id="userDrop" hidden>
-              <p class="user-email" id="userEmail"></p>
-              <button type="button" id="logoutBtn" data-i18n="nav.logout">Log out</button>
+              <p class="user-email" id="userEmail"><?= e((string) $user['email']) ?></p>
+              <form method="post" action="logout.php">
+                <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                <button type="submit" id="logoutBtn" data-i18n="nav.logout">Log out</button>
+              </form>
             </div>
           </div>
+<?php endif; ?>
         </div>
       </div>
       <button class="nav-burger" id="navBurger" type="button" aria-expanded="false" aria-controls="navMenu" aria-label="Menu">
@@ -75,7 +108,10 @@
 
         <div class="hero-visual" aria-hidden="true">
           <div class="hero-tilt">
-            <img class="hero-mockup" src="assets/images/hero-mockup.png" alt="" width="941" height="705">
+            <picture>
+              <source srcset="assets/images/hero-mockup.webp" type="image/webp">
+              <img class="hero-mockup" src="assets/images/hero-mockup.png" alt="" width="941" height="705" fetchpriority="high" decoding="async">
+            </picture>
           </div>
         </div>
       </div>
@@ -122,13 +158,23 @@
           <p class="lead c-black" data-i18n="live.lead">Follow every conversation with real-time captions</p>
         </div>
 
-        <div class="caption-stage" id="captionStage">
-          <button class="stage-try" id="captionTry" type="button" aria-pressed="false">
-            <span class="stage-dot" aria-hidden="true"></span>
-            <span class="stage-try-label" data-i18n="live.try">Try live captions</span>
-          </button>
-          <div class="caption-bar" aria-live="polite">
-            <span class="caption-text" id="captionText">Hello, This is Katagonia.live</span>
+        <div class="stage-col">
+          <div class="caption-stage" id="captionStage">
+            <!-- YouTube player (with its own controls) is created here only after Play is clicked -->
+            <div class="stage-video" id="stageVideo">
+              <img class="stage-logo" src="assets/images/logo.png" alt="Katagonia Live" width="600" height="335" loading="lazy" decoding="async">
+            </div>
+            <button class="stage-play" id="stagePlay" type="button" aria-label="Play video">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.6-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z"/></svg>
+            </button>
+            <div class="caption-bar" aria-live="polite">
+              <span class="caption-src" id="captionSrc">Hello, this is Katagonia.Live</span>
+              <span class="caption-text" id="captionText">Halo, ini Katagonia.Live</span>
+            </div>
+          </div>
+          <div class="stage-langbar">
+            <label for="capLang" data-i18n="live.capLang">Translation language</label>
+            <select class="stage-lang" id="capLang"></select>
           </div>
         </div>
       </div>
@@ -140,11 +186,10 @@
         <!-- Live translator: type or speak, get a translation (styled like the Figma illustration) -->
         <div class="translator" id="translator">
           <div class="tl-head">
-            <span class="tl-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="tl-head-title">INTERPRET / LIVE SESSION</span>
             <span class="tl-live" id="tlLive"><i aria-hidden="true"></i><span id="tlLiveText">READY</span></span>
           </div>
 
+          <div class="tl-body">
           <div class="tl-pane">
             <div class="tl-row">
               <label class="sr-only" for="tlFrom" data-i18n="tl.from">Translate from</label>
@@ -155,10 +200,10 @@
               </button>
             </div>
             <label class="sr-only" for="tlInput" data-i18n="tl.inputLabel">Text to translate</label>
-            <textarea class="tl-input" id="tlInput" maxlength="500" rows="3">Good morning, everyone. Welcome to today's meeting.</textarea>
+            <textarea class="tl-input" id="tlInput" maxlength="500" rows="3"></textarea>
             <div class="tl-meta">
               <div class="tl-wave" id="tlWave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-              <span class="tl-count" id="tlCount">0/500</span>
+              <span class="tl-count" id="tlCount">0/50 words</span>
             </div>
           </div>
 
@@ -172,16 +217,16 @@
               <select class="tl-select" id="tlTo"></select>
               <span class="tl-state" id="tlState" data-i18n="tl.translated">TRANSLATED</span>
             </div>
-            <p class="tl-output" id="tlOutput" aria-live="polite">Selamat pagi semuanya. Selamat datang di rapat hari ini.</p>
+            <p class="tl-output" id="tlOutput" aria-live="polite"></p>
             <div class="tl-actions">
               <button class="tl-btn" id="tlListen" type="button" data-i18n="tl.listen">🔊 Listen</button>
               <button class="tl-btn" id="tlCopy" type="button" data-i18n="tl.copy">Copy</button>
             </div>
           </div>
+          </div>
 
           <div class="tl-foot">
             <span data-i18n="tl.foot">Real-time voice translation</span>
-            <span>Powered by MyMemory</span>
           </div>
         </div>
         <div class="translate-copy">
@@ -301,7 +346,7 @@
                 <li data-i18n="price.s.f3">Single-event workflow</li>
               </ul>
             </div>
-            <a class="plan-btn" href="register.html?plan=starter" data-i18n="price.s.btn">Choose Starter &nbsp;↗</a>
+            <a class="plan-btn" href="register.php" data-i18n="price.s.btn">Choose Starter &nbsp;↗</a>
           </article>
 
           <article class="plan plan--featured">
@@ -317,7 +362,7 @@
                 <li data-i18n="price.p.f3">Multilingual event workflow</li>
               </ul>
             </div>
-            <a class="plan-btn plan-btn--filled" href="register.html?plan=pro" data-i18n="price.p.btn">Choose Pro &nbsp;↗</a>
+            <a class="plan-btn plan-btn--filled" href="register.php" data-i18n="price.p.btn">Choose Pro &nbsp;↗</a>
           </article>
 
           <article class="plan">
@@ -369,6 +414,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js"></script>
+  <script src="<?= asset('captions.js') ?>"></script>
+  <script src="<?= asset('script.js') ?>"></script>
 </body>
 </html>
