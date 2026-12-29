@@ -24,6 +24,7 @@ describe("isian akun", () => {
     expect([emailRule(""), emailRule("a@b"), emailRule("a@b.id")]).toEqual(["required", "email", null]);
     expect(["", "pendek1", "tanpaangka", "12345678", "a1".repeat(37), "sandi123"].map(newPasswordRule)).toEqual(["required", "password", "password", "password", "passwordLong", null]);
     expect(["abc", "sandi123", "Sandi-Kuat-2026"].map(passwordScore)).toEqual([0, 2, 4]);
+    expect([authMessage({ code: "current_password_required" }), authMessage({ code: "current_password_invalid" })]).toEqual(["wrongCurrent", "wrongCurrent"]);
     expect([authMessage({ status: 429 }), authMessage({ code: "invalid_credentials" }), authMessage({})]).toEqual(["rateLimited", "wrong", "server"]);
   });
 });
