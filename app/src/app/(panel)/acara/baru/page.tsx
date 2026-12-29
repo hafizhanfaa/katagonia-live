@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createEvent } from "@/app/(panel)/actions";
 import { ActionForm } from "@/components/action-form";
+import { Field } from "@/components/field";
 import { getAccount } from "@/lib/data";
 import { KIND_NAME, LANG_NAME } from "@/lib/types";
 
@@ -23,14 +24,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <ActionForm action={createEvent} submit="Simpan dan lanjut">
         <div className="form-grid">
         <div className="card stack">
-          <div className="field">
-            <label htmlFor="title">Nama acara</label>
-            <input id="title" name="title" className="input" required minLength={3} maxLength={120} placeholder="mis. Seminar Nasional 2027" defaultValue={typeof nama === "string" ? nama.trim().slice(0, 120) : ""} />
-          </div>
-          <div className="field">
-            <label htmlFor="speaker">Nama pembicara (boleh dikosongkan)</label>
-            <input id="speaker" name="speaker" className="input" maxLength={80} />
-          </div>
+          <Field label="Nama acara" name="title" required minLength={3} maxLength={120} placeholder="mis. Seminar Nasional 2027" defaultValue={typeof nama === "string" ? nama.trim().slice(0, 120) : ""} />
+          <Field label="Nama pembicara (boleh dikosongkan)" name="speaker" maxLength={80} />
           <fieldset>
             <legend>Jenis acara</legend>
             <div className="pills">

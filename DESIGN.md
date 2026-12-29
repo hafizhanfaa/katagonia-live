@@ -65,6 +65,8 @@ Aturan: warna selalu lewat variabel. Jangan menulis abu-abu atau biru baru. Mera
 - **Panggung:** panel gradasi biru dengan sudut `0 70px` dan kisi tipis, hanya untuk acara yang berjalan atau berikutnya. Satu panel per halaman.
 - **Riwayat:** baris bergaris tipis tanpa kartu. Setiap acara dikenali dari kalimat pembukanya dalam dua bahasa.
 - **Menu samping:** menu aktif putih dengan sudut `0 20px`. Menu acara dan menu akun dipisah garis.
+- **Isian:** tinggi 54px, sudut rata 12px, bingkai biru saat aktif. Pesan galat tepat di bawah kolomnya.
+- **Dropdown:** komponen `Select`, daftar bersudut rata (12px, pilihan 8px). Sudut `0 Npx` yang tajam di satu sisi tidak dipakai di isian.
 - **Merah** hanya untuk acara yang sedang berlangsung dan tindakan menghapus.
 
 ## 6. Gerak

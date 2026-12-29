@@ -1,5 +1,6 @@
 import Form from "next/form";
 import Link from "next/link";
+import { Field } from "./field";
 import { CopyButton } from "@/components/copy-link";
 import { viewerUrl } from "@/lib/env";
 import { langPair, timeText } from "@/lib/format";
@@ -41,10 +42,7 @@ export function NewEventStage() {
       <div>
         <h2 id="panggung">Siapkan acara berikutnya</h2>
         <Form action="/acara/baru" className="stage-form">
-          <div>
-            <label htmlFor="nama">Nama acara</label>
-            <input id="nama" name="nama" className="input" required minLength={3} maxLength={120} placeholder="mis. Pidato pembukaan" autoComplete="off" />
-          </div>
+          <Field label="Nama acara" name="nama" required minLength={3} maxLength={120} placeholder="mis. Pidato pembukaan" autoComplete="off" />
           <button className="btn light">Buat acara</button>
         </Form>
       </div>

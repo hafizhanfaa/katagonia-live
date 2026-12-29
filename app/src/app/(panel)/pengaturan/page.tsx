@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { saveProfile } from "@/app/(panel)/actions";
 import { ActionForm } from "@/components/action-form";
+import { Field } from "@/components/field";
+import { Select } from "@/components/select";
 import { getAccount } from "@/lib/data";
 import { LANG_NAME } from "@/lib/types";
 
@@ -14,15 +16,12 @@ export default async function Page() {
       <section className="split">
         <div><h2>Profil</h2><p>Nama ini tampil di menu samping. Bahasa pembicara masih bisa diganti di tiap acara.</p></div>
         <div className="card">
-        <ActionForm action={saveProfile} submit="Simpan pengaturan">
-          <div className="field"><label htmlFor="name">Nama</label><input id="name" name="name" className="input" required minLength={2} maxLength={60} defaultValue={account.name} autoComplete="name" /></div>
-          <div className="field">
-            <label htmlFor="source">Bahasa pembicara untuk acara baru</label>
-            <select id="source" name="source" className="input" defaultValue={account.sourceLang}>
-              {(["id", "en"] as const).map((l) => <option key={l} value={l}>{LANG_NAME[l]}</option>)}
-            </select>
-          </div>
-        </ActionForm>
+          <ActionForm action={saveProfile} submit="Simpan pengaturan">
+            <div className="two">
+              <Field label="Nama" name="name" required minLength={2} maxLength={60} defaultValue={account.name} autoComplete="name" />
+              <Select label="Bahasa pembicara untuk acara baru" name="source" defaultValue={account.sourceLang} options={(["id", "en"] as const).map((value) => ({ value, label: LANG_NAME[value] }))} />
+            </div>
+          </ActionForm>
         </div>
       </section>
       <section className="split">
