@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { MessagePage } from "@/components/message-page";
+import { Field } from "@/components/field";
 import { viewerClient } from "@/lib/supabase/viewer";
 import { LANG_NAME, LANG_SHORT, type Lang } from "@/lib/types";
 import { pick, useLive, useWakeLock } from "./use-live";
@@ -136,14 +137,8 @@ function AskDialog({ dialog, code, viewer, lang, ui }: {
       ) : (
         <form className="stack" onSubmit={submit}>
           <p>{w.askHelp}</p>
-          <div className="field">
-            <label htmlFor="body">{w.question}</label>
-            <textarea id="body" name="body" className="input" rows={3} required minLength={3} maxLength={300} />
-          </div>
-          <div className="field">
-            <label htmlFor="name">{w.name}</label>
-            <input id="name" name="name" className="input" maxLength={60} autoComplete="name" />
-          </div>
+          <Field label={w.question} name="body" lang={ui} rows={3} required minLength={3} maxLength={300} />
+          <Field label={w.name} name="name" lang={ui} maxLength={60} autoComplete="name" />
           {error && <p className="notice error" role="alert">{error}</p>}
           <div className="actions">
             <button type="button" className="btn plain" onClick={() => dialog.current?.close()}>{w.cancel}</button>

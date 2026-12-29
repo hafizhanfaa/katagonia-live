@@ -7,7 +7,8 @@ import { dbMessage } from "@/lib/errors";
 import { adminClient, serverClient } from "@/lib/supabase/server";
 import { KIND_NAME, type Lang } from "@/lib/types";
 
-export type FormState = { ok?: string; error?: string };
+/** `field` adalah nama kolom yang salah. Tanpa itu pesannya tampil di bawah formulir. */
+export type FormState = { ok?: string; error?: string; field?: string };
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 const isLang = (v: string): v is Lang => v === "id" || v === "en";
@@ -20,8 +21,8 @@ export async function createEvent(_: FormState, form: FormData): Promise<FormSta
   const source = text(form, "source");
   const speaker = text(form, "speaker");
   const translate = form.get("translate") === "on";
-  if (title.length < 3 || title.length > 120) return { error: "Nama acara harus 3 sampai 120 huruf." };
-  if (speaker.length > 80) return { error: "Nama pembicara maksimal 80 huruf." };
+  if (title.length < 3 || title.length > 120) return { field: "title", error: "Nama acara harus 3 sampai 120 huruf." };
+  if (speaker.length > 80) return { field: "speaker", error: "Nama pembicara maksimal 80 huruf." };
   if (!isLang(source) || !(kind in KIND_NAME)) return { error: "Pilihan bahasa atau jenis acara tidak dikenal." };
   if (translate && !account.limits.can_translate) return { error: dbMessage({ message: "plan_translation" }) };
 
@@ -49,12 +50,12 @@ export async function addTerm(_: FormState, form: FormData): Promise<FormState> 
   if (!account.limits?.can_glossary) return { error: "Paket Anda belum mencakup glosarium." };
   const term_id = text(form, "term_id");
   const term_en = text(form, "term_en");
-  if (!term_id || !term_en || term_id.length > 80 || term_en.length > 80) {
-    return { error: "Isi kedua kolom, maksimal 80 huruf." };
+  for (const [field, value] of Object.entries({ term_id, term_en })) {
+    if (!value || value.length > 80) return { field, error: "Tulis 1 sampai 80 huruf." };
   }
   const db = await serverClient();
   const { error } = await db.from("glossary_terms").insert({ term_id, term_en });
-  if (error?.code === "23505") return { error: `“${term_id}” sudah ada di glosarium.` };
+  if (error?.code === "23505") return { field: "term_id", error: `“${term_id}” sudah ada di glosarium.` };
   if (error) return { error: dbMessage(error) };
   refresh();
   return { ok: `“${term_id}” ditambahkan.` };
@@ -72,7 +73,7 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
   const account = await getAccount();
   const name = text(form, "name");
   const source_lang = text(form, "source");
-  if (name.length < 2 || name.length > 60) return { error: "Nama harus 2 sampai 60 huruf." };
+  if (name.length < 2 || name.length > 60) return { field: "name", error: "Nama harus 2 sampai 60 huruf." };
   if (!isLang(source_lang)) return { error: "Bahasa tidak dikenal." };
   const db = await serverClient();
   const { error } = await db.from("profiles").update({ name, source_lang }).eq("id", account.id);

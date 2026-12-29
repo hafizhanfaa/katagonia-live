@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { addTerm, deleteTerm } from "@/app/(panel)/actions";
 import { ActionForm } from "@/components/action-form";
+import { Field } from "@/components/field";
 import { getAccount } from "@/lib/data";
 import { dateText } from "@/lib/format";
 import { serverClient } from "@/lib/supabase/server";
@@ -24,8 +25,8 @@ export default async function Page() {
           <div><h2>Tambah istilah</h2><p>Glosarium mulai dipakai saat mesin terjemahan asli disambungkan. Suara contoh belum memakainya.</p></div>
           <ActionForm action={addTerm} submit="Tambah istilah" resetOnSuccess>
             <div className="two">
-              <div className="field"><label htmlFor="term_id">Istilah Indonesia</label><input id="term_id" name="term_id" className="input" required maxLength={80} placeholder="mis. surat jalan" /></div>
-              <div className="field"><label htmlFor="term_en">Terjemahan Inggris</label><input id="term_en" name="term_en" className="input" required maxLength={80} placeholder="mis. delivery note" /></div>
+              <Field label="Istilah Indonesia" name="term_id" required maxLength={80} placeholder="mis. surat jalan" />
+              <Field label="Terjemahan Inggris" name="term_en" required maxLength={80} placeholder="mis. delivery note" />
             </div>
           </ActionForm>
         </section>

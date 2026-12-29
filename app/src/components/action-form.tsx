@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useRef } from "react";
 import type { FormState } from "@/app/(panel)/actions";
+import { FormResult } from "./field";
 
 type Props = {
   action: (state: FormState, form: FormData) => Promise<FormState>;
@@ -26,8 +27,8 @@ export function ActionForm({ action, submit, children, className = "stack", rese
         startTransition(() => run(data));
       }}
     >
-      {children}
-      {state.error && <p className="notice error" role="alert">{state.error}</p>}
+      <FormResult value={state}>{children}</FormResult>
+      {state.error && !state.field && <p className="notice error" role="alert">{state.error}</p>}
       {state.ok && <p className="notice" role="status">{state.ok}</p>}
       <div className="actions"><button className="btn" disabled={pending}>{pending ? "Sebentar…" : submit}</button></div>
     </form>

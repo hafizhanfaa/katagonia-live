@@ -32,10 +32,10 @@ async function mainFlow() {
   await plan(op, "Pro");
   await op.shot("02-langganan");
   await op.open("/dashboard");
-  await op.until(`document.querySelector("#nama")?.checkVisibility()`);
+  await op.until(`document.querySelector("[name=nama]")?.checkVisibility()`);
   await op.fill("Nama acara", "Pidato dari dashboard");
   await op.click("button", "Buat acara");
-  await op.until(`document.querySelector("#title")?.value === "Pidato dari dashboard"`);
+  await op.until(`document.querySelector("[name=title]")?.value === "Pidato dari dashboard"`);
 
   const event = await createEvent(op, "Seminar Uji Katagonia");
   await op.shot("03-persiapan");
@@ -120,10 +120,32 @@ async function mainFlow() {
   await op.text("“surat jalan” ditambahkan.");
   await op.shot("16-glosarium");
   await op.open("/pengaturan");
+  await op.fill("Nama", "B");
+  await op.click("button", "Simpan pengaturan");
+  await op.text("Tulis minimal 2 huruf.");
+  equal(await op.js(`document.activeElement.name`), "name", "kolom yang salah langsung aktif");
+  await op.fill("Nama", "  B  ");
+  await op.click("button", "Simpan pengaturan");
+  await op.text("Nama harus 2 sampai 60 huruf."); // jawaban server tampil di kolomnya
+  equal(await op.js(`document.querySelector(".field .field-error").closest(".field").querySelector("input").name`), "name", "pesan server di bawah kolom");
   await op.fill("Nama", "Budi Uji");
+  await op.until(`!document.querySelector(".field-error")`);
+  const choice = `document.querySelector("[name=source]").value + document.querySelector("[role=combobox]").getAttribute("aria-expanded")`;
+  await op.click("combobox", "Bahasa pembicara untuk acara baru");
+  await op.shot("17-dropdown");
+  await op.click("option", "English");
+  equal(await op.js(choice), "enfalse", "dropdown dengan mouse");
+  for (const key of ["ArrowDown", "ArrowUp", "Enter"]) await op.ab("press", key);
+  equal(await op.js(choice), "idfalse", "dropdown dengan papan ketik");
+  for (const key of ["Space", "ArrowDown", "Escape"]) await op.ab("press", key);
+  equal(await op.js(choice), "idfalse", "Escape menutup tanpa mengubah");
+  for (const key of ["e", "Enter"]) await op.ab("press", key);
+  equal(await op.js(choice), "enfalse", "dropdown dengan huruf awal");
   await op.click("button", "Simpan pengaturan");
   await op.text("Pengaturan disimpan.");
   await op.until(`document.querySelector(".quota").textContent.includes("Budi Uji")`);
+  await op.open("/acara/baru");
+  equal(await op.js(`document.querySelector("[name=source]:checked").value`), "en", "bahasa dari pengaturan dipakai di acara baru");
   step("unduhan, pencarian, glosarium, pengaturan");
   return { event, email };
 }
