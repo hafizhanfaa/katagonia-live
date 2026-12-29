@@ -28,6 +28,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       </div>
       {event.end_reason === "idle" && <p className="notice warn">Acara ini ditutup otomatis karena 30 menit tidak ada suara.</p>}
       {event.end_reason === "abandoned" && <p className="notice warn">Acara ini ditutup otomatis karena dijeda lebih dari 12 jam.</p>}
+      <p className="notice">Ringkasan AI: segera hadir. Untuk sekarang tersedia transkrip lengkapnya.</p>
       {segments.length ? (
         <>
           <div className="row" style={{ margin: "20px 0" }}>

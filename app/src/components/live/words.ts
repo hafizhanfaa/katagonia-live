@@ -19,6 +19,7 @@ export const WORDS = {
     sent: "Pertanyaan Anda sudah terkirim ke operator acara.", back: "Kembali ke teks",
     too_fast: "Tunggu sebentar sebelum mengirim pertanyaan lagi.", invalid: "Tulis pertanyaan 3 sampai 300 huruf.",
     askFailed: "Pertanyaan belum terkirim. Periksa internet, lalu coba lagi.",
+    notice: "Acara ini ditranskripsikan. Teksnya disimpan oleh penyelenggara.",
     scan: "Pindai untuk teks di ponsel Anda", qr: "Kode QR untuk membuka teks di ponsel",
   },
   en: {
@@ -38,6 +39,7 @@ export const WORDS = {
     sent: "Your question was sent to the event operator.", back: "Back to captions",
     too_fast: "Please wait a moment before sending another question.", invalid: "Write a question of 3 to 300 characters.",
     askFailed: "Your question was not sent. Check your connection and try again.",
+    notice: "This event is being transcribed. The organiser keeps the text.",
     scan: "Scan to read on your phone", qr: "QR code to open the captions on your phone",
   },
 } satisfies Record<Lang, Record<string, string>>;

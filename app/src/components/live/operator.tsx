@@ -17,6 +17,8 @@ import { useWakeLock } from "./use-live";
 type Line = Caption & { id: string; at: string };
 type Outgoing = { id: string; caption: Caption; durationMs: number };
 type Props = {
+  /** Berbeda setiap kali server membuat halaman ini. */
+  renderId: string;
   event: EventRow;
   elapsed: number;
   history: Line[];
@@ -28,23 +30,36 @@ type Props = {
 const INTERIM_MS = 400;
 const POLL_MS = 5000;
 const IDLE_WARN_MS = 15 * 60_000;
+/** Halaman yang sudah pernah ditinggalkan. Tombol Kembali memunculkannya lagi dengan data lama. */
+const left = new Set<string>();
 type View = "both" | "source" | "target";
 
 export function Operator(props: Props) {
   const [owned, setOwned] = useState<boolean | null>(null);
+  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Dua tab yang sama-sama mengirim teks akan membuat kalimat dobel.
   useEffect(() => {
+    clearTimeout(leaving.current);
+    if (left.has(props.renderId)) return window.location.reload();
     if (!navigator.locks) return void setTimeout(() => setOwned(true));
+    let blocked = false;
     const abort = new AbortController();
     let release = () => {};
-    const waiting = setTimeout(() => setOwned(false), 1200);
+    const waiting = setTimeout(() => { blocked = true; setOwned(false); }, 1200);
     navigator.locks.request(`katagonia-${props.event.id}`, { signal: abort.signal }, () => {
       clearTimeout(waiting);
-      setOwned(true);
+      // Selama menunggu, tab lain sudah menambah teks. Ambil data terbaru dulu.
+      if (blocked) window.location.reload();
+      else setOwned(true);
       return new Promise<void>((resolve) => { release = resolve; });
     }).catch(() => {});
-    return () => { clearTimeout(waiting); abort.abort(); release(); };
-  }, [props.event.id]);
+    return () => {
+      clearTimeout(waiting);
+      abort.abort();
+      release();
+      leaving.current = setTimeout(() => left.add(props.renderId));
+    };
+  }, [props.event.id, props.renderId]);
 
   if (owned === null) return <main className="center" role="status"><p>Membuka acara…</p></main>;
   if (!owned) {
@@ -89,22 +104,25 @@ function Running({ event, elapsed, history, url, qr, canOverlay }: Props) {
     const channel = db.channel(`acara:${event.code}`, { config: { private: true } });
     let joined = false;
     let gone = false;
+    let nextSeq = history.length + 1;
     void db.realtime.setAuth().then(() => {
       if (!gone) channel.subscribe((state) => { joined = state === "SUBSCRIBED"; });
     });
 
     const sending = new SendQueue<Outgoing>(async ({ id, caption, durationMs }) => {
-      const { error } = await db.rpc("add_segment", {
+      const { data, error } = await db.rpc("add_segment", {
         p_event: event.id, p_client: id, p_source: caption.source, p_target: caption.target, p_duration_ms: durationMs,
       });
-      if (!error) return "ok";
+      if (!error) {
+        nextSeq = (data as number) + sending.size; // nomor pasti dari server
+        return "ok";
+      }
       if (error.message === "wrong_status" || error.message === "not_found") return "drop"; // acara sudah ditutup
       return "retry";
     }, (_, fail) => setFailing(fail));
     queue.current = sending;
 
     let lastSent = 0;
-    let nextSeq = history.length + 1;
     const source = new SampleEngine(event.source_lang, event.target_lang, {
       onInterim(caption) {
         setInterim(caption);
@@ -143,6 +161,14 @@ function Running({ event, elapsed, history, url, qr, canOverlay }: Props) {
     return () => clearInterval(timer);
     // `seconds` hanya titik awal hitungan.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
+
+  // Menutup halaman ini menghentikan teks untuk semua penonton.
+  useEffect(() => {
+    if (status !== "live") return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
   }, [status]);
 
   useEffect(() => {
@@ -224,7 +250,7 @@ function Running({ event, elapsed, history, url, qr, canOverlay }: Props) {
   return (
     <div className="op">
       <header className="op-top">
-        <Link href="/dashboard"><Image src="/logo.png" alt="Katagonia Live" width={586} height={137} priority /></Link>
+        <a href="/dashboard" target="_blank" rel="noreferrer"><Image src="/logo.png" alt="Buka dashboard di tab baru" width={586} height={137} priority /></a>
         <div>
           <h1 className="title">{event.title}</h1>
           <p className="muted">{langPair(event.source_lang, event.target_lang)}</p>

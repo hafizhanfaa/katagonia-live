@@ -20,6 +20,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (elapsed.error) throw elapsed.error;
   return (
     <Operator
+      renderId={crypto.randomUUID()}
       event={event}
       elapsed={elapsed.data as number}
       history={segments.map((s) => ({ id: String(s.seq), source: s.source_text, target: s.target_text, at: s.created_at }))}

@@ -12,6 +12,7 @@ const SHOTS = path.resolve(process.env.SHOTS ?? "e2e/hasil");
 if (!/^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(BASE)) throw new Error("Tes ini hanya untuk aplikasi lokal.");
 mkdirSync(SHOTS, { recursive: true });
 
+process.loadEnvFile(".env.local");
 const run = promisify(execFile);
 const bin = path.resolve("node_modules/.bin/agent-browser");
 const stamp = randomUUID().slice(0, 8);
@@ -46,12 +47,13 @@ function equal(actual, wanted, what) {
 const step = (t) => console.log(`${((Date.now() - began) / 1000).toFixed(0).padStart(3)} dtk  ${t}`);
 const began = Date.now();
 
-async function activationLink(email) {
+async function activationLink(email, kind = "type=email") {
   for (let i = 0; i < 40; i++) {
     const { messages } = await (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)).json();
     if (messages?.length) {
       const mail = await (await fetch(`${MAIL}/api/v1/message/${messages[0].ID}`)).json();
-      return mail.HTML.match(/href="([^"]+\/auth\/confirm[^"]+)"/)[1].replaceAll("&amp;", "&");
+      const link = mail.HTML.match(/href="([^"]+\/auth\/confirm[^"]+)"/)[1].replaceAll("&amp;", "&");
+      if (link.includes(kind)) return link;
     }
     await new Promise((r) => setTimeout(r, 250));
   }
@@ -86,7 +88,8 @@ const plan = async (b, name) => {
 };
 
 const op = browser("op"), hp = browser("hp"), led = browser("led"), obs = browser("obs"), other = browser("lain");
-const all = [op, hp, led, obs, other];
+const net = browser("net"), phone = browser("hp2"), late = browser("hp3");
+const all = [op, hp, led, obs, other, net, phone, late];
 
 async function mainFlow() {
   await op.size(1440, 900);
@@ -208,12 +211,102 @@ async function starterFlow() {
   step("batas paket Starter dan hapus acara");
 }
 
+async function rest(table, method, body, query = "") {
+  const key = process.env.SUPABASE_SECRET_KEY;
+  const r = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/${table}${query}`, {
+    method, headers: { apikey: key, "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error(`${table}: ${await r.text()}`);
+}
+const count = `document.querySelectorAll("ol li").length`;
+const texts = (b, selector) => b.js(`[...document.querySelectorAll("${selector}")].map((e) => e.firstChild.textContent)`);
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function networkFlow() {
+  const { email } = await register(net, "tono");
+  await plan(net, "Starter");
+  const event = await createEvent(net, "Acara Jaringan");
+  await phone.open(`/a/${event.code}`);
+  await phone.text("This event is being transcribed");
+  await phone.size(390, 844);
+  await net.click("button", "Mulai acara");
+  await net.url("**/langsung");
+  await phone.until(`${count} >= 1`);
+
+  await phone.ab("set", "offline", "on");
+  await phone.text("Connection lost");
+  await pause(3500);
+  await phone.ab("set", "offline", "off");
+  await phone.until(`!document.body.innerText.includes("Connection lost")`);
+
+  await net.ab("set", "offline", "on");
+  await net.text("Internet terputus");
+  await pause(3500);
+  await net.ab("set", "offline", "off");
+  await net.until(`!document.body.innerText.includes("Internet terputus")`);
+  step("ponsel dan operator putus lalu tersambung lagi");
+
+  // Tombol Kembali tidak boleh memakai data lama.
+  await phone.shot("40-ponsel-tamu-asing");
+  const seen = await phone.js(count);
+  await net.ab("back");
+  await net.url(`**/acara/${event.id}`);
+  await net.ab("forward");
+  await net.url("**/langsung");
+  await phone.until(`${count} > ${seen}`);
+  await phone.until(`document.querySelector(".view-now")`); // kata demi kata tetap jalan
+  equal((await net.js(`document.querySelectorAll(".lines .line").length`)) > seen, true, "teks operator lengkap setelah Kembali");
+  step("tombol Kembali dan Maju di layar operator");
+
+  await rest("event_viewers", "POST", Array.from({ length: 100 }, () => ({ event_id: event.id, viewer_id: randomUUID() })));
+  await late.open(`/a/${event.code}`);
+  await late.text("Phone captions are full");
+  await pause(4000);
+  equal(await late.js(`document.querySelector("h1").textContent`), "Phone captions are full", "penonton ke-101 tetap di luar");
+  step("penonton melebihi batas tetap ditolak");
+
+  await net.click("button", "Jeda");
+  await phone.text("Captions are paused");
+  const onPhone = await texts(phone, "ol li");
+  await net.click("button", "Akhiri acara");
+  await net.click("button", "Ya, akhiri acara");
+  await net.url("**/transkrip");
+  await late.text("The event has ended");
+  await phone.text("The event has ended");
+  equal(onPhone, await texts(net, ".lines .line p"), "teks di ponsel sama dengan transkrip, tanpa hilang atau dobel");
+  step("tidak ada kalimat hilang atau dobel");
+
+  await rest("segments", "POST", Array.from({ length: 1100 }, (_, i) => ({
+    event_id: event.id, seq: 1000 + i, client_id: randomUUID(), source_text: `Kalimat panjang ${i + 1}`, start_ms: 60_000 + i * 1000, end_ms: 60_900 + i * 1000,
+  })));
+  equal(await net.js(`fetch("/acara/${event.id}/unduh/srt?bahasa=id").then((r) => r.text()).then((t) => t.includes("Kalimat panjang 1100"))`), true, "transkrip lebih dari 1000 kalimat utuh");
+
+  // Lupa kata sandi, dari ponsel lain yang belum login.
+  await late.open("/lupa-sandi");
+  await late.fill("Email", email);
+  await late.click("button", "Kirim tautan");
+  await late.text("Cek email Anda");
+  await late.open(await activationLink(email, "type=recovery"));
+  await late.url("**/ganti-sandi");
+  const password = `Baru-${stamp}`;
+  await late.fill("Kata sandi baru", password);
+  await late.fill("Ulangi kata sandi", password);
+  await late.click("button", "Simpan kata sandi");
+  await late.url("**/dashboard");
+  await phone.open("/masuk?lanjut=/transkrip");
+  await phone.fill("Email", email);
+  await phone.fill("Kata sandi", password);
+  await phone.click("button", "Masuk");
+  await phone.url("**/transkrip");
+  step("transkrip panjang dan lupa kata sandi");
+}
+
 let failed;
 try {
   equal(await status("/a/zzzzzzzzzz"), 404, "kode acara salah");
   equal(await status("/halaman-tidak-ada"), 307, "alamat asing tanpa login");
   equal(await status("/dashboard"), 307, "dashboard tanpa login");
-  const [main] = await Promise.all([mainFlow(), starterFlow()]);
+  const [main] = await Promise.all([mainFlow(), starterFlow(), networkFlow()]);
   equal(await other.js(`Promise.all(["", "/transkrip", "/langsung", "/unduh/pdf"].map(async (p) => (await fetch("/acara/${main.event.id}" + p)).status))`), [404, 404, 404, 404], "acara milik orang lain");
   equal(await other.js(`fetch("/halaman-tidak-ada").then((r) => r.status)`), 404, "halaman tidak ada");
   await other.open(`/acara/${main.event.id}`);

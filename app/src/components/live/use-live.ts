@@ -42,6 +42,7 @@ export function useLive(code: string, screen: boolean) {
     let last = 0;
     let closed = false;
     let paused = false;
+    let admitted = false; // siaran diabaikan sampai server mengizinkan masuk
     let syncing: Promise<void> | null = null;
 
     const finish = (final: LiveStatus) => {
@@ -71,8 +72,9 @@ export function useLive(code: string, screen: boolean) {
         if (snap.status === "ended" || snap.status === "not_found") return finish(snap.status);
         setOnline(true);
         paused = snap.status === "paused";
+        admitted = snap.status !== "full";
         setStatus(snap.status);
-        if (snap.status === "full") return;
+        if (!admitted) return;
         setInfo({ title: snap.title, speaker: snap.speaker, source: snap.source, target: snap.target });
         const page = snap.segments ?? [];
         add(page);
@@ -84,6 +86,7 @@ export function useLive(code: string, screen: boolean) {
     const channel = db.channel(`acara:${code}`, { config: { private: true } });
     channel
       .on("broadcast", { event: "segment" }, ({ payload }) => {
+        if (closed || !admitted) return;
         const line = payload as LiveLine;
         if (line.seq === last + 1) add([line]);
         else if (line.seq > last) void sync(); // ada yang terlewat
@@ -91,13 +94,15 @@ export function useLive(code: string, screen: boolean) {
       .on("broadcast", { event: "interim" }, ({ payload }) => {
         const next = payload as Interim;
         // Potongan kalimat lewat jalur lain dan bisa tiba setelah kalimat utuhnya.
-        if (next.n <= last || paused) return;
+        if (closed || !admitted || paused || next.n <= last) return;
         setStatus("live"); // berjaga-jaga kalau kabar "acara mulai" terlewat
         setInterim(next);
       })
       .on("broadcast", { event: "status" }, ({ payload }) => {
         const next = (payload as { status: LiveStatus }).status;
+        if (closed) return;
         if (next === "ended") return finish("ended");
+        if (!admitted) return;
         paused = next === "paused";
         setStatus(next);
         if (paused) setInterim(null);
@@ -111,12 +116,15 @@ export function useLive(code: string, screen: boolean) {
     const beat = setInterval(sync, HEARTBEAT_MS + Math.random() * 5000);
     const wake = () => { if (document.visibilityState === "visible" && !closed) void sync(); };
     document.addEventListener("visibilitychange", wake);
+    const drop = () => { if (!closed) setOnline(false); };
     window.addEventListener("online", wake);
+    window.addEventListener("offline", drop);
     return () => {
       closed = true;
       clearInterval(beat);
       document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("online", wake);
+      window.removeEventListener("offline", drop);
       void db.removeChannel(channel);
     };
   }, [code, screen]);

@@ -6,9 +6,9 @@ import type { PlanCode } from "@/lib/types";
 export const metadata = { title: "Langganan" };
 
 const PLANS: { code: PlanCode; name: string; price: string; per: string; items: string[] }[] = [
-  { code: "per_acara", name: "Per acara", price: "Rp 499.000", per: "sekali bayar", items: ["1 acara, sampai 4 jam", "500 penonton di ponsel", "Terjemahan 1 bahasa", "Teks untuk video siaran", "Glosarium"] },
+  { code: "per_acara", name: "Per acara", price: "Rp 499.000", per: "sekali bayar", items: ["1 acara, sampai 4 jam", "500 penonton di ponsel", "Terjemahan 1 bahasa", "Teks untuk video siaran", "Glosarium", "Ringkasan AI (segera hadir)"] },
   { code: "starter", name: "Starter", price: "Rp 299.000", per: "per bulan", items: ["3 jam per bulan", "100 penonton per acara", "Teks langsung satu bahasa", "QR dan layar LED", "Unduh transkrip"] },
-  { code: "pro", name: "Pro", price: "Rp 899.000", per: "per bulan", items: ["10 jam per bulan", "1.000 penonton per acara", "Terjemahan 1 bahasa", "Teks untuk video siaran", "Glosarium"] },
+  { code: "pro", name: "Pro", price: "Rp 899.000", per: "per bulan", items: ["10 jam per bulan", "1.000 penonton per acara", "Terjemahan 1 bahasa", "Teks untuk video siaran", "Glosarium", "Ringkasan AI (segera hadir)"] },
   { code: "enterprise", name: "Enterprise", price: "Sesuai kontrak", per: "", items: ["Jam dan penonton sesuai kebutuhan", "Bisa beberapa bahasa", "Anggota tim"] },
 ];
 

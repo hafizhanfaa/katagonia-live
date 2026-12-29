@@ -52,6 +52,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           {/* eslint-disable-next-line @next/next/no-img-element -- QR berupa data URL */}
           <img className="qr" src={await eventQr(event.code)} alt="Kode QR untuk penonton" width={220} height={220} />
           <p>Penonton memindai QR ini atau membuka tautannya. Tidak perlu akun atau aplikasi.</p>
+          <p>Beri tahu pembicara bahwa acara ini ditranskripsikan. Pemberitahuan yang sama tampil di ponsel penonton.</p>
           <CopyLink url={url} />
         </section>
       </div>

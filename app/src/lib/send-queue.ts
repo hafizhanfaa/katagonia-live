@@ -13,6 +13,11 @@ export class SendQueue<T> {
     private readonly retryMs = 2000,
   ) {}
 
+  /** Yang belum terkirim, termasuk yang sedang dikirim. */
+  get size() {
+    return this.items.length;
+  }
+
   push(item: T) {
     this.items.push(item);
     this.onChange(this.items.length, false);

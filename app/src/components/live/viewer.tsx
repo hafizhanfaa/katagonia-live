@@ -66,6 +66,7 @@ export function Viewer({ code }: { code: string }) {
           setFollow(el.scrollHeight - el.scrollTop - el.clientHeight < 80);
         }}
       >
+        <p className="muted" lang={ui}>{w.notice}</p>
         {!online && <p className="notice warn" role="status" lang={ui}>{w.lost}</p>}
         {status === "draft" && <p className="notice" role="status" lang={ui}>{w.soon}</p>}
         <ol role="log" aria-live="polite">
