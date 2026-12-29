@@ -5,7 +5,9 @@ import type { SpeechGrant } from "./session";
 import type { CaptionEngine, EngineHandlers } from "./types";
 
 const CHUNK_MS = 60;
-/** Lama menunggu terjemahan kalimat terakhir setelah pembicara berhenti. */
+/** Setelah pembicara berhenti, terjemahannya dianggap lengkap kalau tidak bertambah selama ini. */
+const QUIET_MS = 800;
+/** Paling lama menunggu, supaya terjemahan kalimat berikutnya tidak ikut terbawa. */
 const LATE_MS = 2500;
 /** Akhiri dan Jeda tidak boleh menggantung kalau internet mati. */
 const STOP_MS = 4000;
@@ -51,6 +53,7 @@ export class SonioxEngine implements CaptionEngine {
   private recording: Recording | null = null;
   private words: CaptionAssembler;
   private late: ReturnType<typeof setTimeout> | undefined;
+  private lateLimit = 0;
   private retry: ReturnType<typeof setTimeout> | undefined;
   private failures = 0;
 
@@ -66,7 +69,9 @@ export class SonioxEngine implements CaptionEngine {
   }
 
   async stop() {
-    const recording = this.recording;
+    // Mulai sekarang, sambungan yang putus tidak boleh menyalakan mikrofon lagi.
+    const round = ++this.round;
+    const { recording } = this;
     clearTimeout(this.retry);
     if (recording) {
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -74,7 +79,7 @@ export class SonioxEngine implements CaptionEngine {
       await Promise.race([recording.stop().catch(() => {}), limit]);
       clearTimeout(timer);
     }
-    if (recording !== this.recording) return; // sudah dimulai lagi
+    if (round !== this.round) return; // sudah dimulai lagi
     this.save(this.words.flush());
     this.release();
   }
@@ -83,7 +88,7 @@ export class SonioxEngine implements CaptionEngine {
   private release() {
     this.round += 1;
     clearTimeout(this.retry);
-    clearTimeout(this.late);
+    this.settle();
     const { recording, stream } = this;
     this.recording = this.stream = null;
     recording?.cancel();
@@ -111,7 +116,7 @@ export class SonioxEngine implements CaptionEngine {
       this.recording = recording;
       const now = (run: () => void) => () => { if (recording === this.recording) run(); };
       recording
-        .on("result", ({ tokens }) => now(() => this.show(this.words.add(tokens)))())
+        .on("result", ({ tokens }) => now(() => this.show(this.words.add(tokens), tokens.some((t) => t.is_final && t.translation_status === "translation")))())
         .on("endpoint", now(() => this.show(this.words.pause())))
         .on("connected", now(() => this.handlers.onState?.({ name: "listening" })))
         .on("reconnecting", now(() => this.handlers.onState?.({ name: "reconnecting" })))
@@ -131,6 +136,7 @@ export class SonioxEngine implements CaptionEngine {
 
   private lost(round: number, error: unknown) {
     if (round !== this.round) return;
+    this.settle();
     this.save(this.words.flush());
     const status = error instanceof RefusedError ? error.status : (error as { statusCode?: number }).statusCode;
     if (error instanceof MicError || error instanceof RefusedError || status === 400 || status === 402) {
@@ -146,14 +152,26 @@ export class SonioxEngine implements CaptionEngine {
     this.retry = setTimeout(() => void this.open(round), wait);
   }
 
-  private show(done: Finished[]) {
+  private show(done: Finished[], translated = false) {
     this.failures = 0; // teks sudah masuk, jadi sambungannya memang sehat
     this.save(done);
     const current = this.words.current;
     if (current) this.handlers.onInterim(current);
-    if (!this.words.waiting) return clearTimeout(this.late);
+    if (!this.words.waiting) return this.settle();
+    const now = Date.now();
+    if (!this.lateLimit) this.lateLimit = now + LATE_MS;
+    else if (!translated) return;
     clearTimeout(this.late);
-    this.late = setTimeout(() => this.show(this.words.release()), LATE_MS);
+    const wait = this.words.current?.target ? Math.min(QUIET_MS, this.lateLimit - now) : this.lateLimit - now;
+    this.late = setTimeout(() => {
+      this.settle();
+      this.show(this.words.release());
+    }, wait);
+  }
+
+  private settle() {
+    clearTimeout(this.late);
+    this.lateLimit = 0;
   }
 
   private save(done: Finished[]) {

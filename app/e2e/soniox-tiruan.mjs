@@ -7,7 +7,8 @@ import { WebSocketServer } from "ws";
 export const SPEECH = [
   ["Selamat pagi, Bapak dan Ibu.", "Good morning, ladies and gentlemen."],
   ["Hari ini kita bertemu Dr. Sari.", "Today we meet Dr. Sari."],
-  ["Beliau membawa surat jalan nomor 1.250.", "She brought delivery note number 1,250."],
+  // Dua kalimat asli menjadi satu terjemahan, tepat sebelum pembicara berhenti sejenak.
+  ["Beliau membawa surat jalan nomor 1.250. Silakan diterima.", "She brought delivery note number 1,250, please accept it."],
 ];
 const WORD_MS = 90;
 const words = (text) => text.split(/(?=\s)/);
@@ -59,6 +60,7 @@ export async function fakeSoniox(port, mainKey) {
       if (binary) { seen.bytes += data.length; return; }
       const text = data.toString();
       if (!text) { // akhir suara: kata terakhir dipastikan
+        if (mode === "putus-akhir") return ws.terminate();
         clearInterval(timer);
         if (draft) result([token(draft, "original")]);
         return result([], { finished: true });

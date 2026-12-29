@@ -38,7 +38,7 @@ function endings(text: string, open = false): number[] {
  * Menyusun aliran kata dari mesin suara menjadi pasangan kalimat asli dan terjemahan.
  *
  * Terjemahan selalu datang belakangan dan tidak berpasangan kata demi kata. Karena itu kalimat
- * baru disimpan saat jumlah kalimat asli dan terjemahannya sama, atau saat pembicara berhenti.
+ * baru disimpan saat jumlah kalimat asli dan terjemahannya sama, atau setelah pembicara berhenti.
  */
 export class CaptionAssembler {
   private fixed = { source: "", target: "" };
@@ -78,19 +78,23 @@ export class CaptionAssembler {
         this.until = t.end_ms ?? this.until;
       }
     }
-    return [...this.settle(), ...this.cut()];
+    return this.cut();
   }
 
-  /** Pembicara berhenti sejenak. Semua kata sebelumnya sudah pasti. */
+  /**
+   * Pembicara berhenti sejenak. Semua kata sebelumnya sudah pasti, tetapi terjemahannya bisa masih
+   * di jalan. Jumlah kalimatnya tidak bisa dijadikan patokan, karena dua kalimat sering diterjemahkan
+   * menjadi satu. Jadi ucapannya ditahan sampai pemanggil memanggil release().
+   */
   pause(): Finished[] {
-    const done = this.release();
-    if (!this.fixed.source.trim()) return done;
-    this.held = { source: this.fixed.source, durationMs: this.duration() };
+    if (!this.fixed.source.trim()) return [];
+    const durationMs = this.duration();
+    this.held = { source: (this.held?.source ?? "") + this.fixed.source, durationMs: (this.held?.durationMs ?? 0) + durationMs };
     this.fixed.source = "";
-    return [...done, ...this.settle()];
+    return this.translated ? [] : this.release();
   }
 
-  /** Terjemahan yang ditunggu tidak kunjung lengkap. Simpan apa adanya. */
+  /** Simpan ucapan yang ditahan beserta semua terjemahan yang sudah datang. */
   release(): Finished[] {
     if (!this.held) return [];
     const { source, durationMs } = this.held;
@@ -113,15 +117,6 @@ export class CaptionAssembler {
     this.fixed = { source: "", target: "" };
     this.from = undefined;
     return [...done, ...this.pack(source, target, durationMs)];
-  }
-
-  private settle(): Finished[] {
-    if (!this.held) return [];
-    if (this.translated) {
-      const wanted = endings(this.held.source).length;
-      if (!this.fixed.target.trim() || endings(this.fixed.target).length < wanted) return [];
-    }
-    return this.release();
   }
 
   private cut(): Finished[] {

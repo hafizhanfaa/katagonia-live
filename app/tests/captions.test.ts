@@ -25,7 +25,8 @@ describe("penyusun kalimat", () => {
     expect(pairs(a.add([...translate("Good morning."), ...say(" Terima kasih")]))).toEqual([["Selamat pagi.", "Good morning."]]);
     expect(a.current).toEqual({ source: "Terima kasih", target: "" });
     a.add([...say(" sudah hadir."), ...translate(" Thank you for coming.")]);
-    expect(pairs(a.pause())).toEqual([["Terima kasih sudah hadir.", "Thank you for coming."]]);
+    expect(a.pause()).toEqual([]);
+    expect(pairs(a.release())).toEqual([["Terima kasih sudah hadir.", "Thank you for coming."]]);
     expect(a.current).toBeNull();
   });
 
@@ -42,15 +43,27 @@ describe("penyusun kalimat", () => {
     const a = new CaptionAssembler(true);
     a.add(say("Selamat siang."));
     expect(a.pause()).toEqual([]);
-    expect(a.add(say(" Baik,"))).toEqual([]);
-    expect(pairs(a.add(translate("Good afternoon.")))).toEqual([["Selamat siang.", "Good afternoon."]]);
+    expect(a.add([...say(" Baik,"), ...translate("Good afternoon.")])).toEqual([]);
+    expect(pairs(a.release())).toEqual([["Selamat siang.", "Good afternoon."]]);
     expect(a.current).toEqual({ source: "Baik,", target: "" });
+    expect(a.release()).toEqual([]);
+  });
+
+  it("menggabungkan ucapan kalau pembicara berhenti lagi sebelum terjemahannya datang", () => {
+    const a = new CaptionAssembler(true);
+    a.add(say("Baik."));
+    a.pause();
+    a.add(say(" Kita mulai."));
+    expect(a.pause()).toEqual([]);
+    a.add(translate("All right, let us begin."));
+    expect(pairs(a.release())).toEqual([["Baik. Kita mulai.", "All right, let us begin."]]);
   });
 
   it("menyalin ucapan yang sudah dalam bahasa tujuan ke kolom terjemahan", () => {
     const a = new CaptionAssembler(true);
     a.add([...say("Seperti kata pepatah,"), ...translate("As the saying goes,"), ...same(" practice makes perfect.")]);
-    expect(pairs(a.pause())).toEqual([["Seperti kata pepatah, practice makes perfect.", "As the saying goes, practice makes perfect."]]);
+    a.pause();
+    expect(pairs(a.release())).toEqual([["Seperti kata pepatah, practice makes perfect.", "As the saying goes, practice makes perfect."]]);
   });
 
   it("tidak memotong di gelar, inisial, dan angka", () => {

@@ -58,9 +58,9 @@ async function voice() {
   await op.url("**/langsung");
   await op.text("Mikrofon menyala");
   await hp.open(`/a/${event.code}`);
-  await op.until(lines(4));
-  const pairs = await op.js(`[...document.querySelectorAll(".lines .line:not(.now)")].slice(0, 3).map((l) => [...l.querySelectorAll("p")].map((p) => p.textContent))`);
-  equal(pairs, SPEECH, "kalimat asli dan terjemahannya berpasangan");
+  await op.until(lines(2 * SPEECH.length));
+  const pairs = await op.js(`[...document.querySelectorAll(".lines .line:not(.now)")].slice(0, ${2 * SPEECH.length}).map((l) => [...l.querySelectorAll("p")].map((p) => p.textContent))`);
+  equal(pairs, [...SPEECH, ...SPEECH], "kalimat asli dan terjemahannya berpasangan, juga setelah pembicara berhenti sejenak");
   await hp.until(`document.body.innerText.includes("Today we meet Dr. Sari.")`);
   await op.shot("40-suara-langsung");
   equal(soniox.seen.bytes > 1000, true, "suara mikrofon terkirim");
@@ -85,8 +85,12 @@ async function voice() {
   equal(soniox.seen.reused, 0, "setiap sambungan memakai kunci baru");
   step("putus lalu tersambung lagi sendiri");
 
+  soniox.mode("putus-akhir");
   await op.click("button", "Jeda");
   await op.text("Teks dijeda");
+  const keys = soniox.seen.keys;
+  await new Promise((r) => setTimeout(r, 3000));
+  equal(soniox.seen.keys, keys, "mikrofon tidak menyala lagi saat dijeda, walau sambungan putus");
   soniox.mode("saldo");
   await op.click("button", "Lanjutkan");
   await op.text("Kode 402");
