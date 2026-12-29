@@ -109,6 +109,11 @@ async function mainFlow() {
   await op.shot("01-dashboard-kosong");
   await plan(op, "Pro");
   await op.shot("02-langganan");
+  await op.open("/dashboard");
+  await op.until(`document.querySelector("#nama")?.checkVisibility()`);
+  await op.fill("Nama acara", "Pidato dari dashboard");
+  await op.click("button", "Buat acara");
+  await op.until(`document.querySelector("#title")?.value === "Pidato dari dashboard"`);
 
   const event = await createEvent(op, "Seminar Uji Katagonia");
   await op.shot("03-persiapan");
@@ -183,6 +188,8 @@ async function mainFlow() {
   await op.open("/transkrip?cari=ponsel");
   await op.shot("14-pencarian");
   await op.open("/dashboard");
+  await op.until(`document.querySelector(".history .quote")?.checkVisibility()`);
+  equal(await op.js(`document.querySelector(".history .quote").textContent`), "Selamat pagi, Bapak dan Ibu sekalian.Good morning, ladies and gentlemen.", "kalimat pembuka di dashboard");
   await op.shot("15-dashboard");
   await op.open("/glosarium");
   await op.fill("Istilah Indonesia", "surat jalan");

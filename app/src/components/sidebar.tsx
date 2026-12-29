@@ -3,16 +3,22 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Icon } from "./icons";
 
-const MENU = [
-  { href: "/dashboard", label: "Acara", icon: "mic" },
-  { href: "/transkrip", label: "Transkrip", icon: "text" },
-  { href: "/glosarium", label: "Glosarium", icon: "book" },
-  { href: "/pengaturan", label: "Pengaturan", icon: "gear" },
-  { href: "/langganan", label: "Langganan", icon: "card" },
+// Kelompok pertama untuk pekerjaan acara, kelompok kedua untuk akun.
+const GROUPS = [
+  [
+    { href: "/dashboard", label: "Acara", icon: "mic" },
+    { href: "/transkrip", label: "Transkrip", icon: "text" },
+    { href: "/glosarium", label: "Glosarium", icon: "book" },
+  ],
+  [
+    { href: "/pengaturan", label: "Pengaturan", icon: "gear" },
+    { href: "/langganan", label: "Langganan", icon: "card" },
+  ],
 ] as const;
+const MENU = GROUPS.flat();
 
 function activeHref(path: string) {
   if (path.endsWith("/transkrip")) return "/transkrip";
@@ -23,25 +29,35 @@ function activeHref(path: string) {
 export function Sidebar({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const [openAt, setOpenAt] = useState<string | null>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
   const open = openAt === path; // menu menutup sendiri setelah pindah halaman
   return (
-    <div className={`side no-print${open ? " open" : ""}`}>
+    <div
+      className={`side no-print${open ? " open" : ""}`}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !open) return;
+        setOpenAt(null);
+        toggle.current?.focus();
+      }}
+    >
       <div className="side-bar">
         <Link href="/dashboard"><Image src="/logo-putih.png" alt="Katagonia Live" width={590} height={142} priority /></Link>
-        <button className="menu-toggle" aria-expanded={open} aria-controls="menu" onClick={() => setOpenAt(open ? null : path)}>
+        <button ref={toggle} className="menu-toggle" aria-expanded={open} aria-controls="menu" onClick={() => setOpenAt(open ? null : path)}>
           {open ? "Tutup" : "Menu"}
         </button>
       </div>
       <nav id="menu" aria-label="Menu utama">
-        <ul>
-          {MENU.map((m) => (
-            <li key={m.href}>
-              <Link href={m.href} aria-current={activeHref(path) === m.href ? "page" : undefined}>
-                <Icon name={m.icon} />{m.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {GROUPS.map((group) => (
+          <ul key={group[0].href}>
+            {group.map((m) => (
+              <li key={m.href}>
+                <Link href={m.href} aria-current={activeHref(path) === m.href ? "page" : undefined}>
+                  <Icon name={m.icon} />{m.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ))}
       </nav>
       {children}
     </div>

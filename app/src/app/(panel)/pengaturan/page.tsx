@@ -9,9 +9,11 @@ export const metadata = { title: "Pengaturan" };
 export default async function Page() {
   const account = await getAccount();
   return (
-    <div className="narrow">
+    <>
       <div className="head"><div><h1>Pengaturan</h1><p>Masuk sebagai {account.email}</p></div></div>
-      <div className="card">
+      <section className="split">
+        <div><h2>Profil</h2><p>Nama ini tampil di menu samping. Bahasa pembicara masih bisa diganti di tiap acara.</p></div>
+        <div className="card">
         <ActionForm action={saveProfile} submit="Simpan pengaturan">
           <div className="field"><label htmlFor="name">Nama</label><input id="name" name="name" className="input" required minLength={2} maxLength={60} defaultValue={account.name} autoComplete="name" /></div>
           <div className="field">
@@ -21,11 +23,12 @@ export default async function Page() {
             </select>
           </div>
         </ActionForm>
-      </div>
-      <section className="section">
-        <h2>Kata sandi</h2>
-        <Link className="btn plain" href="/ganti-sandi">Ganti kata sandi</Link>
+        </div>
       </section>
-    </div>
+      <section className="split">
+        <div><h2>Kata sandi</h2><p>Minimal 8 karakter, berisi huruf dan angka.</p></div>
+        <div><Link className="btn plain" href="/ganti-sandi">Ganti kata sandi</Link></div>
+      </section>
+    </>
   );
 }

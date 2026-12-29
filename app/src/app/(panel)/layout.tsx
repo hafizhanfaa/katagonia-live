@@ -16,8 +16,9 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           {account.limits ? `Paket ${account.limits.label}` : <Link href="/langganan">Pilih paket</Link>}
           {quota && left !== null && (
             <>
+              <strong className="left">{left ? duration(left) : "0 menit"}</strong>
+              tersisa dari {duration(quota)}
               <div className="bar" aria-hidden="true"><i style={{ width: `${(left / quota) * 100}%` }} /></div>
-              Sisa {left ? duration(left) : "0 menit"}
             </>
           )}
           <form action="/auth/keluar" method="post"><button className="link">Keluar</button></form>

@@ -1,4 +1,3 @@
-import "@fontsource-variable/geist";
 import { AuthShell } from "@/components/auth/shell";
 import "./akun.css";
 
