@@ -29,10 +29,11 @@ export function AuthForm({ mode, next = "/dashboard" }: { mode: Mode; next?: str
     }
     setBusy(true);
     const auth = browserClient().auth;
+    const confirm = `${window.location.origin}/auth/confirm`;
     const result =
       mode === "masuk" ? await auth.signInWithPassword({ email, password })
-      : mode === "daftar" ? await auth.signUp({ email, password, options: { data: { name: String(data.get("name")).trim() } } })
-      : mode === "lupa" ? await auth.resetPasswordForEmail(email)
+      : mode === "daftar" ? await auth.signUp({ email, password, options: { data: { name: String(data.get("name")).trim() }, emailRedirectTo: confirm } })
+      : mode === "lupa" ? await auth.resetPasswordForEmail(email, { redirectTo: `${confirm}?type=recovery` })
       : await auth.updateUser({ password });
     if (result.error) {
       setBusy(false);

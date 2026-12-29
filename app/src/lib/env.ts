@@ -5,5 +5,7 @@ if (!url || !key) throw new Error("NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPA
 
 export const SUPABASE_URL: string = url;
 export const SUPABASE_KEY: string = key;
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+/** Hanya dipakai di server. Di Vercel terisi sendiri dengan alamat utama aplikasi. */
+const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || (vercel ? `https://${vercel}` : "http://localhost:3000")).replace(/\/$/, "");
 export const viewerUrl = (code: string) => `${SITE_URL}/a/${code}`;

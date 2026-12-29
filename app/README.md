@@ -34,6 +34,10 @@ Aplikasi ada di http://localhost:3000. Email aktivasi masuk ke kotak surat uji d
 
 `npm test` memeriksa aturan database, siaran, dan unduhan. `npm run e2e` menjalankan alur lengkap di browser dengan agent-browser. Tes unduhan memakai `pdftotext`, `pdftoppm` (paket poppler-utils), dan `unzip`. Keduanya butuh Supabase lokal; `e2e` juga butuh aplikasi berjalan (`npm run build && npm start`).
 
+## Memasang di internet
+
+Langkahnya ada di `../docs/panduan/Panduan-Akun-Supabase-dan-Vercel.pdf`.
+
 ## Letak kode
 
 | Bagian | Berkas |
@@ -48,5 +52,7 @@ Aplikasi ada di http://localhost:3000. Email aktivasi masuk ke kotak surat uji d
 
 - Matikan "Allow public access" di Supabase, Realtime Settings.
 - Pasang pengirim email sendiri di Supabase, Auth, SMTP.
-- Isi `site_url` dan `NEXT_PUBLIC_SITE_URL` dengan alamat asli.
+- Isi Site URL di Supabase, Auth, URL Configuration dengan alamat asli. `NEXT_PUBLIC_SITE_URL` hanya perlu kalau alamatnya bukan alamat utama di Vercel.
+- Hapus `ALLOW_TEST_PLANS` di Vercel.
+- Pasang isi email dari `supabase/templates/`. Email bawaan Supabase hanya terkirim ke anggota tim.
 - Jalankan uji beban untuk lebih dari 500 penonton.

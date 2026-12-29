@@ -59,7 +59,13 @@ async function activationLink(email, kind = "type=email") {
   }
   throw new Error("Email aktivasi tidak datang.");
 }
-async function register(b, name) {
+/** Tautan seperti di email bawaan Supabase, yang dipakai sebelum pengirim email sendiri dipasang. */
+function defaultLink(link, type) {
+  const token = new URL(link).searchParams.get("token_hash");
+  const back = `${BASE}/auth/confirm${type === "recovery" ? "?type=recovery" : ""}`;
+  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/verify?token=${token}&type=${type}&redirect_to=${encodeURIComponent(back)}`;
+}
+async function register(b, name, builtInEmail = false) {
   const email = `e2e-${name}-${stamp}@example.test`;
   const password = `Sandi-${stamp}`;
   await b.open("/daftar");
@@ -69,7 +75,8 @@ async function register(b, name) {
   await b.fill("Ulangi kata sandi", password);
   await b.click("button", "Buat akun");
   await b.text("Cek email Anda");
-  await b.open(await activationLink(email));
+  const link = await activationLink(email);
+  await b.open(builtInEmail ? defaultLink(link, "signup") : link);
   await b.url("**/dashboard");
   return { email, password };
 }
@@ -223,7 +230,7 @@ const texts = (b, selector) => b.js(`[...document.querySelectorAll("${selector}"
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function networkFlow() {
-  const { email } = await register(net, "tono");
+  const { email } = await register(net, "tono", true);
   await plan(net, "Starter");
   const event = await createEvent(net, "Acara Jaringan");
   await phone.open(`/a/${event.code}`);
