@@ -6,9 +6,11 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CopyLink } from "@/components/copy-link";
 import { SampleEngine } from "@/lib/engine/sample";
-import type { Caption, CaptionEngine } from "@/lib/engine/types";
+import { SonioxEngine } from "@/lib/engine/soniox";
+import type { Caption, CaptionEngine, EngineHandlers, EngineState } from "@/lib/engine/types";
 import { dbMessage } from "@/lib/errors";
 import { clock, langPair, timeText } from "@/lib/format";
+import { MIC_PROBLEM } from "@/lib/microphone";
 import { SendQueue } from "@/lib/send-queue";
 import { browserClient } from "@/lib/supabase/browser";
 import { LANG_NAME, type EventRow, type EventStatus, type Question } from "@/lib/types";
@@ -25,6 +27,17 @@ type Props = {
   url: string;
   qr: string;
   canOverlay: boolean;
+  /** Tanpa ini, acara memakai pidato contoh. */
+  realVoice: boolean;
+};
+
+const ENGINE_TEXT: Record<EngineState["name"], [title: string, text: string]> = {
+  connecting: ["Menyalakan mikrofon", "Kalau browser meminta izin mikrofon, pilih Izinkan."],
+  listening: ["Mikrofon menyala", "Ucapan pembicara diubah menjadi teks. Biarkan halaman ini terbuka."],
+  reconnecting: ["Sambungan ke mesin suara terputus", "Sedang disambungkan lagi. Ucapan selama terputus bisa tidak tercatat."],
+  denied: ["Mikrofon belum diizinkan", MIC_PROBLEM.denied],
+  missing: ["Mikrofon tidak terbaca", MIC_PROBLEM.missing],
+  refused: ["Mesin suara berhenti", "Sambungan ditolak. Coba lagi, atau hubungi pengelola Katagonia Live."],
 };
 
 const INTERIM_MS = 400;
@@ -74,7 +87,7 @@ export function Operator(props: Props) {
   return <Running {...props} />;
 }
 
-function Running({ event, elapsed, history, url, qr, canOverlay }: Props) {
+function Running({ event, elapsed, history, url, qr, canOverlay, realVoice }: Props) {
   const router = useRouter();
   const [db] = useState(browserClient);
   const [status, setStatus] = useState<EventStatus>(event.status);
@@ -88,6 +101,7 @@ function Running({ event, elapsed, history, url, qr, canOverlay }: Props) {
   const [busy, setBusy] = useState<"" | "status" | "end">("");
   const [error, setError] = useState("");
   const [idle, setIdle] = useState(false);
+  const [voice, setVoice] = useState<EngineState>({ name: "connecting" });
   const engine = useRef<CaptionEngine | null>(null);
   const queue = useRef<SendQueue<Outgoing> | null>(null);
   const lastFinal = useRef(0);
@@ -123,7 +137,7 @@ function Running({ event, elapsed, history, url, qr, canOverlay }: Props) {
     queue.current = sending;
 
     let lastSent = 0;
-    const source = new SampleEngine(event.source_lang, event.target_lang, {
+    const handlers: EngineHandlers = {
       onInterim(caption) {
         setInterim(caption);
         const now = Date.now();
@@ -139,7 +153,11 @@ function Running({ event, elapsed, history, url, qr, canOverlay }: Props) {
         setLines((old) => [...old, { ...caption, id, at: new Date().toISOString() }]);
         sending.push({ id, caption, durationMs });
       },
-    }, history.length);
+      onState: setVoice,
+    };
+    const source = realVoice
+      ? new SonioxEngine(event.id, event.target_lang !== null, handlers)
+      : new SampleEngine(event.source_lang, event.target_lang, handlers, history.length);
     engine.current = source;
     if (event.status === "live") source.start();
     return () => {
@@ -221,15 +239,14 @@ function Running({ event, elapsed, history, url, qr, canOverlay }: Props) {
     await engine.current?.stop(); // kalimat terakhir diselesaikan dulu
     const saved = await queue.current?.drained(15_000);
     const { error } = saved === false
-      ? { error: { message: "offline" } }
+      ? { error: { message: "offline", code: "" } }
       : await db.rpc("set_event_status", { p_event: event.id, p_action: "end" });
     if (!error) return toTranscript();
     setBusy("");
     if (status === "live") engine.current?.start();
     endDialog.current?.close();
-    setError(error.message === "offline"
-      ? "Kalimat terakhir belum tersimpan karena internet terputus. Acara belum diakhiri. Periksa internet, lalu coba lagi."
-      : dbMessage(error));
+    // Tanpa kode berarti permintaannya tidak pernah sampai ke server.
+    setError(error.code ? dbMessage(error) : "Acara belum diakhiri karena internet terputus. Periksa internet, lalu coba lagi.");
   }
 
   async function answer(id: number) {
@@ -238,6 +255,10 @@ function Running({ event, elapsed, history, url, qr, canOverlay }: Props) {
     if (error) setError(dbMessage(error));
   }
 
+  const stuck = realVoice && status === "live" && ["denied", "missing", "refused"].includes(voice.name);
+  const [voiceTitle, voiceText] = status !== "live" ? ["Teks dijeda", "Penonton melihat “Teks dijeda sebentar”."]
+    : realVoice ? ENGINE_TEXT[voice.name]
+    : ["Suara contoh sedang berjalan", "Teks ini pidato contoh. Mikrofon tidak dipakai."];
   const langs = event.target_lang ? [event.source_lang, event.target_lang] : [event.source_lang];
   const row = (key: string, at: string | null, caption: Caption, now = false) => (
     <li key={key} className={`line${view === "both" ? " pair" : ""}${now ? " now" : ""}`}>
@@ -315,8 +336,10 @@ function Running({ event, elapsed, history, url, qr, canOverlay }: Props) {
       </aside>
 
       <footer className="op-foot">
-        <p><strong className="title">{status === "live" ? "Suara contoh sedang berjalan" : "Teks dijeda"}</strong><br />
-          {status === "live" ? "Mesin suara asli belum disambungkan. Mikrofon tidak dipakai." : "Penonton melihat “Teks dijeda sebentar”."}</p>
+        <div className={stuck ? "notice error row" : realVoice && status === "live" && voice.name === "reconnecting" ? "notice warn" : undefined} role={stuck ? "alert" : "status"}>
+          <p><strong className="title">{voiceTitle}</strong><br />{voiceText}{voice.name === "refused" && stuck && voice.code ? ` Kode ${voice.code}.` : ""}</p>
+          {stuck && <button className="btn plain" onClick={() => engine.current?.start()}>Coba lagi</button>}
+        </div>
         {failing && <p className="notice warn push" role="status">Internet terputus. Teks disimpan dulu di laptop ini dan dikirim setelah tersambung.</p>}
         {error && <p className="notice error push" role="alert">{error}</p>}
         {idle && (

@@ -3,6 +3,7 @@ import { Operator } from "@/components/live/operator";
 import { getAccount, getEvent, getSegments } from "@/lib/data";
 import { viewerUrl } from "@/lib/env";
 import { eventQr } from "@/lib/qr";
+import { speechReady } from "@/lib/speech";
 import { serverClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Acara langsung" };
@@ -27,6 +28,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       url={viewerUrl(event.code)}
       qr={qr}
       canOverlay={account.limits?.can_overlay ?? false}
+      realVoice={speechReady(account.email)}
     />
   );
 }
