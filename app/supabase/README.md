@@ -1,7 +1,12 @@
 # Supabase
 
-This directory holds the local configuration for your Supabase project, along with the migrations, functions, and seed data you add over time. Commit it to version control, but leave out local CLI state such as `.temp/` and any file with secrets, like `functions/.env`.
+Pengaturan database dan login Katagonia Live. Aturan paket, jatah, dan izin ada di `migrations/`.
 
-Run `supabase --help` to see what the CLI can do, or read the [local development guide](https://supabase.com/docs/guides/local-development).
+## Pemasangan otomatis
 
-[Supabase](https://supabase.com) is an open source Postgres development platform.
+Proyek Supabase tersambung ke repositori ini. Setiap ada kode baru di `main`, Supabase menjalankan berkas baru di `migrations/`.
+
+- **Working directory** di Supabase harus `app`, tanpa titik atau garis miring. Kalau salah, Supabase tetap melapor sukses tetapi tidak membuat tabel apa pun.
+- Cek hasilnya di Database, Migrations. Setiap berkas di `migrations/` harus tercatat di sana.
+- Jangan mengubah berkas migrasi yang sudah dijalankan. Buat berkas baru.
+- Pengaturan login di `config.jsonc` hanya berlaku di komputer sendiri. Di Supabase sungguhan, atur lewat dashboard.
