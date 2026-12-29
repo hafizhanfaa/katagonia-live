@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["pdfkit"],
   outputFileTracingIncludes: {
+    "/": ["./src/beranda/index.html"],
     "/acara/[id]/unduh/[format]": ["./node_modules/@fontsource/plus-jakarta-sans/files/*latin-{400,700}-normal.woff"],
   },
   async headers() {
@@ -17,6 +18,8 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(self)" },
         ],
       },
+      // Pemutar YouTube di halaman awal menolak jalan kalau tidak tahu alamat situsnya.
+      { source: "/", headers: [{ key: "Referrer-Policy", value: "strict-origin-when-cross-origin" }] },
       // Tautan acara tidak boleh masuk hasil pencarian.
       { source: "/a/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ];
