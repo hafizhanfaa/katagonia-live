@@ -1,0 +1,153 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { viewerClient } from "@/lib/supabase/viewer";
+import type { Lang } from "@/lib/types";
+
+export type LiveLine = { seq: number; s: string; t: string | null; at: string };
+export type LiveStatus = "loading" | "draft" | "live" | "paused" | "ended" | "full" | "not_found";
+export type LiveInfo = { title: string; speaker: string; source: Lang; target: Lang | null };
+/** `n` adalah nomor yang akan dipakai kalimat ini setelah selesai. */
+type Interim = { s: string; t: string | null; n: number };
+type Snapshot = LiveInfo & { status: LiveStatus; segments?: LiveLine[] };
+
+const PAGE = 200;
+const HEARTBEAT_MS = 30_000;
+
+function viewerId(): string {
+  const KEY = "katagonia-penonton-id";
+  try {
+    const saved = localStorage.getItem(KEY);
+    if (saved) return saved;
+    const id = crypto.randomUUID();
+    localStorage.setItem(KEY, id);
+    return id;
+  } catch {
+    return crypto.randomUUID(); // mode privat tanpa penyimpanan
+  }
+}
+
+/** Teks langsung untuk penonton: siaran cepat, ditambah pengecekan berkala yang mengisi teks terlewat. */
+export function useLive(code: string, screen: boolean) {
+  const [status, setStatus] = useState<LiveStatus>("loading");
+  const [info, setInfo] = useState<LiveInfo | null>(null);
+  const [lines, setLines] = useState<LiveLine[]>([]);
+  const [interim, setInterim] = useState<{ s: string; t: string | null } | null>(null);
+  const [online, setOnline] = useState(true);
+  const viewer = useRef("");
+
+  useEffect(() => {
+    const db = viewerClient();
+    viewer.current ||= viewerId();
+    let last = 0;
+    let closed = false;
+    let paused = false;
+    let admitted = false; // siaran diabaikan sampai server mengizinkan masuk
+    let syncing: Promise<void> | null = null;
+
+    const finish = (final: LiveStatus) => {
+      closed = true;
+      setLines([]);
+      setInterim(null);
+      setStatus(final);
+      void db.removeChannel(channel);
+      clearInterval(beat);
+    };
+    const add = (incoming: LiveLine[]) => {
+      const fresh = incoming.filter((l) => l.seq > last);
+      if (!fresh.length) return;
+      last = fresh[fresh.length - 1].seq;
+      setLines((old) => [...old, ...fresh]);
+      setInterim(null);
+    };
+
+    async function pull() {
+      for (;;) {
+        const { data, error } = await db.rpc("watch_event", {
+          p_code: code, p_viewer: viewer.current, p_after: last, p_screen: screen,
+        });
+        if (closed) return;
+        if (error) return setOnline(false);
+        const snap = data as Snapshot;
+        if (snap.status === "ended" || snap.status === "not_found") return finish(snap.status);
+        setOnline(true);
+        paused = snap.status === "paused";
+        admitted = snap.status !== "full";
+        setStatus(snap.status);
+        if (!admitted) return;
+        setInfo({ title: snap.title, speaker: snap.speaker, source: snap.source, target: snap.target });
+        const page = snap.segments ?? [];
+        add(page);
+        if (page.length < PAGE) return;
+      }
+    }
+    const sync = () => (syncing ??= pull().finally(() => { syncing = null; }));
+
+    const channel = db.channel(`acara:${code}`, { config: { private: true } });
+    channel
+      .on("broadcast", { event: "segment" }, ({ payload }) => {
+        if (closed || !admitted) return;
+        const line = payload as LiveLine;
+        if (line.seq === last + 1) add([line]);
+        else if (line.seq > last) void sync(); // ada yang terlewat
+      })
+      .on("broadcast", { event: "interim" }, ({ payload }) => {
+        const next = payload as Interim;
+        // Potongan kalimat lewat jalur lain dan bisa tiba setelah kalimat utuhnya.
+        if (closed || !admitted || paused || next.n <= last) return;
+        setStatus("live"); // berjaga-jaga kalau kabar "acara mulai" terlewat
+        setInterim(next);
+      })
+      .on("broadcast", { event: "status" }, ({ payload }) => {
+        const next = (payload as { status: LiveStatus }).status;
+        if (closed) return;
+        if (next === "ended") return finish("ended");
+        if (!admitted) return;
+        paused = next === "paused";
+        setStatus(next);
+        if (paused) setInterim(null);
+      })
+      .subscribe((state) => {
+        if (closed) return;
+        setOnline(state === "SUBSCRIBED");
+        void sync();
+      });
+
+    const beat = setInterval(sync, HEARTBEAT_MS + Math.random() * 5000);
+    const wake = () => { if (document.visibilityState === "visible" && !closed) void sync(); };
+    document.addEventListener("visibilitychange", wake);
+    const drop = () => { if (!closed) setOnline(false); };
+    window.addEventListener("online", wake);
+    window.addEventListener("offline", drop);
+    return () => {
+      closed = true;
+      clearInterval(beat);
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("online", wake);
+      window.removeEventListener("offline", drop);
+      void db.removeChannel(channel);
+    };
+  }, [code, screen]);
+
+  return { status, info, lines, interim, online, viewer };
+}
+
+/** Menjaga layar tetap menyala selama acara, kalau perangkatnya mendukung. */
+export function useWakeLock(active: boolean) {
+  useEffect(() => {
+    if (!active || !("wakeLock" in navigator)) return;
+    let lock: WakeLockSentinel | undefined;
+    const ask = () => {
+      if (document.visibilityState === "visible") navigator.wakeLock.request("screen").then((l) => { lock = l; }, () => {});
+    };
+    ask();
+    document.addEventListener("visibilitychange", ask);
+    return () => {
+      document.removeEventListener("visibilitychange", ask);
+      void lock?.release();
+    };
+  }, [active]);
+}
+
+export const pick = (line: { s: string; t: string | null }, lang: Lang, source: Lang) =>
+  lang === source ? line.s : line.t || (line.t === null ? line.s : "");

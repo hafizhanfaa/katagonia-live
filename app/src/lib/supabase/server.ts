@@ -1,0 +1,28 @@
+import "server-only";
+import { createServerClient } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
+import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/env";
+
+export async function serverClient() {
+  const store = await cookies();
+  return createServerClient(SUPABASE_URL, SUPABASE_KEY, {
+    cookies: {
+      getAll: () => store.getAll(),
+      setAll(items) {
+        try {
+          for (const { name, value, options } of items) store.set(name, value, options);
+        } catch {
+          // Server Component tidak boleh menulis cookie; proxy.ts yang memperbarui sesi.
+        }
+      },
+    },
+  });
+}
+
+/** Melewati semua izin RLS. Hanya untuk mengubah paket dari server. */
+export function adminClient() {
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!secret) throw new Error("SUPABASE_SECRET_KEY belum diisi.");
+  return createClient(SUPABASE_URL, secret, { auth: { persistSession: false, autoRefreshToken: false } });
+}
