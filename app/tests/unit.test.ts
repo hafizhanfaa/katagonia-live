@@ -19,11 +19,11 @@ describe("format", () => {
 });
 
 describe("isian akun", () => {
-  it("memakai aturan yang sama dengan login PHP lama", () => {
+  it("memakai aturan yang sama dengan Supabase", () => {
     expect([nameRule(" "), nameRule("A"), nameRule("Budi")]).toEqual(["required", "name", null]);
     expect([emailRule(""), emailRule("a@b"), emailRule("a@b.id")]).toEqual(["required", "email", null]);
-    expect(["", "pendek1", "tanpaangka", "12345678", "a1".repeat(37), "sandi123"].map(newPasswordRule)).toEqual(["required", "password", "password", "password", "passwordLong", null]);
-    expect(["abc", "sandi123", "Sandi-Kuat-2026"].map(passwordScore)).toEqual([0, 2, 4]);
+    expect(["", "Pen-1", "Tanpa-Angka", "sandi123", "Sandi1234", "Sandi123€", "aA1-".repeat(19), "Sandi-12"].map(newPasswordRule)).toEqual(["required", "password", "password", "password", "password", "password", "passwordLong", null]);
+    expect(["abc", "sandi123", "Sandi-12", "Sandi-12345", "Sandi-Kuat-2026"].map(passwordScore)).toEqual([0, 1, 2, 3, 4]);
     expect([authMessage({ code: "current_password_required" }), authMessage({ code: "current_password_invalid" })]).toEqual(["wrongCurrent", "wrongCurrent"]);
     expect([authMessage({ status: 429 }), authMessage({ code: "invalid_credentials" }), authMessage({})]).toEqual(["rateLimited", "wrong", "server"]);
   });

@@ -16,7 +16,7 @@ Proyek Supabase tersambung ke repositori ini. Setiap ada kode baru di `main`, Su
 Di Authentication, Sign In / Providers, Email, samakan dengan `config.jsonc`:
 
 - Minimum password length: 8
-- Password requirements: letters and digits
+- Password requirements: lowercase, uppercase letters, digits and symbols. Kalau diubah, ubah juga `src/lib/auth-rules.ts` dan pesannya.
 - Require current password when changing password: nyala. Nyalakan setelah kode yang menanyakan sandi lama sudah online, karena tanpa itu tombol "Ganti kata sandi" gagal.
 
 Tes `npm run e2e:keamanan` mencoba membobol daftar, masuk, dan sesi di komputer sendiri.

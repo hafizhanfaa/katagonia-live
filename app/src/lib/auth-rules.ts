@@ -18,17 +18,19 @@ export function emailRule(value: string): AuthMessage | null {
   return email.length > 190 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "email" : null;
 }
 
+/** Sama dengan "Password requirements" di Supabase. Simbol di luar daftar ini tidak dihitung di sana. */
+const REQUIRED = [/[a-z]/, /[A-Z]/, /\d/, /[!@#$%^&*()_+\-=[\]{};'\\:"|<>?,./`~]/];
+
 export function newPasswordRule(value: string): AuthMessage | null {
   if (!value) return "required";
   if (new TextEncoder().encode(value).length > 72) return "passwordLong";
-  return value.length < 8 || CONTROL.test(value) || !/[A-Za-z]/.test(value) || !/\d/.test(value) ? "password" : null;
+  return value.length < 8 || CONTROL.test(value) || !REQUIRED.every((rule) => rule.test(value)) ? "password" : null;
 }
 
-/** 0 (terlalu lemah) sampai 4 (kuat). */
+/** 0 dan 1 berarti belum memenuhi syarat. Setelah itu yang menentukan panjangnya. */
 export function passwordScore(value: string): number {
-  const points = [value.length >= 8, value.length >= 12, /[a-z]/.test(value) && /[A-Z]/.test(value), /\d/.test(value), /[^A-Za-z0-9]/.test(value)];
-  const score = points.filter(Boolean).length;
-  return Math.min(score, newPasswordRule(value) ? 1 : 4);
+  if (newPasswordRule(value)) return value.length < 8 ? 0 : 1;
+  return value.length >= 14 ? 4 : value.length >= 11 ? 3 : 2;
 }
 
 export function authMessage(error: { code?: string; status?: number }): AuthMessage {

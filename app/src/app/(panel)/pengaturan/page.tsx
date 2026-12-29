@@ -26,7 +26,7 @@ export default async function Page() {
         </div>
       </section>
       <section className="split">
-        <div><h2>Kata sandi</h2><p>Minimal 8 karakter, berisi huruf dan angka.</p></div>
+        <div><h2>Kata sandi</h2><p>Minimal 8 karakter, berisi huruf besar, huruf kecil, angka, dan simbol seperti ! atau -.</p></div>
         <div><Link className="btn plain" href="/ganti-sandi">Ganti kata sandi</Link></div>
       </section>
     </>
