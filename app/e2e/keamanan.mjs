@@ -75,7 +75,7 @@ async function signUp() {
   await thief.ab("cookies", "clear");
 
   const weak = [];
-  for (const password of ["pendek1", "aaaaaaaa", "12345678"]) {
+  for (const password of ["Pen-1", "aaaaaaaa", "12345678", "sandi12345", "Sandi12345"]) {
     const r = await api("/auth/v1/signup", { body: { email: `e2e-lemah-${password}-${stamp}@example.test`, password } });
     if (r.status === 200) weak.push(password);
   }

@@ -11,7 +11,7 @@ export const anon = () => createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUB
 
 export async function user(plan: string | null = "pro") {
   const email = `tes-${randomUUID()}@example.test`;
-  const password = randomUUID();
+  const password = `Aa1-${randomUUID()}`;
   const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name: "Tes" } });
   if (error) throw error;
   const db = anon();
