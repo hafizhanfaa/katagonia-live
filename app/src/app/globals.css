@@ -111,14 +111,6 @@ textarea.input { resize: vertical; }
 .table td:first-child { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
 .table td:last-child, .table th:last-child { text-align: right; }
 
-/* Masuk dan daftar */
-.auth { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
-.auth-side { background: var(--blue); color: #fff; padding: clamp(24px, 5vw, 64px); display: flex; flex-direction: column; justify-content: space-between; gap: 32px; }
-.auth-side img { width: 210px; height: auto; }
-.auth-side p { font-size: clamp(1.5rem, 2.6vw, 2.25rem); line-height: 1.25; font-weight: 700; letter-spacing: -.02em; max-width: 18ch; }
-.auth-main { display: grid; place-items: center; padding: 32px 20px; }
-.auth-main form, .auth-main .box { width: min(420px, 100%); display: grid; gap: 18px; }
-
 /* Buat acara */
 .serif h1 { font-family: var(--serif); font-size: 2.5rem; font-weight: 700; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
@@ -219,9 +211,6 @@ html:has(.overlay), body:has(.overlay) { background: transparent; }
   .menu-toggle { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1.5px solid rgb(255 255 255 / .5); background: none; color: #fff; font-weight: 600; cursor: pointer; }
   .side:not(.open) > :not(.side-bar) { display: none; }
   .main { padding-top: 24px; }
-  .auth { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .auth-side { padding: 24px 20px; gap: 18px; }
-  .auth-side p { font-size: 1.25rem; max-width: none; }
   .prep { grid-template-columns: minmax(0, 1fr); }
   .op { display: block; height: auto; }
   .op-side { border-right: 0; border-top: 1px solid var(--line); }

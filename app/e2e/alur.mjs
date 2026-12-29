@@ -67,14 +67,15 @@ function defaultLink(link, type) {
 }
 async function register(b, name, builtInEmail = false) {
   const email = `e2e-${name}-${stamp}@example.test`;
-  const password = `Sandi-${stamp}`;
+  const password = `Sandi1-${stamp}`;
   await b.open("/daftar");
-  await b.fill("Nama", `Uji ${name}`);
+  await b.fill("Full name", `Uji ${name}`);
   await b.fill("Email", email);
-  await b.ab("find", "label", "Kata sandi", "fill", password, "--exact");
-  await b.fill("Ulangi kata sandi", password);
-  await b.click("button", "Buat akun");
-  await b.text("Cek email Anda");
+  await b.ab("find", "label", "Password", "fill", password, "--exact");
+  await b.fill("Confirm password", password);
+  await b.ab("check", "[name=terms]");
+  await b.click("button", "Create account");
+  await b.text("Check your email");
   const link = await activationLink(email);
   await b.open(builtInEmail ? defaultLink(link, "signup") : link);
   await b.url("**/dashboard");
@@ -290,21 +291,30 @@ async function networkFlow() {
 
   // Lupa kata sandi, dari ponsel lain yang belum login.
   await late.open("/lupa-sandi");
+  await late.click("button", "Ganti ke Bahasa Indonesia");
   await late.fill("Email", email);
   await late.click("button", "Kirim tautan");
   await late.text("Cek email Anda");
   await late.open(await activationLink(email, "type=recovery"));
   await late.url("**/ganti-sandi");
-  const password = `Baru-${stamp}`;
+  const password = `Baru1-${stamp}`;
   await late.fill("Kata sandi baru", password);
-  await late.fill("Ulangi kata sandi", password);
+  await late.fill("Konfirmasi kata sandi", password);
   await late.click("button", "Simpan kata sandi");
   await late.url("**/dashboard");
   await phone.open("/masuk?lanjut=/transkrip");
+  await phone.click("button", "Log in");
+  await phone.text("This field is required.");
   await phone.fill("Email", email);
-  await phone.fill("Kata sandi", password);
-  await phone.click("button", "Masuk");
-  await phone.url("**/transkrip");
+  await phone.ab("find", "label", "Password", "fill", "salah", "--exact");
+  await phone.click("button", "Log in");
+  await phone.text("Email or password is incorrect.");
+  await phone.ab("find", "label", "Password", "fill", password, "--exact");
+  await phone.ab("uncheck", "[name=remember]");
+  await phone.click("button", "Log in");
+  await phone.until(`location.pathname === "/transkrip"`);
+  const kept = JSON.parse(await phone.ab("cookies", "get", "--json")).data.cookies.filter((c) => c.name.startsWith("sb-"));
+  equal([kept.length > 0, kept.every((c) => c.session ?? c.expires <= 0)], [true, true], "tanpa Ingat saya, sesi hilang saat browser ditutup");
   step("transkrip panjang dan lupa kata sandi");
 }
 

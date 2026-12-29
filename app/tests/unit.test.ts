@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SAMPLE_SPEECH, SampleEngine } from "@/lib/engine/sample";
+import { authMessage, emailRule, nameRule, newPasswordRule, passwordScore } from "@/lib/auth-rules";
 import { clock, duration, srtTime } from "@/lib/format";
 import { SendQueue } from "@/lib/send-queue";
 import { srt } from "@/lib/srt";
@@ -14,6 +15,16 @@ describe("format", () => {
     expect(duration(7200)).toBe("2 jam");
     expect(duration(7260)).toBe("2 jam 1 menit");
     expect(srtTime(62_345)).toBe("00:01:02,345");
+  });
+});
+
+describe("isian akun", () => {
+  it("memakai aturan yang sama dengan login PHP lama", () => {
+    expect([nameRule(" "), nameRule("A"), nameRule("Budi")]).toEqual(["required", "name", null]);
+    expect([emailRule(""), emailRule("a@b"), emailRule("a@b.id")]).toEqual(["required", "email", null]);
+    expect(["", "pendek1", "tanpaangka", "12345678", "a1".repeat(37), "sandi123"].map(newPasswordRule)).toEqual(["required", "password", "password", "password", "passwordLong", null]);
+    expect(["abc", "sandi123", "Sandi-Kuat-2026"].map(passwordScore)).toEqual([0, 2, 4]);
+    expect([authMessage({ status: 429 }), authMessage({ code: "invalid_credentials" }), authMessage({})]).toEqual(["rateLimited", "wrong", "server"]);
   });
 });
 
