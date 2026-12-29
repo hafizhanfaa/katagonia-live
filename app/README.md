@@ -2,7 +2,7 @@
 
 Teks langsung, terjemahan, dan transkrip untuk pidato dan presentasi. Istilah yang dipakai ada di `../CONTEXT.md`.
 
-Tahap ini memakai **pidato contoh**. Mesin suara asli, ringkasan, dan pembayaran belum disambungkan.
+Suara diubah menjadi teks oleh **Soniox**. Akun yang tidak terdaftar di `SONIOX_ACCOUNTS` memakai **pidato contoh**. Ringkasan dan pembayaran belum disambungkan.
 
 ## Halaman awal
 
@@ -42,9 +42,23 @@ Aplikasi ada di http://localhost:3000. Email aktivasi masuk ke kotak surat uji d
 
 `ALLOW_TEST_PLANS=1` menampilkan tombol untuk mengaktifkan paket tanpa bayar. **Jangan dipasang di server sungguhan.**
 
+## Mesin suara
+
+Browser operator mengirim suara langsung ke Soniox dengan kunci sekali pakai dari `POST /acara/[id]/suara`. Kunci utamanya hanya ada di server.
+
+| Isian | Gunanya |
+| --- | --- |
+| `SONIOX_API_KEY` | Kunci utama. Kosong berarti semua acara memakai pidato contoh. |
+| `SONIOX_ACCOUNTS` | Email yang boleh memakai mesin asli, dipisah koma. `*` untuk semua. **Jangan isi `*` selama `ALLOW_TEST_PLANS` aktif**, karena orang asing bisa menghabiskan saldo. |
+| `SONIOX_REGION` | Kosong untuk Amerika, atau `jp`, `eu`, `in`. Harus sama dengan wilayah proyeknya. |
+
+Langkah membuat akunnya ada di `../docs/panduan/Panduan-Akun-Soniox.pdf`.
+
 ## Tes
 
 `npm test` memeriksa aturan database, siaran, dan unduhan. `npm run e2e` menjalankan alur lengkap di browser dengan agent-browser. Tes unduhan memakai `pdftotext`, `pdftoppm` (paket poppler-utils), dan `unzip`. Keduanya butuh Supabase lokal; `e2e` juga butuh aplikasi berjalan (`npm run build && npm start`).
+
+`npm run e2e:suara` menguji mikrofon dan mesin suara dengan Soniox tiruan (`e2e/soniox-tiruan.mjs`), jadi tidak butuh kunci dan tidak memakai saldo. Aplikasinya dijalankan sendiri di port 3001 setelah `npm run build`.
 
 ## Memasang di internet
 
@@ -58,7 +72,8 @@ Langkahnya ada di `../docs/panduan/Panduan-Akun-Supabase-dan-Vercel.pdf`.
 | Pintu masuk halaman penonton (404, 410, 403) | `src/proxy.ts` |
 | Layar operator | `src/components/live/operator.tsx` |
 | Ponsel, layar LED, video siaran | `src/components/live/viewer.tsx`, `screens.tsx`, `use-live.ts` |
-| Sumber teks (diganti saat mesin asli dipasang) | `src/lib/engine/` |
+| Mesin suara, penyusun kalimat, dan pidato contoh | `src/lib/engine/` |
+| Izin memakai mesin suara | `src/lib/speech.ts`, `src/app/acara/[id]/suara/route.ts` |
 
 ## Sebelum dipakai umum
 

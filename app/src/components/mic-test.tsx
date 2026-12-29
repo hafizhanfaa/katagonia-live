@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { loudness, MIC_PROBLEM, type MicError, openMicrophone } from "@/lib/microphone";
 
 type State = "idle" | "asking" | "quiet" | "good" | "denied" | "missing";
 const TEXT: Record<State, string> = {
@@ -8,8 +9,7 @@ const TEXT: Record<State, string> = {
   asking: "Izinkan pemakaian mikrofon di browser.",
   quiet: "Mikrofon menyala, tetapi belum ada suara. Coba bicara.",
   good: "Suara terdengar. Mikrofon siap dipakai.",
-  denied: "Browser menolak akses mikrofon. Buka izinnya lewat ikon di sebelah alamat situs.",
-  missing: "Mikrofon tidak ditemukan. Periksa kabel atau pengaturan suara laptop.",
+  ...MIC_PROBLEM,
 };
 
 /** Mengukur kerasnya suara di laptop ini saja. Tidak ada suara yang dikirim atau disimpan. */
@@ -21,24 +21,26 @@ export function MicTest() {
 
   async function start() {
     setState("asking");
+    // Harus dibuat saat tombol diklik. Kalau menunggu izin dulu, Firefox membiarkannya mati dan bar tidak bergerak.
+    const audio = new AudioContext();
     let stream: MediaStream;
     try {
-      if (!navigator.mediaDevices) throw new DOMException("", "NotFoundError");
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await openMicrophone();
     } catch (e) {
-      return setState((e as DOMException).name === "NotAllowedError" ? "denied" : "missing");
+      void audio.close();
+      return setState((e as MicError).problem);
     }
-    const audio = new AudioContext();
     const analyser = audio.createAnalyser();
+    analyser.fftSize = 8192; // sekitar 0,2 detik, supaya tidak ada suara yang terlewat di antara dua pengukuran
     audio.createMediaStreamSource(stream).connect(analyser);
     const samples = new Float32Array(analyser.fftSize);
     let heard = 0;
     setState("quiet");
     const timer = setInterval(() => {
       analyser.getFloatTimeDomainData(samples);
-      const rms = Math.sqrt(samples.reduce((sum, v) => sum + v * v, 0) / samples.length);
-      setLevel(Math.min(100, Math.round(rms * 400)));
-      if (rms > 0.02 && ++heard === 5) setState("good");
+      const now = loudness(samples);
+      setLevel(now);
+      if (now > 40 && ++heard === 5) setState("good");
     }, 100);
     cleanup.current = () => {
       clearInterval(timer);

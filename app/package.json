@@ -9,12 +9,14 @@
     "lint": "eslint",
     "test": "vitest run",
     "e2e": "node e2e/alur.mjs",
-    "e2e:keamanan": "node e2e/keamanan.mjs"
+    "e2e:keamanan": "node e2e/keamanan.mjs",
+    "e2e:suara": "node e2e/suara.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^6.0.1",
     "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
     "@fontsource/plus-jakarta-sans": "^5.3.1",
+    "@soniox/client": "^2.7.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
     "docx": "^9.22.0",
@@ -31,11 +33,13 @@
     "@types/qrcode": "^1.5.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/ws": "^8.18.2",
     "agent-browser": "^0.45.1",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "supabase": "^3.8.0",
     "typescript": "^5",
-    "vitest": "^5"
+    "vitest": "^5",
+    "ws": "^8.23.4"
   }
 }

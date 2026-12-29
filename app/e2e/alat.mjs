@@ -16,10 +16,10 @@ const run = promisify(execFile);
 const bin = path.resolve("node_modules/.bin/agent-browser");
 export const stamp = randomUUID().slice(0, 8);
 
-export function browser(name) {
+export function browser(name, flags = "") {
   const ab = async (...args) => {
     try {
-      const { stdout } = await run(bin, ["--session", `${name}-${stamp}`, "--args", "--no-sandbox", ...args], { timeout: 40_000 });
+      const { stdout } = await run(bin, ["--session", `${name}-${stamp}`, "--args", `--no-sandbox${flags}`, ...args], { timeout: 40_000 });
       return stdout.trim();
     } catch (e) {
       throw new Error(`[${name}] agent-browser ${args.join(" ")}\n${e.stdout ?? ""}${e.stderr ?? e.message}`);
@@ -52,7 +52,7 @@ export async function activationLink(email, kind = "type=email") {
     if (messages?.length) {
       const mail = await (await fetch(`${MAIL}/api/v1/message/${messages[0].ID}`)).json();
       const link = mail.HTML.match(/href="([^"]+\/auth\/confirm[^"]+)"/)[1].replaceAll("&amp;", "&");
-      if (link.includes(kind)) return link;
+      if (link.includes(kind)) return link.replace(/^http:\/\/(localhost|127\.0\.0\.1):\d+/, BASE);
     }
     await new Promise((r) => setTimeout(r, 250));
   }
