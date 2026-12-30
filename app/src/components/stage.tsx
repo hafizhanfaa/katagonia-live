@@ -2,8 +2,9 @@ import Form from "next/form";
 import Link from "next/link";
 import { Field } from "./field";
 import { CopyButton } from "@/components/copy-link";
+import { StartedAt } from "@/components/local-time";
 import { viewerUrl } from "@/lib/env";
-import { langPair, timeText } from "@/lib/format";
+import { langPair } from "@/lib/format";
 import { eventQr } from "@/lib/qr";
 import type { EventRow } from "@/lib/types";
 import { getUi } from "@/lib/ui/server";
@@ -20,7 +21,7 @@ export async function EventStage({ event }: { event: EventRow }) {
         <p className="stage-info">
           {langPair(event.source_lang, event.target_lang, lang)}
           {event.speaker_name && t.events.speaker(event.speaker_name)}
-          {!draft && event.started_at && t.events.startedAt(timeText(event.started_at, lang))}
+          {!draft && event.started_at && <StartedAt at={event.started_at} />}
         </p>
         <div className="row">
           <Link className="btn light" href={draft ? `/acara/${event.id}` : `/acara/${event.id}/langsung`}>{draft ? t.events.prepareEvent : t.events.openEvent}</Link>

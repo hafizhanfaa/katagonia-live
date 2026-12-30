@@ -3,10 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CopyLink } from "@/components/copy-link";
 import { Icon } from "@/components/icons";
+import { useZone } from "@/components/local-time";
 import { useUi } from "@/components/ui-text";
+import { deviceId } from "@/lib/device-id";
 import { BrowserEngine } from "@/lib/engine/gratis/browser";
 import { translator } from "@/lib/engine/gratis/mymemory";
 import { SampleEngine } from "@/lib/engine/sample";
@@ -41,28 +43,58 @@ const IDLE_WARN_MS = 15 * 60_000;
 /** Halaman yang sudah pernah ditinggalkan. Tombol Kembali memunculkannya lagi dengan data lama. */
 const left = new Set<string>();
 type View = "both" | "source" | "target";
+/** Bagian Navigation API yang dipakai. Browser yang belum punya tetap bisa keluar tanpa pertanyaan. */
+type Leaving = Event & { navigationType: string };
+/** Siapa yang menjalankan acara ini: belum tahu, halaman ini, tab lain, atau laptop lain. */
+type Owner = "unknown" | "here" | "tab" | "laptop";
+
+/** `true`: laptop ini operatornya. `false`: laptop lain. Error: tidak ada jawaban dari server. */
+async function claim(event: string, force = false) {
+  const { data, error } = await browserClient().rpc("claim_event", { p_event: event, p_operator: deviceId("katagonia-operator-id"), p_force: force });
+  return error ?? (data as boolean);
+}
+const watchOnline = (change: () => void) => {
+  window.addEventListener("online", change);
+  window.addEventListener("offline", change);
+  return () => {
+    window.removeEventListener("online", change);
+    window.removeEventListener("offline", change);
+  };
+};
 
 export function Operator(props: Props) {
   const { lang, t } = useUi();
-  const [owned, setOwned] = useState<boolean | null>(null);
+  const [owner, setOwner] = useState<Owner>("unknown");
+  const lose = useCallback(() => setOwner("laptop"), []);
+  const [error, setError] = useState("");
   const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Dua tab yang sama-sama mengirim teks akan membuat kalimat dobel.
   useEffect(() => {
     clearTimeout(leaving.current);
     if (left.has(props.renderId)) return window.location.reload();
-    if (!navigator.locks) return void setTimeout(() => setOwned(true));
     let blocked = false;
+    let closed = false;
+    const open = async () => {
+      // Tanpa jawaban tetap dibuka. Server menolak teks dari laptop yang bukan operatornya.
+      const mine = await claim(props.event.id);
+      if (!closed) setOwner(mine === false ? "laptop" : "here");
+    };
+    if (!navigator.locks) {
+      void open();
+      return () => { closed = true; };
+    }
     const abort = new AbortController();
     let release = () => {};
-    const waiting = setTimeout(() => { blocked = true; setOwned(false); }, 1200);
+    const waiting = setTimeout(() => { blocked = true; setOwner("tab"); }, 1200);
     navigator.locks.request(`katagonia-${props.event.id}`, { signal: abort.signal }, () => {
       clearTimeout(waiting);
       // Selama menunggu, tab lain sudah menambah teks. Ambil data terbaru dulu.
       if (blocked) window.location.reload();
-      else setOwned(true);
+      else void open();
       return new Promise<void>((resolve) => { release = resolve; });
     }).catch(() => {});
     return () => {
+      closed = true;
       clearTimeout(waiting);
       abort.abort();
       release();
@@ -70,24 +102,41 @@ export function Operator(props: Props) {
     };
   }, [props.event.id, props.renderId]);
 
-  if (owned === null) return <main className="center" role="status" lang={lang}><p>{t.live.opening}</p></main>;
-  if (!owned) {
+  async function takeOver() {
+    const mine = await claim(props.event.id, true);
+    if (mine === true) return window.location.reload(); // supaya teks dari laptop sebelumnya ikut terbawa
+    setError(dbMessage(mine || null, t));
+  }
+
+  if (owner === "unknown") return <main className="center" role="status" lang={lang}><p>{t.live.opening}</p></main>;
+  if (owner !== "here") {
+    const laptop = owner === "laptop";
     return (
       <main className="center" lang={lang}>
-        <h1>{t.live.otherTab}</h1>
-        <p>{t.live.otherTabHelp}</p>
+        <h1>{laptop ? t.live.otherLaptop : t.live.otherTab}</h1>
+        <p>{laptop ? t.live.otherLaptopHelp : t.live.otherTabHelp}</p>
+        {laptop && error && <p className="notice error" role="alert">{error}</p>}
+        {laptop && <button className="btn" onClick={takeOver}>{t.live.takeOver}</button>}
         <Link className="btn plain" href="/dashboard">{t.live.toDashboard}</Link>
       </main>
     );
   }
-  return <Running {...props} />;
+  return <Running {...props} onLost={lose} />;
 }
 
-function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQuota }: Props) {
+function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQuota, onLost }: Props & { onLost: () => void }) {
   const router = useRouter();
   const { lang, t: ui } = useUi();
   const t = ui.live;
+  const zone = useZone();
+  const online = useSyncExternalStore(watchOnline, () => navigator.onLine, () => true);
+  /** Pindah halaman yang memang dimaksud, jadi tidak perlu ditahan atau dimuat ulang. */
+  const going = useRef(false);
   const [db] = useState(browserClient);
+  const lost = useCallback(() => {
+    going.current = true;
+    onLost();
+  }, [onLost]);
   const [status, setStatus] = useState<EventStatus>(event.status);
   const [lines, setLines] = useState<Line[]>(history);
   const [interim, setInterim] = useState<Caption | null>(null);
@@ -106,9 +155,13 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
   const list = useRef<HTMLDivElement>(null);
   const endDialog = useRef<HTMLDialogElement>(null);
   const qrDialog = useRef<HTMLDialogElement>(null);
+  const leaveDialog = useRef<HTMLDialogElement>(null);
   useWakeLock(true);
 
-  const toTranscript = useCallback(() => router.replace(`/acara/${event.id}/transkrip`), [router, event.id]);
+  const toTranscript = useCallback(() => {
+    going.current = true;
+    router.replace(`/acara/${event.id}/transkrip`);
+  }, [router, event.id]);
 
   // Mesin teks, antrean kirim, dan siaran ke penonton hidup selama halaman ini terbuka.
   useEffect(() => {
@@ -123,11 +176,15 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
 
     const sending = new SendQueue<Outgoing>(async ({ id, caption, durationMs }) => {
       const { data, error } = await db.rpc("add_segment", {
-        p_event: event.id, p_client: id, p_source: caption.source, p_target: caption.target, p_duration_ms: durationMs,
+        p_event: event.id, p_client: id, p_source: caption.source, p_target: caption.target, p_duration_ms: durationMs, p_operator: deviceId("katagonia-operator-id"),
       });
       if (!error) {
         nextSeq = (data as number) + sending.size; // nomor pasti dari server
         return "ok";
+      }
+      if (error.message === "not_operator") {
+        lost();
+        return "drop"; // laptop lain sudah mengambil alih
       }
       if (error.message === "wrong_status" || error.message === "not_found") return "drop"; // acara sudah ditutup
       return "retry";
@@ -188,10 +245,27 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
     return () => window.removeEventListener("beforeunload", warn);
   }, [status]);
 
+  // Tombol Kembali tidak memicu peringatan di atas, karena halamannya diganti tanpa dimuat ulang.
+  useEffect(() => {
+    const nav = (window as { navigation?: EventTarget }).navigation;
+    if (status !== "live" || !nav) return;
+    const hold = (e: Event) => {
+      if ((e as Leaving).navigationType !== "traverse" || !e.cancelable || going.current) return;
+      e.preventDefault();
+      if (!leaveDialog.current?.open) leaveDialog.current?.showModal();
+    };
+    nav.addEventListener("navigate", hold);
+    return () => nav.removeEventListener("navigate", hold);
+  }, [status]);
+
+  // Halaman sebelumnya tersimpan dari sebelum acara dimulai dan masih menawarkan "Mulai acara".
+  useEffect(() => () => { if (!going.current) setTimeout(() => router.refresh()); }, [router]);
+
   useEffect(() => {
     let stop = false;
     async function poll() {
-      const [row, count, asked] = await Promise.all([
+      const [mine, row, count, asked] = await Promise.all([
+        claim(event.id),
         db.from("events").select("status").eq("id", event.id).maybeSingle(),
         db.rpc("count_viewers", { p_event: event.id }),
         db.from("questions").select("id,name,body,lang,answered,created_at").eq("event_id", event.id)
@@ -199,13 +273,14 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
       ]);
       if (stop) return;
       if (row.data?.status === "ended") return toTranscript();
+      if (mine === false) return lost();
       if (!count.error) setViewers(count.data as number);
       if (!asked.error) setQuestions(asked.data);
     }
     void poll();
     const timer = setInterval(poll, POLL_MS);
     return () => { stop = true; clearInterval(timer); };
-  }, [db, event.id, toTranscript]);
+  }, [db, event.id, toTranscript, lost]);
 
   useEffect(() => {
     const el = list.current;
@@ -257,13 +332,14 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
   const real = voice !== "sample" && status === "live";
   const stuck = real && ["denied", "missing", "refused", "unsupported"].includes(mic.name);
   const weak = real && ["reconnecting", "untranslated"].includes(mic.name);
-  const [voiceTitle, voiceText] = status !== "live" ? [t.pausedTitle, t.pausedText]
+  const cut = failing || (status === "live" && !online);
+  const [voiceTitle, voiceText] = cut && !stuck ? t.offline : status !== "live" ? [t.pausedTitle, t.pausedText]
     : real ? t.engine[mic.name]
     : [t.sampleTitle, t.sampleText];
   const langs = event.target_lang ? [event.source_lang, event.target_lang] : [event.source_lang];
   const row = (key: string, at: string | null, caption: Caption, now = false) => (
     <li key={key} className={`line${view === "both" ? " pair" : ""}${now ? " now" : ""}`}>
-      <time dateTime={at ?? undefined}>{at ? timeText(at, lang) : t.now}</time>
+      <time dateTime={at ?? undefined}>{at ? timeText(at, lang, zone) : t.now}</time>
       {view !== "target" && <p lang={event.source_lang}>{caption.source}</p>}
       {view !== "source" && <p lang={event.target_lang ?? undefined}>{caption.target || "…"}</p>}
     </li>
@@ -319,7 +395,7 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
                 <li key={q.id}>
                   <p lang={q.lang}>{q.body}</p>
                   <div>
-                    <span>{q.name ?? t.anonymous}, {timeText(q.created_at, lang)}</span>
+                    <span>{q.name ?? t.anonymous}, {timeText(q.created_at, lang, zone)}</span>
                     <button className="link" onClick={() => answer(q.id)}>{t.answered}</button>
                   </div>
                 </li>
@@ -336,11 +412,10 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
       </aside>
 
       <footer className="op-foot">
-        <div className={stuck ? "notice error row" : weak ? "notice warn" : undefined} role={stuck ? "alert" : "status"}>
+        <div className={stuck ? "notice error row" : cut || weak ? "notice warn" : undefined} role={stuck ? "alert" : "status"}>
           <p><strong className="title">{voiceTitle}</strong><br />{voiceText}{mic.name === "refused" && stuck && mic.code ? t.code(mic.code) : ""}</p>
           {stuck && <button className="btn plain" onClick={() => engine.current?.start()}>{t.retry}</button>}
         </div>
-        {failing && <p className="notice warn push" role="status">{t.offline}</p>}
         {error && <p className="notice error push" role="alert">{error}</p>}
         {idle && (
           <div className="notice warn row push" role="alert">
@@ -361,6 +436,14 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
         <div className="actions">
           <button className="btn plain" disabled={busy !== ""} onClick={() => endDialog.current?.close()}>{ui.cancel}</button>
           <button className="btn danger" disabled={busy !== ""} onClick={end}>{busy === "end" ? t.saving : t.endYes}</button>
+        </div>
+      </dialog>
+      <dialog ref={leaveDialog} aria-labelledby="keluar">
+        <h2 id="keluar">{t.leaveTitle}</h2>
+        <p>{t.leaveText}</p>
+        <div className="actions">
+          <button className="btn danger" onClick={() => { going.current = true; router.push("/dashboard"); }}>{t.leave}</button>
+          <button className="btn" onClick={() => leaveDialog.current?.close()}>{t.stay}</button>
         </div>
       </dialog>
       <dialog ref={qrDialog} aria-labelledby="qr">

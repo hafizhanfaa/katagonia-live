@@ -5,6 +5,7 @@
 export class SendQueue<T> {
   private items: T[] = [];
   private running = false;
+  private failing = false;
   private waiters: Array<() => void> = [];
 
   constructor(
@@ -20,7 +21,7 @@ export class SendQueue<T> {
 
   push(item: T) {
     this.items.push(item);
-    this.onChange(this.items.length, false);
+    this.onChange(this.items.length, this.failing);
     void this.run();
   }
 
@@ -42,11 +43,13 @@ export class SendQueue<T> {
     while (this.items.length) {
       const result = await this.send(this.items[0]).catch(() => "retry" as const);
       if (result === "retry") {
+        this.failing = true;
         this.onChange(this.items.length, true);
         await new Promise((r) => setTimeout(r, this.retryMs));
         continue;
       }
       this.items.shift();
+      this.failing = false;
       this.onChange(this.items.length, false);
     }
     this.running = false;

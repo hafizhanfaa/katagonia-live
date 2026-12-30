@@ -152,6 +152,32 @@ describe("teks dan penonton", () => {
   });
 });
 
+describe("satu operator", () => {
+  it("laptop kedua harus mengambil alih dulu, lalu teks laptop pertama ditolak", async () => {
+    const u = await user();
+    const e = await event(u.db);
+    await act(u.db, e.id, "start");
+    const [first, second] = [randomUUID(), randomUUID()];
+    const claim = (operator: string, force = false, db = u.db) => db.rpc("claim_event", { p_event: e.id, p_operator: operator, p_force: force });
+    expect((await claim(first)).data).toBe(true);
+    expect((await claim(first)).data).toBe(true);
+    expect((await say(u.db, e.id, "Satu", "One", randomUUID(), first)).data).toBe(1);
+    expect((await claim(second)).data).toBe(false);
+    expect((await say(u.db, e.id, "Dobel", "Twice", randomUUID(), second)).error?.message).toBe("not_operator");
+    expect((await claim(second, true)).data).toBe(true);
+    expect((await say(u.db, e.id, "Dobel", "Twice", randomUUID(), first)).error?.message).toBe("not_operator");
+    expect((await say(u.db, e.id, "Dua", "Two", randomUUID(), second)).data).toBe(2);
+    expect((await say(u.db, e.id, "Versi lama", "Old page")).data).toBe(3);
+    // Laptop yang sudah lama tidak terlihat tidak menghalangi.
+    await admin.from("events").update({ operator_seen_at: ago(2) }).eq("id", e.id);
+    expect((await claim(first)).data).toBe(true);
+    // Hanya pemilik.
+    expect((await claim(second, true, sari.db)).error?.message).toBe("not_found");
+    expect((await claim(second, true, anon())).error?.code).toBe("42501");
+    expect((await anon().rpc("add_segment", { p_event: e.id, p_client: randomUUID(), p_source: "x", p_target: "x", p_duration_ms: 1 })).error?.code).toBe("42501");
+  });
+});
+
 describe("acara yang ditinggal", () => {
   it("ditutup setelah 30 menit tanpa teks, kecuali sedang dijeda", async () => {
     const [a, b] = await Promise.all([user(), user()]);

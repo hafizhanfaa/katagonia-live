@@ -33,7 +33,7 @@ export async function event(db: SupabaseClient, target: string | null = "en") {
 }
 export const act = (db: SupabaseClient, id: string, action: string) =>
   db.rpc("set_event_status", { p_event: id, p_action: action });
-export const say = (db: SupabaseClient, id: string, source: string, target: string | null = "x", client: string = randomUUID()) =>
-  db.rpc("add_segment", { p_event: id, p_client: client, p_source: source, p_target: target, p_duration_ms: 1000 });
+export const say = (db: SupabaseClient, id: string, source: string, target: string | null = "x", client: string = randomUUID(), operator?: string) =>
+  db.rpc("add_segment", { p_event: id, p_client: client, p_source: source, p_target: target, p_duration_ms: 1000, ...(operator && { p_operator: operator }) });
 export const watch = async (code: string, viewer: string = randomUUID(), after = 0, screen = false) =>
   (await anon().rpc("watch_event", { p_code: code, p_viewer: viewer, p_after: after, p_screen: screen })).data;

@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useEffect, useRef } from "react";
 import type { FormState } from "@/app/(panel)/actions";
 import { FormResult } from "./field";
+import { guarded } from "@/lib/form-action";
 import { useUi } from "./ui-text";
 
 type Props = {
@@ -16,7 +17,7 @@ type Props = {
 /** Form dengan pesan berhasil/gagal. Isian tidak hilang kalau server menolak. */
 export function ActionForm({ action, submit, children, className = "stack", resetOnSuccess }: Props) {
   const { t } = useUi();
-  const [state, run, pending] = useActionState(action, {});
+  const [state, run, pending] = useActionState(guarded(action, t), {});
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => { if (state.ok && resetOnSuccess) form.current?.reset(); }, [state, resetOnSuccess]);
   return (
