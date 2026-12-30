@@ -124,6 +124,8 @@ async function free() {
   await pick("Bawaan laptop");
   await op.text("Mikrofon menyala");
   equal([await op.js(`${mics}.at(-1)`), await op.js(`localStorage.getItem("katagonia-mikrofon")`)], ["bawaan", null], "kembali ke bawaan");
+  const logs = await (await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/system_logs?select=code,detail&event_id=eq.${event.id}&code=like.voice.mic_*&order=at`, { headers: { apikey: process.env.SUPABASE_SECRET_KEY, Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}` } })).json();
+  equal(logs, [{ code: "voice.mic_picked", detail: null }, { code: "voice.mic_standard", detail: null }], "pergantian mikrofon tercatat tanpa namanya");
   step("ganti mikrofon di tengah acara");
 
   await op.click("button", "Akhiri acara");

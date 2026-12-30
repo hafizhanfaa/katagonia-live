@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Ditulis di laporan masalah. Kosong di komputer sendiri.
+  env: { APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "" },
   serverExternalPackages: ["pdfkit"],
   outputFileTracingIncludes: {
     "/": ["./src/beranda/index.html"],

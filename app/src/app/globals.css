@@ -243,6 +243,16 @@ section.tickets > * + * { margin-top: 0; }
 .tickets h2 a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .tickets h3 { font-size: 1.0625rem; letter-spacing: -.01em; }
 .tickets .body { white-space: pre-line; color: var(--ink); }
+.causes { padding: 16px 18px; border-radius: var(--control); background: var(--surface); }
+.causes.found { background: var(--orange-soft); }
+.causes.found, .causes.found h3 { color: #6b2d00; }
+.causes ol { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 12px; }
+.causes p { margin-top: 2px; }
+.facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px 24px; }
+.facts dt { font-size: .875rem; }
+.facts dd { margin: 0; color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.shot { display: inline-block; max-width: 100%; }
+.shot img { display: block; width: auto; max-width: 100%; height: auto; max-height: 260px; border-radius: var(--control); border: 1px solid var(--line); }
 .logs { list-style: none; margin: 0; padding: 0; font-size: .9375rem; }
 .logs li { display: grid; grid-template-columns: max-content 100px minmax(0, 1fr); gap: 2px 20px; padding: 10px 0; }
 .logs li + li { border-top: 1px solid var(--line); }
@@ -268,6 +278,11 @@ dialog .actions { margin-top: 22px; }
 .report { text-align: left; font-size: 1rem; }
 .report .actions { margin-top: 2px; }
 .quota > .link { display: block; }
+.attached { display: flex; align-items: center; gap: 16px; }
+.attached img { width: 120px; height: 80px; object-fit: cover; border-radius: var(--control); border: 1px solid var(--line); }
+.file { min-height: 54px; padding: 8px; border: 1.5px solid var(--line); border-radius: var(--control); width: 100%; font: inherit; color: var(--body); cursor: pointer; }
+.file::file-selector-button { min-height: 36px; margin-right: 12px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--surface); color: var(--blue); font: inherit; font-weight: 600; cursor: pointer; }
+.file:hover::file-selector-button { background: var(--line); }
 .op-report { padding: 0 22px 14px; }
 .op-report > .link { min-height: 44px; color: #fff; font-weight: 500; }
 
@@ -277,6 +292,7 @@ dialog .actions { margin-top: 22px; }
 .view-top img { width: 112px; height: auto; }
 .view-top h1 { color: #fff; font-size: 1.125rem; font-weight: 700; margin-top: 10px; overflow-wrap: anywhere; }
 .view-tools { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.view-report { margin-left: auto; min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; background: none; color: #fff; font: inherit; font-size: .9375rem; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .round { min-width: 44px; height: 44px; padding: 0 12px; border-radius: 999px; border: 0; background: rgb(255 255 255 / .16); color: #fff; font-weight: 700; cursor: pointer; }
 .round[aria-pressed="true"] { background: #fff; color: var(--blue); }
 .round:disabled { opacity: .45; cursor: not-allowed; }

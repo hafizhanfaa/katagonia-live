@@ -7,6 +7,7 @@ import { Field } from "@/components/field";
 import { viewerClient } from "@/lib/supabase/viewer";
 import { LANG_NAME, LANG_SHORT, type Lang } from "@/lib/types";
 import { pick, useLive, useWakeLock } from "./use-live";
+import { ViewerReport } from "./viewer-report";
 import { WORDS } from "./words";
 
 const ZOOMS = [0.85, 1, 1.2, 1.45, 1.75];
@@ -54,7 +55,8 @@ export function Viewer({ code, relay }: { code: string; relay: string }) {
               {LANG_SHORT[l]}
             </button>
           ))}
-          <button className="round push" aria-label={w.smaller} disabled={zoom === 0} onClick={() => setZoom(zoom - 1)}>A−</button>
+          <ViewerReport code={code} viewer={viewer} ui={ui} />
+          <button className="round" aria-label={w.smaller} disabled={zoom === 0} onClick={() => setZoom(zoom - 1)}>A−</button>
           <button className="round" aria-label={w.bigger} disabled={zoom === ZOOMS.length - 1} onClick={() => setZoom(zoom + 1)}>A+</button>
         </div>
       </header>

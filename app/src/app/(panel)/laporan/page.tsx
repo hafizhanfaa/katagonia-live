@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { setReportStatus } from "@/app/(panel)/actions";
 import { LocalTime } from "@/components/local-time";
+import { ReportCauses } from "@/components/report-causes";
 import { LogList, type LogRow } from "@/components/log-list";
 import { getAccount, isAdmin } from "@/lib/data";
 import { serverClient } from "@/lib/supabase/server";
@@ -10,11 +11,15 @@ import { getUi, pageTitle } from "@/lib/ui/server";
 export const generateMetadata = pageTitle((t) => t.menu.reports);
 
 type Status = "new" | "working" | "done";
-type Report = { id: number; owner_id: string; account_name: string; body: string; page: string | null; browser: string | null; status: Status; created_at: string };
+type Report = {
+  id: number; owner_id: string; account_name: string; body: string; page: string | null; browser: string | null; status: Status; created_at: string;
+  event_title: string | null; version: string | null; engine: string | null; viewer_id: string | null; report_images: { report_id: number } | null;
+};
 const TABS = { baru: "new", dikerjakan: "working", selesai: "done", catatan: "logs" } as const;
 /** Tombol di setiap laporan. Yang terakhir tombol utama. */
 const NEXT: Record<Status, Status[]> = { new: ["done", "working"], working: ["done"], done: ["working"] };
 const MOST = 100;
+const COLUMNS = "id,owner_id,account_name,body,page,browser,status,created_at,event_title,version,engine,viewer_id,report_images(report_id)";
 const LOG_COLUMNS = "id,at,owner_id,code,detail";
 const BEFORE_MS = 30 * 60_000;
 
@@ -31,7 +36,7 @@ async function logsFor(report: Report): Promise<LogRow[]> {
     .gte("at", new Date(Date.parse(report.created_at) - BEFORE_MS).toISOString()).order("at", { ascending: false });
   const { data, error } = await newest().eq("owner_id", report.owner_id).limit(200).returns<LogRow[]>();
   if (error) throw error;
-  const digests = data.filter((l) => l.code === "page.broken" && /^\d+$/.test(l.detail ?? "")).map((l) => `detail.like."${l.detail},*"`);
+  const digests = data.filter((l) => /\.(broken|form_failed)$/.test(l.code) && /^\d+$/.test(l.detail ?? "")).map((l) => `detail.like."${l.detail},*"`);
   const causes = digests.length ? await newest().is("owner_id", null).or(digests.join(",")).limit(20).returns<LogRow[]>() : { data: [], error: null };
   if (causes.error) throw causes.error;
   return [...data, ...causes.data].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
@@ -47,7 +52,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
   const [waiting, reports, logs] = await Promise.all([
     db.from("reports").select("id", { count: "exact", head: true }).eq("status", "new"),
-    tab === "logs" ? null : db.from("reports").select("id,owner_id,account_name,body,page,browser,status,created_at").eq("status", tab)
+    tab === "logs" ? null : db.from("reports").select(COLUMNS).eq("status", tab)
       .order("id", { ascending: false }).limit(MOST).returns<Report[]>(),
     tab === "logs" ? db.from("system_logs").select(LOG_COLUMNS).order("at", { ascending: false }).limit(MOST).returns<LogRow[]>() : null,
   ]);
@@ -56,6 +61,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const list = reports?.data ?? [];
   const open = list.find((r) => r.id === Number(query.nomor)) ?? list[0];
   const openLogs = open ? await logsFor(open) : [];
+  const facts = (r: Report) => ([
+    ["event", r.event_title], ["account", r.account_name], ["page", r.page && ((t.pages as Record<string, string>)[r.page] ?? r.page)], ["browser", r.browser],
+    ["engine", r.engine && t.engines[r.engine as keyof typeof t.engines]], ["version", r.version],
+  ] as const).filter(([, value]) => value);
   const shown = logs?.data?.length ?? list.length;
 
   return (
@@ -86,7 +95,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <li key={r.id} className="card">
                 <h2>{t.number(r.id, title)}</h2>
                 {title !== r.body && <p className="body">{r.body}</p>}
-                <p><LocalTime at={r.created_at} />. {[r.account_name, r.page && ((t.pages as Record<string, string>)[r.page] ?? r.page), r.browser].filter(Boolean).join(", ")}</p>
+                <p><LocalTime at={r.created_at} />{r.viewer_id && `. ${t.fromViewer}`}</p>
+                <ReportCauses logs={openLogs} at={r.created_at} fromViewer={r.viewer_id !== null} />
+                <dl className="facts">{facts(r).map(([name, value]) => <div key={name}><dt>{t.facts[name]}</dt><dd>{value}</dd></div>)}</dl>
+                {r.report_images && (
+                  <a className="shot" href={`/laporan/gambar/${r.id}`} target="_blank" rel="noreferrer">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- hanya untuk admin, tidak boleh lewat pengecil gambar yang menyimpan salinan */}
+                    <img src={`/laporan/gambar/${r.id}`} alt={t.imageOpen} height={260} />
+                  </a>
+                )}
                 <h3>{t.before}</h3>
                 {openLogs.length ? <LogList logs={openLogs} /> : <p>{t.noLogsBefore}</p>}
                 <form action={setReportStatus} className="actions">

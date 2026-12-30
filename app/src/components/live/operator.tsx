@@ -8,6 +8,7 @@ import { CopyLink } from "@/components/copy-link";
 import { Icon } from "@/components/icons";
 import { useZone } from "@/components/local-time";
 import { MicrophonePicker } from "@/components/microphone-picker";
+import { chosenMicrophone } from "@/lib/microphone";
 import { ReportProblem } from "@/components/report-problem";
 import { useUi } from "@/components/ui-text";
 import { deviceId } from "@/lib/device-id";
@@ -45,6 +46,8 @@ type Props = {
 };
 
 const INTERIM_MS = 400;
+/** Lama perantara putus sebelum dicatat. */
+const RELAY_CUT_MS = 10_000;
 const POLL_MS = 5000;
 const IDLE_WARN_MS = 15 * 60_000;
 /** Halaman yang sudah pernah ditinggalkan. Tombol Kembali memunculkannya lagi dengan data lama. */
@@ -186,6 +189,20 @@ function Running({ event, elapsed, history, url, relay, qr, canOverlay, voice, s
     let gone = false;
     let nextSeq = history.length + 1;
     let refusal = ""; // supaya penolakan yang sama tidak dicatat di setiap percobaan
+    let cut: ReturnType<typeof setTimeout> | undefined;
+    let relayState = "";
+    const relayIs = (now: "up" | "down") => {
+      if (now !== relayState) log(`relay.${now}`, { event: event.id });
+      relayState = now;
+    };
+    /** Putus sebentar itu biasa. Yang dicatat hanya yang lebih lama, dan bukan karena internetnya. */
+    const watchRelay = () => {
+      clearTimeout(cut);
+      cut = setTimeout(() => {
+        if (!navigator.onLine || !reachable.current) return watchRelay();
+        relayIs("down");
+      }, RELAY_CUT_MS);
+    };
     let unsent: object[] = []; // sudah tersimpan, tetapi perantara sedang putus
     const line = relay ? openRelay({
       url: relay,
@@ -194,8 +211,12 @@ function Running({ event, elapsed, history, url, relay, qr, canOverlay, voice, s
       onOpen() {
         for (const message of unsent) line?.send(message);
         unsent = [];
+        clearTimeout(cut);
+        relayIs("up"); // juga saat pertama tersambung, karena halamannya mungkin dimuat ulang selagi perantara mati
       },
+      onDown: watchRelay,
     }) : null;
+    if (line) watchRelay();
     stage.current = line;
     if (channel) void db.realtime.setAuth().then(() => {
       if (!gone) channel.subscribe((state) => { joined = state === "SUBSCRIBED"; });
@@ -257,6 +278,7 @@ function Running({ event, elapsed, history, url, relay, qr, canOverlay, voice, s
     engine.current = source;
     if (event.status === "live") source.start();
     return () => {
+      clearTimeout(cut);
       gone = true;
       void source.stop();
       line?.close();
@@ -355,6 +377,7 @@ function Running({ event, elapsed, history, url, relay, qr, canOverlay, voice, s
 
   /** Kalimat yang sedang berjalan diselesaikan dulu dengan mikrofon lama. */
   async function changeMic() {
+    log(chosenMicrophone() ? "voice.mic_picked" : "voice.mic_standard", { event: event.id }); // namanya tidak ikut, karena bisa memuat nama orang
     if (status !== "live") return; // mikrofon barunya dipakai saat acara dilanjutkan
     setBusy("mic");
     setMic({ name: "connecting" });
@@ -475,7 +498,7 @@ function Running({ event, elapsed, history, url, relay, qr, canOverlay, voice, s
           <ScreenLinks icon="screen" name={t.led} href={`/a/${event.code}/layar`} langs={langs} />
           {canOverlay && <ScreenLinks icon="video" name={t.overlay} href={`/a/${event.code}/siaran`} langs={langs} />}
         </section>
-        <div className="op-report"><ReportProblem /></div>
+        <div className="op-report"><ReportProblem voice={voice} /></div>
       </aside>
 
       <footer className="op-foot">

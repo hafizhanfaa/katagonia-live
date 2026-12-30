@@ -1,8 +1,11 @@
 "use client";
 
+import { useEffect } from "react";
+import { logError } from "@/lib/log-error";
 import { useCookieUi } from "@/components/ui-text";
 
-export default function GlobalError({ retry }: { retry: () => void }) {
+export default function GlobalError({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
+  useEffect(() => logError("broken", error), [error]);
   const { lang, t } = useCookieUi();
   return (
     <html lang={lang}>
