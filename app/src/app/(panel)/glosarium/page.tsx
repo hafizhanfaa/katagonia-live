@@ -23,7 +23,7 @@ export default async function Page() {
       </div></div>
       {account.limits?.can_glossary ? (
         <section className="split">
-          <div><h2>Tambah istilah</h2><p>{speechReady(account.email) ? "Istilah baru dipakai mulai saat mikrofon berikutnya dinyalakan." : "Glosarium dipakai oleh mesin suara asli. Akun Anda masih memakai suara contoh."}</p></div>
+          <div><h2>Tambah istilah</h2><p>{speechReady(account.email) ? "Istilah baru dipakai mulai saat mikrofon berikutnya dinyalakan." : "Istilah disimpan dulu. Mesin gratis yang dipakai akun Anda belum bisa memakai glosarium."}</p></div>
           <ActionForm action={addTerm} submit="Tambah istilah" resetOnSuccess>
             <div className="two">
               <Field label="Istilah Indonesia" name="term_id" required maxLength={80} placeholder="mis. surat jalan" />

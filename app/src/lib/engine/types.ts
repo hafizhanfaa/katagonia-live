@@ -2,6 +2,10 @@ export type Caption = { source: string; target: string | null };
 
 export type EngineState =
   | { name: "connecting" | "listening" | "reconnecting" | "denied" | "missing" }
+  /** Mikrofon berjalan, tetapi terjemahannya tidak datang. */
+  | { name: "untranslated" }
+  /** Browser ini tidak bisa mengubah suara menjadi teks. */
+  | { name: "unsupported" }
   /** Ditolak, misalnya karena saldo habis. Kodenya membantu mencari penyebab. */
   | { name: "refused"; code?: number };
 
@@ -14,8 +18,11 @@ export type EngineHandlers = {
   onState?(state: EngineState): void;
 };
 
+/** Mesin yang dipakai sebuah acara. */
+export type Voice = "soniox" | "browser" | "sample";
+
 /**
- * Sumber teks langsung: SonioxEngine untuk suara asli, SampleEngine untuk pidato contoh.
+ * Sumber teks langsung: BrowserEngine gratis, SonioxEngine berbayar, SampleEngine untuk tes.
  */
 export interface CaptionEngine {
   /** Boleh dipanggil lagi setelah stop() atau setelah gagal. */

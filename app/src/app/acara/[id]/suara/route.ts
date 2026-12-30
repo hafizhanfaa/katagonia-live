@@ -7,7 +7,7 @@ import { serverClient } from "@/lib/supabase/server";
 export async function POST(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [event, account] = await Promise.all([getEvent(id), getAccount()]);
-  if (!speechReady(account.email)) return new Response("Akun ini memakai suara contoh.", { status: 403 });
+  if (!speechReady(account.email)) return new Response("Akun ini memakai mesin gratis.", { status: 403 });
   // Saat acara dilanjutkan, statusnya sudah "live" sebelum mikrofon dinyalakan.
   if (event.status !== "live") return new Response("Acara tidak sedang berjalan.", { status: 409 });
 

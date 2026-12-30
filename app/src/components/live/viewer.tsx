@@ -74,7 +74,7 @@ export function Viewer({ code }: { code: string }) {
           {lines.map((l) => (
             <li key={l.seq}>
               {pick(l, lang, info.source)}
-              {withOriginal && <small lang={info.source}>{l.s}</small>}
+              {withOriginal && l.t !== null && <small lang={info.source}>{l.s}</small>}
             </li>
           ))}
         </ol>
@@ -82,7 +82,7 @@ export function Viewer({ code }: { code: string }) {
         {status === "live" && interim && (
           <div className="view-now" aria-hidden="true">
             {now || "…"}
-            {withOriginal && <small lang={info.source}>{interim.s}</small>}
+            {withOriginal && interim.t !== null && <small lang={info.source}>{interim.s}</small>}
           </div>
         )}
         {status === "live" && !interim && !lines.length && <p className="notice" role="status" lang={ui}>{w.waiting}</p>}

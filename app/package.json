@@ -10,7 +10,8 @@
     "test": "vitest run",
     "e2e": "node e2e/alur.mjs",
     "e2e:keamanan": "node e2e/keamanan.mjs",
-    "e2e:suara": "node e2e/suara.mjs"
+    "e2e:suara": "node e2e/suara.mjs",
+    "e2e:gratis": "node e2e/gratis.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^6.0.1",

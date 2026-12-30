@@ -2,7 +2,7 @@
 
 Teks langsung, terjemahan, dan transkrip untuk pidato dan presentasi. Istilah yang dipakai ada di `../CONTEXT.md`.
 
-Suara diubah menjadi teks oleh **Soniox**. Akun yang tidak terdaftar di `SONIOX_ACCOUNTS` memakai **pidato contoh**. Ringkasan dan pembayaran belum disambungkan.
+Suara diubah menjadi teks oleh **pengenal suara browser** dan diterjemahkan lewat **MyMemory**, keduanya gratis. Akun yang terdaftar di `SONIOX_ACCOUNTS` memakai **Soniox**. Ringkasan dan pembayaran belum disambungkan.
 
 ## Halaman awal
 
@@ -44,11 +44,19 @@ Aplikasi ada di http://localhost:3000. Email aktivasi masuk ke kotak surat uji d
 
 ## Mesin suara
 
+### Gratis: browser dan MyMemory
+
+Hanya di browser yang punya pengenal suara, misalnya Google Chrome di laptop. Penonton boleh memakai browser apa saja. Teksnya tanpa tanda baca, dan glosarium tidak dipakai.
+
+Jatah MyMemory 5.000 huruf per hari, kira-kira 6 menit pidato. Kalau `MYMEMORY_EMAIL` diisi email yang aktif, jatahnya 50.000 huruf, kira-kira 1 jam. Setelah habis, teks asli tetap berjalan tanpa terjemahan. Sebelum dipakai pelanggan yang membayar, pastikan syarat pakai MyMemory membolehkannya.
+
+### Berbayar: Soniox
+
 Browser operator mengirim suara langsung ke Soniox dengan kunci sekali pakai dari `POST /acara/[id]/suara`. Kunci utamanya hanya ada di server.
 
 | Isian | Gunanya |
 | --- | --- |
-| `SONIOX_API_KEY` | Kunci utama. Kosong berarti semua acara memakai pidato contoh. |
+| `SONIOX_API_KEY` | Kunci utama. Kosong berarti semua acara memakai mesin gratis. |
 | `SONIOX_ACCOUNTS` | Email yang boleh memakai mesin asli, dipisah koma. `*` untuk semua. **Jangan isi `*` selama `ALLOW_TEST_PLANS` aktif**, karena orang asing bisa menghabiskan saldo. |
 | `SONIOX_REGION` | Kosong untuk Amerika, atau `jp`, `eu`, `in`. Harus sama dengan wilayah proyeknya. |
 
@@ -57,6 +65,8 @@ Langkah membuat akunnya ada di `../docs/panduan/Panduan-Akun-Soniox.pdf`.
 ## Tes
 
 `npm test` memeriksa aturan database, siaran, dan unduhan. `npm run e2e` menjalankan alur lengkap di browser dengan agent-browser. Tes unduhan memakai `pdftotext`, `pdftoppm` (paket poppler-utils), dan `unzip`. Keduanya butuh Supabase lokal; `e2e` juga butuh aplikasi berjalan (`npm run build && npm start`).
+
+`e2e` memakai pidato contoh, jadi aplikasinya dijalankan dengan `SAMPLE_VOICE=1 ALLOW_TEST_PLANS=1 npm start`. `npm run e2e:gratis` menguji mesin gratis dengan pengenal suara dan MyMemory tiruan, di port 3003.
 
 `npm run e2e:suara` menguji mikrofon dan mesin suara dengan Soniox tiruan (`e2e/soniox-tiruan.mjs`), jadi tidak butuh kunci dan tidak memakai saldo. Aplikasinya dijalankan sendiri di port 3001 setelah `npm run build`.
 

@@ -16,10 +16,10 @@ const run = promisify(execFile);
 const bin = path.resolve("node_modules/.bin/agent-browser");
 export const stamp = randomUUID().slice(0, 8);
 
-export function browser(name, flags = "") {
+export function browser(name, flags = "", options = []) {
   const ab = async (...args) => {
     try {
-      const { stdout } = await run(bin, ["--session", `${name}-${stamp}`, "--args", `--no-sandbox${flags}`, ...args], { timeout: 40_000 });
+      const { stdout } = await run(bin, ["--session", `${name}-${stamp}`, "--args", `--no-sandbox${flags}`, ...options, ...args], { timeout: 40_000 });
       return stdout.trim();
     } catch (e) {
       throw new Error(`[${name}] agent-browser ${args.join(" ")}\n${e.stdout ?? ""}${e.stderr ?? e.message}`);

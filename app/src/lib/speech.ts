@@ -1,11 +1,16 @@
 import "server-only";
 import { allowed } from "./engine/session";
+import type { Voice } from "./engine/types";
 
 /**
  * Selama paket bisa diaktifkan tanpa bayar, siapa pun bisa menghabiskan saldo Soniox.
- * Karena itu mesin suara asli hanya untuk akun di SONIOX_ACCOUNTS. Akun lain memakai suara contoh.
+ * Karena itu mesin suara asli hanya untuk akun di SONIOX_ACCOUNTS. Akun lain memakai mesin gratis di browser.
  */
 export const speechReady = (email: string) => Boolean(process.env.SONIOX_API_KEY) && allowed(process.env.SONIOX_ACCOUNTS, email);
+
+/** SAMPLE_VOICE hanya untuk tes otomatis, yang tidak punya mikrofon. */
+export const voiceFor = (email: string): Voice =>
+  speechReady(email) ? "soniox" : process.env.SAMPLE_VOICE === "1" ? "sample" : "browser";
 
 function addresses() {
   const test = process.env.SONIOX_TEST_URL;
