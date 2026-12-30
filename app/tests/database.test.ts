@@ -153,6 +153,23 @@ describe("teks dan penonton", () => {
     expect(await ask("Lagi?")).toBe("too_fast");
     expect((await sari.db.from("questions").select("id").eq("event_id", e.id)).data).toEqual([]);
   });
+
+  it("menolak kata kasar dan tautan dari penonton, tanpa menolak kalimat wajar", async () => {
+    const e = await event(budi.db);
+    await act(budi.db, e.id, "start");
+    const ask = async (body: string, name = "") =>
+      (await anon().rpc("ask_question", { p_code: e.code, p_viewer: randomUUID(), p_body: body, p_name: name, p_lang: "id" })).data;
+    const all = async (list: string[], answer: string) => expect(await Promise.all(list.map(async (x) => [x, await ask(x)]))).toEqual(list.map((x) => [x, answer]));
+    await all(["Panitianya goblok!", "g0bl0knya", "k o n t o l", "k.o.n.t.o.l", "k*ntol", "KOOONTOL", "Ｋｏｎｔｏｌ", "kon\u200btol", "f**k this", "ANJING!!!", "dasar babi", "monyet kau"], "rude");
+    await all(["Buka https://contoh.test", "cek www.contoh.test", "wa.me/628123"], "link");
+    await all(["Apakah vaksin anjing gratis?", "Cacar monyet menular lewat apa?", "Berapa premi asuransi?", "Ass. wr. wb. izin bertanya", "Apa bahaya bakteri E. coli?", "Apakah sertifikasi ITIL diakui?",
+      "Pendidikan seks untuk remaja?", "Niger dan Nigeria?", "Materinya di kemkes.go.id ya?", "Yang *penting* apa?"], "ok");
+    expect(await ask("Kapan istirahat?", "Bangsat")).toBe("rude");
+    const tell = async (body: string) => (await anon().rpc("send_viewer_report", { p_code: e.code, p_viewer: randomUUID(), p_body: body, p_browser: "" })).data;
+    expect(await Promise.all([tell("Teksnya macet, tolol"), tell("Lihat https://contoh.test"), tell("Teksnya macet di layar.")])).toEqual(["rude", "link", "ok"]);
+    expect((await admin.from("reports").select("body").eq("event_id", e.id)).data).toEqual([{ body: "Teksnya macet di layar." }]);
+    expect((await anon().rpc("check_words", { p_text: "halo" })).error?.code).toBe("42501");
+  });
 });
 
 describe("satu operator", () => {

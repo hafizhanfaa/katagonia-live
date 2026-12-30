@@ -77,6 +77,9 @@ try {
   await phone.js(`(setTimeout(() => { throw new TypeError("Isi pidato rahasia"); }, 0), true)`);
   await phone.click("button", "Bahasa Indonesia");
   await phone.click("button", "Laporkan masalah");
+  await phone.fill("Apa yang terjadi?", "Aplikasi g0bl0k");
+  await phone.click("button", "Kirim laporan");
+  await phone.text("Ada kata yang tidak pantas.");
   await phone.fill("Apa yang terjadi?", "Hurufnya terpotong di ponsel saya.");
   await phone.shot("55-penonton-lapor");
   await phone.click("button", "Kirim laporan");

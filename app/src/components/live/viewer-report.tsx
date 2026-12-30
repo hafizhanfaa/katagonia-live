@@ -25,7 +25,7 @@ export function ViewerReport({ code, viewer, ui }: { code: string; viewer: React
     });
     if (!failed && result === "ok") return setState("sent");
     setState("idle");
-    setError(result === "too_fast" ? w.reportTooFast : result === "ended" ? w.ended : result === "invalid" ? w.reportInvalid : w.reportFailed);
+    setError(result === "too_fast" ? w.reportTooFast : result === "ended" ? w.ended : result === "invalid" ? w.reportInvalid : result === "rude" ? w.rude : result === "link" ? w.link : w.reportFailed);
   }
   return (
     <>

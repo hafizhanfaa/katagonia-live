@@ -66,6 +66,11 @@ async function mainFlow() {
   await hp.until(`document.querySelector("ol li").firstChild.textContent.startsWith("Selamat pagi")`);
   await hp.click("button", "Perbesar huruf");
   await hp.click("button", "Ajukan pertanyaan");
+  await hp.fill("Pertanyaan", "Kapan mulai, goblok?");
+  await hp.click("button", "Kirim pertanyaan");
+  await hp.text("Ada kata yang tidak pantas.");
+  await hp.shot("08-kata-kasar");
+  equal(await hp.js(`document.querySelector("dialog[open] textarea").value`), "Kapan mulai, goblok?", "isian tetap ada supaya bisa diubah");
   await hp.fill("Pertanyaan", "Apakah materinya dibagikan?");
   await hp.shot("08-pertanyaan");
   await hp.click("button", "Kirim pertanyaan");

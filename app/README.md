@@ -106,6 +106,8 @@ Teks selalu disimpan di Supabase lebih dulu. Kalau perantaranya mati, teks tetap
 
 Pelanggan menekan **Laporkan masalah** di menu samping atau di layar operator. Satu gambar wajib dilampirkan, dipilih dari berkas atau ditempel dengan Ctrl+V. Penonton menekan **Lapor** di ponselnya, tanpa akun dan tanpa gambar. Admin membaca semuanya di `/laporan`, bersama kemungkinan penyebab dan catatan akun itu 30 menit sebelumnya. Akun lain mendapat 404.
 
+Pertanyaan dan laporan dari penonton ditolak kalau memuat kata kasar atau tautan. Penonton diminta mengubah kalimatnya. Daftar katanya ada di fungsi `check_words` di database. Untuk menambah kata, buat migrasi baru, dan jangan masukkan kata yang juga dipakai wajar, misalnya "coli" atau "itil".
+
 Kemungkinan penyebab disusun dari catatan oleh `src/lib/cause.ts`, bukan ditebak AI. Laporan hanya menyebut gangguan yang sempat tercatat.
 
 Gambar dikecilkan di browser menjadi JPEG, lalu disimpan di tabel `report_images`. Isinya bisa memuat teks pidato yang tampak di layar. Hanya admin yang bisa membukanya, dan gambarnya terhapus setelah 30 hari. Setiap akun hanya menyimpan 20 gambar terbaru. Laporan lamanya tetap ada tanpa gambar.
