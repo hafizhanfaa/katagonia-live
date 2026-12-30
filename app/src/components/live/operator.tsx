@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CopyLink } from "@/components/copy-link";
+import { Icon } from "@/components/icons";
 import { useUi } from "@/components/ui-text";
 import { BrowserEngine } from "@/lib/engine/gratis/browser";
 import { translator } from "@/lib/engine/gratis/mymemory";
@@ -15,7 +16,7 @@ import { dbMessage } from "@/lib/errors";
 import { clock, langPair, timeText } from "@/lib/format";
 import { SendQueue } from "@/lib/send-queue";
 import { browserClient } from "@/lib/supabase/browser";
-import type { EventRow, EventStatus, Question } from "@/lib/types";
+import { LANG_SHORT, type EventRow, type EventStatus, type Lang, type Question } from "@/lib/types";
 import { useWakeLock } from "./use-live";
 
 type Line = Caption & { id: string; at: string };
@@ -302,36 +303,35 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
       </main>
 
       <aside className="op-side" aria-label={t.side}>
-        <section>
-          <h2>{t.viewers}</h2>
-          <p className="big">{viewers ?? "…"}</p>
-          <p className="muted">{t.reading}</p>
+        <section className="op-audience">
+          {/* eslint-disable-next-line @next/next/no-img-element -- QR berupa data URL */}
+          <img src={qr} alt={ui.qrAlt} width={116} height={116} />
+          <div>
+            <p><strong>{viewers ?? "…"}</strong>{t.readers}</p>
+            <button className="link" onClick={() => qrDialog.current?.showModal()}>{t.enlargeQr}</button>
+          </div>
         </section>
-        <section>
-          <h2>{t.questions}</h2>
+        <section className="op-questions" aria-labelledby="pertanyaan">
+          <h2 id="pertanyaan">{t.questions}{questions.length > 0 && <> <span className="count">{questions.length}</span></>}</h2>
           {questions.length ? (
-            <ul className="questions">
+            <ul>
               {questions.map((q) => (
                 <li key={q.id}>
                   <p lang={q.lang}>{q.body}</p>
-                  <p className="muted">{q.name ?? t.anonymous}, {timeText(q.created_at, lang)}</p>
-                  <button className="link" onClick={() => answer(q.id)}>{t.answered}</button>
+                  <div>
+                    <span>{q.name ?? t.anonymous}, {timeText(q.created_at, lang)}</span>
+                    <button className="link" onClick={() => answer(q.id)}>{t.answered}</button>
+                  </div>
                 </li>
               ))}
             </ul>
-          ) : <p className="muted">{t.noQuestions}</p>}
+          ) : <p>{t.noQuestions}</p>}
         </section>
-        <section className="stack" style={{ gap: 10 }}>
-          <h2 style={{ margin: 0 }}>{t.share}</h2>
-          <button className="btn plain" onClick={() => qrDialog.current?.showModal()}>{t.showQr}</button>
-          <div className="links">
-            {langs.map((l) => (
-              <a key={l} href={`/a/${event.code}/layar?bahasa=${l}`} target="_blank" rel="noreferrer">{ui.led(ui.lang[l])}</a>
-            ))}
-            {canOverlay && langs.map((l) => (
-              <a key={l} href={`/a/${event.code}/siaran?bahasa=${l}`} target="_blank" rel="noreferrer">{t.overlay(ui.lang[l])}</a>
-            ))}
-          </div>
+        <section className="op-screens">
+          <h2>{t.screens}</h2>
+          <p>{t.screensHelp}</p>
+          <ScreenLinks icon="screen" name={t.led} href={`/a/${event.code}/layar`} langs={langs} />
+          {canOverlay && <ScreenLinks icon="video" name={t.overlay} href={`/a/${event.code}/siaran`} langs={langs} />}
         </section>
       </aside>
 
@@ -373,6 +373,22 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
           <button className="btn" onClick={() => qrDialog.current?.close()}>{ui.close}</button>
         </div>
       </dialog>
+    </div>
+  );
+}
+
+function ScreenLinks({ icon, name, href, langs }: { icon: "screen" | "video"; name: string; href: string; langs: Lang[] }) {
+  const { t } = useUi();
+  return (
+    <div className="screen">
+      <Icon name={icon} />{name}
+      <span>
+        {langs.map((l) => (
+          <a key={l} href={`${href}?bahasa=${l}`} target="_blank" rel="noreferrer">
+            <span aria-hidden="true">{LANG_SHORT[l]}</span><span className="sr">{name}, {t.lang[l]}</span>
+          </a>
+        ))}
+      </span>
     </div>
   );
 }

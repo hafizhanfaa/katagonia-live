@@ -72,7 +72,28 @@ async function mainFlow() {
   await hp.text("sudah terkirim");
   await hp.click("button", "Kembali ke teks");
   await op.text("Apakah materinya dibagikan?");
-  step("pilih bahasa dan pertanyaan penonton");
+  await op.until(`document.querySelector(".op-questions .count")?.textContent === "1"`);
+  equal(await op.js(`[...document.querySelectorAll(".screen a")].map((a) => [a.textContent, a.pathname.split("/").at(-1) + a.search])`),
+    [["IDLayar LED, Bahasa Indonesia", "layar?bahasa=id"], ["ENLayar LED, English", "layar?bahasa=en"], ["IDVideo siaran, Bahasa Indonesia", "siaran?bahasa=id"], ["ENVideo siaran, English", "siaran?bahasa=en"]], "tautan layar di bilah samping");
+  await op.click("button", "Perbesar QR");
+  await op.text("Ajak penonton membaca");
+  await op.click("button", "Tutup");
+  // Banyak pertanyaan di laptop kecil tidak boleh mendorong tombol layar keluar.
+  await rest("questions", "POST", ["Will there be a recording?", "Bagaimana cara mendaftar untuk sesi berikutnya?", "Berapa lama acara ini berlangsung?", "Where can I get the slides?", "Apakah ada sertifikat untuk peserta yang hadir sampai selesai?"]
+    .map((body, i) => ({ event_id: event.id, viewer_id: randomUUID(), body, name: i % 2 ? "Rina" : null, lang: i % 3 ? "id" : "en" })));
+  await op.until(`document.querySelector(".op-questions .count")?.textContent === "6"`);
+  await op.shot("09-bilah-samping");
+  await op.size(1366, 650);
+  equal(await op.js(`[document.querySelector(".op-screens").getBoundingClientRect().bottom <= innerHeight, document.querySelector(".op-questions").scrollHeight > document.querySelector(".op-questions").clientHeight]`), [true, true], "bilah samping di laptop kecil");
+  await op.shot("09-bilah-samping-pendek");
+  await op.size(390, 844);
+  equal(await op.js(`document.documentElement.scrollWidth <= innerWidth`), true, "layar operator melebar di ponsel");
+  await op.js(`document.querySelector(".op-side").scrollIntoView(), true`);
+  await op.shot("09-bilah-samping-ponsel");
+  await op.size(1440, 900);
+  await op.ab("find", "role", "button", "click", "--name", "Selesai", "--exact");
+  await op.until(`document.querySelector(".op-questions .count")?.textContent === "5"`);
+  step("pilih bahasa, pertanyaan penonton, dan bilah samping");
 
   await op.click("button", "Jeda");
   await hp.text("Teks dijeda sebentar");
