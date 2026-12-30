@@ -124,9 +124,8 @@ Langkahnya ada di `../docs/panduan/Panduan-Akun-Supabase-dan-Vercel.pdf`.
 ## Sebelum dipakai umum
 
 - Matikan "Allow public access" di Supabase, Realtime Settings.
-- Pasang pengirim email sendiri di Supabase, Auth, SMTP.
+- Siapkan email pendaftaran. Langkahnya di `supabase/README.md`.
 - Isi Site URL di Supabase, Auth, URL Configuration dengan alamat asli. `NEXT_PUBLIC_SITE_URL` hanya perlu kalau alamatnya bukan alamat utama di Vercel.
 - Hapus `ALLOW_TEST_PLANS` di Vercel.
-- Pasang isi email dari `supabase/templates/`. Email bawaan Supabase hanya terkirim ke anggota tim.
 - Jalankan uji beban untuk lebih dari 500 penonton.
 - Kalau CAPTCHA dinyalakan di Supabase, sesuaikan `checkPassword` di `src/lib/supabase/server.ts`. Tanpa itu, hapus akun akan ditolak.
