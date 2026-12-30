@@ -62,10 +62,9 @@
           </a>
         </div>
 
-        <div class="hero-visual" aria-hidden="true">
-          <div class="hero-tilt">
-            <img class="hero-mockup" src="/beranda/assets/images/hero-mockup.webp" alt="" width="941" height="705" fetchpriority="high" decoding="async">
-          </div>
+        <!-- Foto layar aplikasi yang asli (acara contoh). Bahasanya dipilih route.ts, lalu script.js. -->
+        <div class="hero-visual">
+          <img class="hero-app" id="heroApp" src="/beranda/assets/images/aplikasi-{{bahasa}}.webp" srcset="/beranda/assets/images/aplikasi-{{bahasa}}-kecil.webp 1000w, /beranda/assets/images/aplikasi-{{bahasa}}.webp 1700w" sizes="(max-width: 899px) 90vw, (max-width: 1199px) 48vw, min(845px, 54vw)" alt="{{gambar}}" width="1300" height="800" fetchpriority="high" decoding="async">
         </div>
       </div>
     </section>

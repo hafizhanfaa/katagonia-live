@@ -355,26 +355,16 @@ html[lang="id"] .hero-better-text {
 .btn-go:hover .go-arrow { transform: translateX(4px); }
 
 .hero-visual {
-  --hu: calc(var(--u) * .95);
   position: absolute;
   z-index: 1;
-  left: calc(1512 * var(--u) - 987.448 * var(--hu) - 10 * var(--u));
-  top: calc(var(--nav-h) - 20 * var(--hu));
-  width: calc(987.448 * var(--hu));
-  height: calc(769.289 * var(--hu));
+  left: calc(618 * var(--u));
+  top: var(--nav-h);
+  width: calc(960 * var(--u));
+  height: calc(100% - var(--nav-h));
   display: flex;
   align-items: center;
-  justify-content: center;
-  transform-style: preserve-3d;
 }
-.hero-tilt { transform: rotate(4deg); transform-style: preserve-3d; flex: none; }
-.hero-mockup {
-  width: calc(940.533 * var(--hu));
-  height: calc(705.399 * var(--hu));
-  max-width: none;
-  object-fit: cover;
-  transform: rotateX(11.409deg) rotateY(-25.017deg) rotateZ(1.539deg);
-}
+.hero-app { width: 100%; height: auto; }
 
 /* =========================================================
    2. FEATURES
@@ -1354,7 +1344,7 @@ section:has(.cselect.is-open) { position: relative; z-index: 30; }
   .flag { width: 34px; height: 34px; }
   .btn-login { min-width: 120px; height: 42px; font-size: 16px; }
 
-  /* Hero: 2 kolom (teks kiri, mockup kanan) — di ≤899px jadi bertumpuk */
+  /* Hero: 2 kolom (teks kiri, gambar aplikasi kanan) — di ≤899px jadi bertumpuk */
   .hero, .hero .wrap { min-height: 0; }
   .hero .wrap {
     display: grid;
@@ -1379,9 +1369,7 @@ section:has(.cselect.is-open) { position: relative; z-index: 30; }
   html[lang="id"] .hero-better-text { font-size: clamp(40px, 6vw, 74px); }
   .hero-sub { margin: 24px 0 0; font-size: clamp(16px, 1.9vw, 22px); line-height: 1.45; }
   .btn-go { margin-top: 32px; --hu: min(.72px, calc(100vw / 1250)); }
-  .hero-visual { position: relative; left: auto; top: auto; margin: 0; width: 100%; height: auto; }
-  .hero-tilt { width: 100%; }
-  .hero-mockup { width: 120%; max-width: none; height: auto; margin-left: -8%; }
+  .hero-visual { position: relative; left: auto; top: auto; width: 100%; height: auto; }
   .grid-surface { --grid-fade: linear-gradient(180deg, #fff 28%, rgba(255,255,255,.7) 55%, rgba(255,255,255,.25) 100%); }
 
   /* Features */
@@ -1443,7 +1431,7 @@ section:has(.cselect.is-open) { position: relative; z-index: 30; }
    TABLET KECIL (≤ 899px)
    ========================================================= */
 @media (max-width: 899px) {
-  /* Hero bertumpuk: teks di atas, mockup besar di bawah */
+  /* Hero bertumpuk: teks di atas, gambar aplikasi di bawah */
   .hero .wrap { grid-template-columns: 1fr; gap: 8px; padding-bottom: 48px; }
   .ht-line { font-size: clamp(36px, 8vw, 64px); }
   .hero-better-text { font-size: clamp(48px, 10.6vw, 88px); }
@@ -1475,7 +1463,6 @@ section:has(.cselect.is-open) { position: relative; z-index: 30; }
   html[lang="id"] .hero-better-text { font-size: clamp(36px, 11.5vw, 58px); }
   .hero-sub { margin-top: 18px; font-size: 16px; }
   .btn-go { margin-top: 26px; --hu: min(.66px, calc((100vw - 40px) / 480)); }
-  .hero-mockup { width: 118%; margin-left: -9%; }
 
   .features-wrap, .split, .translate-wrap, .usecase .wrap, .faq-wrap, .pricing-wrap { padding: 48px 20px; }
   .features-title { font-size: clamp(30px, 8.6vw, 42px); }

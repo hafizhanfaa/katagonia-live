@@ -132,6 +132,7 @@
   const UI = {
     en: {
       langAria: "Ganti ke Bahasa Indonesia",
+      heroAlt: "The Katagonia Live operator screen on a laptop, with the same text in another language on a phone",
       perMonth: "/ month",
       perMonthAnnual: "/ month, billed yearly",
       playVideo: "Play video",
@@ -168,6 +169,7 @@
     },
     id: {
       langAria: "Switch to English",
+      heroAlt: "Layar operator Katagonia Live di laptop, dengan teks yang sama dalam bahasa lain di ponsel",
       perMonth: "/ bulan",
       perMonthAnnual: "/ bulan, ditagih tahunan",
       playVideo: "Putar video",
@@ -297,6 +299,12 @@
       const key = el.dataset.i18n;
       el.innerHTML = lang === "id" && ID[key] != null ? ID[key] : el.dataset.en;
     });
+    const hero = $("#heroApp"), other = lang === "id" ? "en" : "id";
+    if (hero.srcset.includes(`-${other}`)) {
+      hero.srcset = hero.srcset.replaceAll(`-${other}`, `-${lang}`);
+      hero.src = hero.src.replace(`-${other}`, `-${lang}`);
+    }
+    hero.alt = t("heroAlt");
     $("#langCode").textContent = lang.toUpperCase();
     $("#langToggle").setAttribute("aria-label", t("langAria"));
     $("#recDownload").setAttribute("aria-label", t("download"));
@@ -305,6 +313,7 @@
     renderTranslatorLabels();
     renderCaptionLangs();
     syncMicButton();
+    document.cookie = `katagonia-lang=${lang}; path=/; max-age=31536000; samesite=lax`; // dibaca src/app/route.ts
     try { localStorage.setItem("katagonia-lang", lang); } catch (_) { /* storage blocked */ }
   }
 

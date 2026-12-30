@@ -32,12 +32,22 @@ function userMenu(name: string, email: string) {
           </div>`;
 }
 
+/** Sama dengan `heroAlt` di public/beranda/script.js. */
+const HERO = {
+  en: "The Katagonia Live operator screen on a laptop, with the same text in another language on a phone",
+  id: "Layar operator Katagonia Live di laptop, dengan teks yang sama dalam bahasa lain di ponsel",
+};
+
 export async function GET(request: NextRequest) {
+  // Cookie ditulis script.js saat bahasa dipilih, supaya gambar yang dimuat langsung yang benar.
+  const lang = (request.nextUrl.searchParams.get("lang") ?? request.cookies.get("katagonia-lang")?.value) === "id" ? "id" : "en";
   const db = await serverClient();
   const { data } = await db.auth.getClaims();
   const claims = data?.claims;
   const parts: Record<string, string> = {
     akun: claims ? userMenu(String(claims.user_metadata?.name ?? ""), String(claims.email ?? "")) : LOGIN,
+    bahasa: lang,
+    gambar: HERO[lang],
     paket: claims ? "/langganan" : "/daftar",
     pesan: !claims && request.nextUrl.searchParams.get("bye") === "1" ? "loggedOut" : "",
   };

@@ -404,6 +404,14 @@ try {
   // Web pemasaran harus ringan: tidak ada yang bergerak sendiri, dan isinya langsung terlihat.
   equal(await op.js(`[document.getAnimations().filter((a) => a.effect.getTiming().iterations === Infinity).length, [...document.querySelectorAll("section *")].filter((el) => getComputedStyle(el).opacity === "0" && !el.closest(".caption-bar, .cselect-list")).map((el) => el.className)]`), [0, []], "animasi di halaman awal");
   equal(await op.js(`performance.getEntriesByType("resource").map((r) => new URL(r.name).host).filter((h) => h !== location.host)`), [], "berkas dari situs lain saat dibuka");
+  const hero = `[document.querySelector("#heroApp").currentSrc.match(/aplikasi-(..)/)[1], document.querySelector("#heroApp").alt.slice(0, 5)]`;
+  equal(await op.js(hero), ["id", "Layar"], "gambar aplikasi berbahasa Indonesia");
+  await op.js(`document.querySelector("#langToggle").click(), true`);
+  await op.until(`document.querySelector("#heroApp").currentSrc.includes("aplikasi-en")`);
+  equal(await op.js(hero), ["en", "The K"], "gambar aplikasi berbahasa Inggris");
+  await op.open("/");
+  equal(await op.js(`performance.getEntriesByType("resource").filter((r) => r.name.includes("aplikasi-id")).length`), 0, "gambar bahasa lain ikut dimuat");
+  await op.js(`document.querySelector("#langToggle").click(), true`);
   const prices = `[...document.querySelectorAll(".plan-amount")].map((el) => el.textContent)`;
   equal(await op.js(prices), ["Rp299.000", "Rp899.000", "Harga khusus", "Rp499.000"], "harga bulanan");
   await op.js(`document.querySelector("[data-period=annual]").click(), true`);
