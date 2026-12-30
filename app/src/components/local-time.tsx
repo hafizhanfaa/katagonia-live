@@ -13,6 +13,11 @@ export function LocalTime({ at }: { at: string }) {
   return <time dateTime={at}>{`${dateText(at, lang, zone)}, ${timeText(at, lang, zone)} ${zoneName(zone)}`}</time>;
 }
 
+export function LocalDate({ at }: { at: string }) {
+  const { lang } = useUi();
+  return <time dateTime={at}>{dateText(at, lang, useZone())}</time>;
+}
+
 export function StartedAt({ at }: { at: string }) {
   const { lang, t } = useUi();
   const zone = useZone();

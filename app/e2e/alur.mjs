@@ -407,7 +407,7 @@ async function englishFlow() {
 
   await en.size(1440, 900);
   await en.open("/dashboard");
-  await en.until(`document.querySelector(".history li")`);
+  await en.until(`document.querySelector(".history li")?.offsetParent`); // sudah tampil, bukan baru tiba di halaman
   await en.click("button", "Delete English Test");
   await en.text("Delete this event?");
   await en.shot("65-hapus-riwayat");

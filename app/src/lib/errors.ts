@@ -1,7 +1,7 @@
 import type { Text } from "./ui";
 
-/** Pesan Chrome, Firefox, dan Safari kalau permintaannya tidak pernah sampai ke server. */
-const UNREACHED = /failed to fetch|networkerror|load failed|network connection/i;
+/** Pesan Chrome, Firefox, dan Safari kalau permintaannya tidak pernah sampai ke server atau tidak dijawab. */
+const UNREACHED = /failed to fetch|networkerror|load failed|network connection|aborterror|timeouterror/i;
 export const isOffline = (error: unknown) =>
   typeof window !== "undefined" && (!navigator.onLine || UNREACHED.test(String((error as Error | null)?.message)));
 

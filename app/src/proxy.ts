@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/env";
 import { FORGET, sessionOptions } from "@/lib/supabase/remember";
+import { sessionGone } from "@/lib/supabase/session";
 
 const PUBLIC = ["/masuk", "/daftar", "/lupa-sandi", "/auth", "/galat"];
 const CODE = /^[a-z0-9]{10}$/;
@@ -47,7 +48,7 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  const { data } = await db.auth.getClaims();
+  const { data, error } = await db.auth.getClaims();
   const isPublic = pathname === "/" || PUBLIC.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   const go = (path: string) => {
@@ -55,7 +56,10 @@ export async function proxy(request: NextRequest) {
     for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
     return redirect;
   };
-  if (!data?.claims && !isPublic) return go(`/masuk?lanjut=${encodeURIComponent(pathname)}`);
+  if (!data?.claims && !isPublic) {
+    if (!sessionGone(error)) return errorPage(request, "akun", 503);
+    return go(`/masuk?lanjut=${encodeURIComponent(pathname + request.nextUrl.search)}`);
+  }
   if (data?.claims && (pathname === "/masuk" || pathname === "/daftar")) return go("/dashboard");
   return response;
 }

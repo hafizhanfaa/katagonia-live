@@ -2,9 +2,9 @@ import Link from "next/link";
 import { addTerm, deleteTerm } from "@/app/(panel)/actions";
 import { ActionForm } from "@/components/action-form";
 import { Field } from "@/components/field";
+import { LocalDate } from "@/components/local-time";
 import { getAccount } from "@/lib/data";
 import { voiceFor } from "@/lib/speech";
-import { dateText } from "@/lib/format";
 import { serverClient } from "@/lib/supabase/server";
 import { getUi, pageTitle } from "@/lib/ui/server";
 
@@ -12,7 +12,7 @@ export const generateMetadata = pageTitle((t) => t.menu.glossary);
 type Term = { id: number; term_id: string; term_en: string; created_at: string };
 
 export default async function Page() {
-  const [account, { lang, t: ui }] = await Promise.all([getAccount(), getUi()]);
+  const [account, { t: ui }] = await Promise.all([getAccount(), getUi()]);
   const t = ui.glossary;
   const db = await serverClient();
   const { data, error } = await db.from("glossary_terms").select("id,term_id,term_en,created_at").order("created_at", { ascending: false }).returns<Term[]>();
@@ -42,7 +42,7 @@ export default async function Page() {
             <tbody>
               {data.map((term) => (
                 <tr key={term.id}>
-                  <td lang="id">{term.term_id}</td><td lang="en">{term.term_en}</td><td>{dateText(term.created_at, lang)}</td>
+                  <td lang="id">{term.term_id}</td><td lang="en">{term.term_en}</td><td><LocalDate at={term.created_at} /></td>
                   <td><form action={deleteTerm}><input type="hidden" name="id" value={term.id} /><button className="link danger" aria-label={`${t.remove} ${term.term_id}`}>{t.remove}</button></form></td>
                 </tr>
               ))}
