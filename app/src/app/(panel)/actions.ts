@@ -133,6 +133,16 @@ export async function setReportStatus(form: FormData): Promise<void> {
   redirect(`/laporan?lihat=${REPORT_TAB[status as keyof typeof REPORT_TAB]}&nomor=${id}`);
 }
 
+/** Gambarnya ikut terhapus. Catatan sistem milik akunnya tetap ada sampai 30 hari. */
+export async function deleteReport(_: FormState, form: FormData): Promise<FormState> {
+  const [{ t }] = await Promise.all([getUi(), getAccount()]);
+  const db = await serverClient();
+  const { error } = await db.from("reports").delete().eq("id", Number(form.get("id")));
+  if (error) return { error: dbMessage(error, t) };
+  const tab = text(form, "then");
+  redirect(Object.values(REPORT_TAB).includes(tab) ? `/laporan?lihat=${tab}` : "/laporan");
+}
+
 /** Mode uji: mengaktifkan paket tanpa bayar. Mati kecuali ALLOW_TEST_PLANS=1. */
 export async function activateTestPlan(form: FormData): Promise<void> {
   const account = await getAccount();

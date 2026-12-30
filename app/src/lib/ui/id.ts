@@ -163,6 +163,7 @@ export const id = {
     before: "Catatan 30 menit sebelum laporan", noLogsBefore: "Tidak ada catatan. Tidak ada gangguan yang terekam, atau catatannya sudah terhapus karena lebih dari 30 hari.",
     logsHelp: "Kejadian dari semua akun, yang terbaru di atas. Terhapus sendiri setelah 30 hari.", noLogs: "Belum ada catatan.", account: (id: string) => `Akun ${id}`,
     mark: { working: "Mulai kerjakan", done: "Tandai selesai" }, reopen: "Kerjakan lagi",
+    remove: "Hapus laporan", removeTitle: "Hapus laporan ini?", removeText: "Laporan dan gambarnya dihapus permanen. Pelapor tidak diberi tahu.",
     pages: {
       "/dashboard": "Halaman Acara", "/transkrip": "Halaman Transkrip", "/glosarium": "Halaman Glosarium", "/pengaturan": "Halaman Pengaturan", "/langganan": "Halaman Langganan", "/laporan": "Laporan masuk",
       "/acara/baru": "Buat acara", "/acara/[id]": "Persiapan acara", "/acara/[id]/langsung": "Layar operator", "/acara/[id]/transkrip": "Transkrip acara", "/a/[code]": "Halaman penonton",

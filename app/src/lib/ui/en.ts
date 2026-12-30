@@ -163,6 +163,7 @@ export const en: Text = {
     before: "Log for the 30 minutes before the report", noLogsBefore: "No log entries. Either no problem was recorded, or the entries were deleted because they are older than 30 days.",
     logsHelp: "Entries from all accounts, newest first. They are deleted automatically after 30 days.", noLogs: "No log entries yet.", account: (id: string) => `Account ${id}`,
     mark: { working: "Start working", done: "Mark as done" }, reopen: "Work on it again",
+    remove: "Delete report", removeTitle: "Delete this report?", removeText: "The report and its image are deleted permanently. The reporter is not notified.",
     pages: {
       "/dashboard": "Events page", "/transkrip": "Transcripts page", "/glosarium": "Glossary page", "/pengaturan": "Settings page", "/langganan": "Subscription page", "/laporan": "Reports",
       "/acara/baru": "Create event", "/acara/[id]": "Event preparation", "/acara/[id]/langsung": "Operator screen", "/acara/[id]/transkrip": "Event transcript", "/a/[code]": "Viewer page",

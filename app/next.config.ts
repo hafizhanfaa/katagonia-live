@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
+import { version } from "./package.json";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  // Ditulis di laporan masalah. Kosong di komputer sendiri.
-  env: { APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "" },
+  // Ditulis di laporan masalah: "1.0.0" di package.json menjadi "1.0".
+  env: { APP_VERSION: version.replace(/\.0$/, "") },
   serverExternalPackages: ["pdfkit"],
   outputFileTracingIncludes: {
     "/": ["./src/beranda/index.html"],

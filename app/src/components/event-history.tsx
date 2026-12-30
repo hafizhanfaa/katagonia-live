@@ -1,5 +1,6 @@
+import { deleteEvent } from "@/app/(panel)/actions";
 import Link from "next/link";
-import { DeleteEvent } from "./delete-event";
+import { DeleteDialog } from "./delete-dialog";
 import { dateText, duration, langPair } from "@/lib/format";
 import type { Lang } from "@/lib/types";
 import { getUi } from "@/lib/ui/server";
@@ -29,7 +30,7 @@ export async function EventHistory({ events }: { events: EndedEvent[] }) {
           <p className="muted">{dateText(e.ended_at, lang)}<br />{duration(e.active_seconds, lang)}</p>
           <div className="history-actions">
             <Link className="btn plain" href={`/acara/${e.id}/transkrip`}>{t.events.open}<span className="sr"> {e.title}</span></Link>
-            <DeleteEvent id={e.id} name={e.title} label={t.events.remove} title={t.events.removeTitle} warning={t.events.removeText} />
+            <DeleteDialog action={deleteEvent} id={e.id} name={e.title} label={t.events.remove} title={t.events.removeTitle} warning={t.events.removeText} />
           </div>
         </li>
       ))}

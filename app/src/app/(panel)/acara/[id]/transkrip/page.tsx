@@ -1,6 +1,7 @@
+import { deleteEvent } from "@/app/(panel)/actions";
 import { redirect } from "next/navigation";
 import { Back } from "@/components/back";
-import { DeleteEvent } from "@/components/delete-event";
+import { DeleteDialog } from "@/components/delete-dialog";
 import { Period } from "@/components/local-time";
 import { getEvent, getSegments } from "@/lib/data";
 import { clock, duration, langPair } from "@/lib/format";
@@ -49,7 +50,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         </>
       ) : <p className="card">{t.transcripts.noText}</p>}
       <div className="section">
-        <DeleteEvent id={id} name={event.title} then="/transkrip" label={t.transcripts.remove} title={t.transcripts.removeTitle} warning={t.events.removeText} />
+        <DeleteDialog action={deleteEvent} id={id} name={event.title} then="/transkrip" label={t.transcripts.remove} title={t.transcripts.removeTitle} warning={t.events.removeText} />
       </div>
     </>
   );

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { setReportStatus } from "@/app/(panel)/actions";
+import { deleteReport, setReportStatus } from "@/app/(panel)/actions";
+import { DeleteDialog } from "@/components/delete-dialog";
 import { LocalTime } from "@/components/local-time";
 import { ReportCauses } from "@/components/report-causes";
 import { LogList, type LogRow } from "@/components/log-list";
@@ -106,12 +107,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 )}
                 <h3>{t.before}</h3>
                 {openLogs.length ? <LogList logs={openLogs} /> : <p>{t.noLogsBefore}</p>}
-                <form action={setReportStatus} className="actions">
-                  <input type="hidden" name="id" value={r.id} />
-                  {NEXT[r.status].map((s, i, all) => (
-                    <button key={s} name="status" value={s} className={i === all.length - 1 ? "btn" : "btn plain"}>{r.status === "done" ? t.reopen : t.mark[s as "done" | "working"]}</button>
-                  ))}
-                </form>
+                <div className="report-end">
+                  <DeleteDialog action={deleteReport} id={r.id} name={t.number(r.id, title)} then={name} label={t.remove} title={t.removeTitle} warning={t.removeText} />
+                  <form action={setReportStatus} className="actions">
+                    <input type="hidden" name="id" value={r.id} />
+                    {NEXT[r.status].map((s, i, all) => (
+                      <button key={s} name="status" value={s} className={i === all.length - 1 ? "btn" : "btn plain"}>{r.status === "done" ? t.reopen : t.mark[s as "done" | "working"]}</button>
+                    ))}
+                  </form>
+                </div>
               </li>
             );
           })}

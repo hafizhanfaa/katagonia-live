@@ -110,6 +110,10 @@ Kemungkinan penyebab disusun dari catatan oleh `src/lib/cause.ts`, bukan ditebak
 
 Gambar dikecilkan di browser menjadi JPEG, lalu disimpan di tabel `report_images`. Isinya bisa memuat teks pidato yang tampak di layar. Hanya admin yang bisa membukanya, dan gambarnya terhapus setelah 30 hari.
 
+Admin menghapus laporan lewat **Hapus laporan** di bawah laporannya. Gambarnya ikut terhapus, sedangkan catatan sistemnya tetap ada sampai 30 hari.
+
+Versi aplikasi di laporan diambil dari `version` di `package.json`. Naikkan angkanya setiap kali merilis versi baru.
+
 Admin ditunjuk lewat SQL Editor di Supabase. Tidak ada tombolnya di aplikasi:
 
 ```sql

@@ -212,8 +212,10 @@ describe("laporan dan catatan sistem", () => {
     for (const table of ["reports", "system_logs"]) {
       expect((await u.db.from(table).select("*")).data).toEqual([]);
       expect((await anon().from(table).select("*")).error?.code).toBe("42501");
-      expect((await u.db.from(table).delete().eq("id", id)).error?.code).toBe("42501");
     }
+    expect((await u.db.from("system_logs").delete().eq("id", id)).error?.code).toBe("42501");
+    expect((await anon().from("reports").delete().eq("id", id)).error?.code).toBe("42501");
+    expect((await u.db.from("reports").delete().eq("id", id).select("id")).data).toEqual([]);
     expect((await u.db.from("reports").insert({ owner_id: u.id, account_name: "x", body: "Titipan" })).error?.code).toBe("42501");
     expect((await u.db.from("system_logs").insert({ code: "net.offline" })).error?.code).toBe("42501");
     expect((await u.db.from("reports").update({ status: "done" }).eq("id", id).select("id")).data).toEqual([]);
@@ -281,8 +283,8 @@ describe("laporan dan catatan sistem", () => {
       return (await admin.from("reports").select("event_id,event_title,version,engine,viewer_id").eq("id", id).single()).data;
     };
     const { data: own } = await admin.from("events").select("title").eq("id", e.id).single();
-    expect(await send({ p_event: e.id, p_version: "3d5c1d8", p_engine: "soniox" }))
-      .toEqual({ event_id: e.id, event_title: own!.title, version: "3d5c1d8", engine: "soniox", viewer_id: null });
+    expect(await send({ p_event: e.id, p_version: "1.0", p_engine: "soniox" }))
+      .toEqual({ event_id: e.id, event_title: own!.title, version: "1.0", engine: "soniox", viewer_id: null });
     expect(await send({ p_event: other.id, p_version: "<b>", p_engine: "karangan" }))
       .toEqual({ event_id: null, event_title: null, version: null, engine: null, viewer_id: null });
   });
@@ -305,6 +307,15 @@ describe("laporan dan catatan sistem", () => {
     await admin.rpc("delete_old_logs");
     expect((await read(boss.db)).data).toEqual([]);
     expect((await admin.from("reports").select("id").eq("id", id)).data).toHaveLength(1);
+  });
+
+  it("admin menghapus laporan beserta gambarnya", async () => {
+    const [u, boss] = await Promise.all([user(), user()]);
+    await admin.from("profiles").update({ is_admin: true }).eq("id", boss.id);
+    const [{ data: id }, { data: kept }] = [await withImage(u, JPEG), await withImage(u, JPEG)];
+    expect((await boss.db.from("reports").delete().eq("id", id).select("id")).data).toEqual([{ id }]);
+    expect((await admin.from("report_images").select("report_id").in("report_id", [id, kept])).data).toEqual([{ report_id: kept }]);
+    expect((await admin.from("reports").select("id").eq("owner_id", u.id)).data).toEqual([{ id: kept }]);
   });
 
   it("penonton melapor tanpa akun, dengan batas, dan tidak menghabiskan jatah pemilik acara", async () => {

@@ -91,7 +91,7 @@ try {
   await boss.open(`/laporan?lihat=baru&nomor=${id}`);
   await boss.text(`Nomor ${id}: Teks macet.`);
   const card = await boss.js(`document.querySelector(".tickets .logs").closest("li").innerText`);
-  for (const part of ["Penonton menunggu lama.", name, "Layar operator", "Chrome", "Acara dimulai", "Internet operator terputus", "Internet operator tersambung lagi", "Kemungkinan penyebab", "Masalahnya di internet operator", "Acara Bermasalah", "Suara contoh", "Bagian: Internet", ...(process.env.APP_VERSION_WANTED ? [process.env.APP_VERSION_WANTED] : [])]) {
+  for (const part of ["Penonton menunggu lama.", name, "Layar operator", "Chrome", "Acara dimulai", "Internet operator terputus", "Internet operator tersambung lagi", "Kemungkinan penyebab", "Masalahnya di internet operator", "Acara Bermasalah", "Suara contoh", "Bagian: Internet", "Versi aplikasi\n1.0\n"]) {
     if (!card.includes(part)) throw new Error(`Laporan tidak memuat "${part}": ${card}`);
   }
   if (card.includes("@")) throw new Error(`Laporan memuat email: ${card}`);
@@ -130,6 +130,20 @@ try {
   await boss.text(`Nomor ${id}: Teks macet.`);
   equal((await rest(`reports?select=status&id=eq.${id}`))[0].status, "done", "status laporan");
   step("admin membaca laporan dan mengubah statusnya");
+
+  const left = () => rest(`reports?select=id&id=eq.${id}`);
+  const end = `document.querySelector('.report-end')`;
+  await boss.click("button", "Hapus laporan");
+  await boss.text("Hapus laporan ini?");
+  await boss.shot("58-hapus-laporan");
+  await boss.js(`(${end}.querySelector("dialog .plain").click(), true)`);
+  equal((await left()).length, 1, "Batal tidak menghapus laporan");
+  await boss.click("button", "Hapus laporan");
+  await boss.js(`(${end}.querySelector("dialog .danger").click(), true)`);
+  await boss.until(`location.search === "?lihat=selesai" && !document.body.innerText.includes("Nomor ${id}:")`);
+  equal([(await left()).length, (await rest(`report_images?select=report_id&report_id=eq.${id}`)).length], [0, 0], "laporan dan gambarnya terhapus");
+  equal(await boss.js(`fetch("/laporan/gambar/${id}").then((r) => r.status)`), 404, "alamat gambarnya tidak bisa dibuka lagi");
+  step("admin menghapus laporan beserta gambarnya");
 
   // Supabase menolak mengirim email. Salah kata sandi adalah salah ketik biasa, jadi tidak dicatat.
   const since = new Date().toISOString();
