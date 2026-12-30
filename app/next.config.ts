@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
       },
       // Pemutar YouTube di halaman awal menolak jalan kalau tidak tahu alamat situsnya.
       { source: "/", headers: [{ key: "Referrer-Policy", value: "strict-origin-when-cross-origin" }] },
+      // Gambar dan font web pemasaran jarang berubah. Kalau isinya diganti, ganti juga nama berkasnya.
+      { source: "/beranda/assets/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
       // Tautan acara tidak boleh masuk hasil pencarian.
       { source: "/a/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ];

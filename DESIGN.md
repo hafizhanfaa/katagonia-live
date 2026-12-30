@@ -72,7 +72,7 @@ Aturan: warna selalu lewat variabel. Jangan menulis abu-abu atau biru baru. Mera
 ## 6. Gerak
 
 - Easing: `cubic-bezier(.22, .61, .36, 1)`.
-- Masuk halaman: naik halus (`rise`, 0.9 detik). Hover kartu: naik 4 sampai 6px dengan bayangan. Hover tombol kecil: naik 2px.
+- Web pemasaran tidak punya animasi masuk: isinya langsung terlihat dan guliran mengikuti browser. Hover kartu: naik 4 sampai 6px dengan bayangan. Hover tombol kecil: naik 2px.
 - Gerak harus pelan dan berfungsi. Tidak ada animasi yang berputar terus tanpa alasan, kecuali penanda rekaman.
 
 ## 7. Hindari (tampilan generik)

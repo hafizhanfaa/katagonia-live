@@ -5,11 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Katagonia Live</title>
   <meta name="description" content="Katagonia Live — live captions, real-time translation and transcripts for your event.">
-  <link rel="icon" type="image/png" href="/beranda/assets/images/logo.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=42dot+Sans:wght@500&family=EB+Garamond:wght@500&family=Geist:wght@800;900&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.css">
+  <link rel="icon" type="image/png" href="/beranda/assets/images/ikon.png">
+  <link rel="preload" href="/beranda/assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/beranda/assets/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/beranda/style.css">
 </head>
 <body data-flash="{{pesan}}">
@@ -17,7 +15,7 @@
   <!-- ============ NAVBAR ============ -->
   <header class="navbar" id="navbar">
     <a class="nav-logo" href="#home" aria-label="Katagonia Live">
-      <img src="/beranda/assets/images/logo.png" alt="Katagonia" width="196" height="110">
+      <img src="/beranda/assets/images/logo.webp" alt="Katagonia" width="196" height="110">
     </a>
     <div class="nav-panel">
       <a class="nav-home" href="#home" aria-label="Home">
@@ -59,17 +57,14 @@
           <p class="hero-sub" data-i18n="hero.sub">Record, translates your voice in real time,<br>and bring caption for <span class="c-red">your</span> <span class="c-p3">event.</span></p>
           <a class="btn-go" href="#features">
             <span class="go-lets">LET ’S</span>
-            <img class="go-img" src="/beranda/assets/images/go.png" alt="go" width="67" height="47">
+            <img class="go-img" src="/beranda/assets/images/go.webp" alt="go" width="67" height="47">
             <img class="go-arrow" src="/beranda/assets/icons/arrow-right.svg" alt="" width="40" height="40">
           </a>
         </div>
 
         <div class="hero-visual" aria-hidden="true">
           <div class="hero-tilt">
-            <picture>
-              <source srcset="/beranda/assets/images/hero-mockup.webp" type="image/webp">
-              <img class="hero-mockup" src="/beranda/assets/images/hero-mockup.png" alt="" width="941" height="705" fetchpriority="high" decoding="async">
-            </picture>
+            <img class="hero-mockup" src="/beranda/assets/images/hero-mockup.webp" alt="" width="941" height="705" fetchpriority="high" decoding="async">
           </div>
         </div>
       </div>
@@ -120,7 +115,7 @@
           <div class="caption-stage" id="captionStage">
             <!-- YouTube player (with its own controls) is created here only after Play is clicked -->
             <div class="stage-video" id="stageVideo">
-              <img class="stage-logo" src="/beranda/assets/images/logo.png" alt="Katagonia Live" width="600" height="335" loading="lazy" decoding="async">
+              <img class="stage-logo" src="/beranda/assets/images/logo.webp" alt="Katagonia Live" width="600" height="335" loading="lazy" decoding="async">
             </div>
             <button class="stage-play" id="stagePlay" type="button" aria-label="Play video">
               <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.6-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z"/></svg>
@@ -234,7 +229,7 @@
 
         <ul class="uc-grid">
           <li class="uc-card"><img src="/beranda/assets/icons/conferences.svg" alt="" width="50" height="50"><span class="uc-label" data-i18n="uc.1">CONFERENCE</span></li>
-          <li class="uc-card"><img src="/beranda/assets/icons/business.svg" alt="" width="50" height="50"><span class="uc-label" data-i18n="uc.2">BUSINESS<br>MEETING</span></li>
+          <li class="uc-card"><img src="/beranda/assets/icons/business.svg" alt="" width="50" height="50"><span class="uc-label" data-i18n="uc.2">COMPANY<br>EVENTS</span></li>
           <li class="uc-card"><img src="/beranda/assets/icons/interview.svg" alt="" width="50" height="50"><span class="uc-label" data-i18n="uc.3">INTERVIEWS</span></li>
           <li class="uc-card"><img src="/beranda/assets/icons/talk-show.svg" alt="" width="50" height="50"><span class="uc-label" data-i18n="uc.4">TALK SHOW &amp;<br>PODCAST</span></li>
           <li class="uc-card"><img src="/beranda/assets/icons/webinars.svg" alt="" width="50" height="50"><span class="uc-label" data-i18n="uc.5">WEBINARS</span></li>
@@ -293,15 +288,17 @@
         <div class="plans">
           <article class="plan">
             <div class="plan-details">
-              <div class="plan-aud"><span data-i18n="price.s.aud">SINGLE EVENTS</span></div>
+              <div class="plan-aud"><span data-i18n="price.s.aud">SMALL EVENTS</span></div>
               <h3 class="plan-name" data-i18n="price.s.name">Starter</h3>
               <p class="plan-desc" data-i18n="price.s.desc">For small events taking their first step with live captions.</p>
               <div class="plan-price"><span class="plan-amount" data-plan="starter">Rp 299k</span><span class="plan-period" data-period-label>/ month</span></div>
               <hr class="plan-divider">
               <ul class="plan-features">
-                <li data-i18n="price.s.f1">Live captions</li>
-                <li data-i18n="price.s.f2">Session transcripts</li>
-                <li data-i18n="price.s.f3">Single-event workflow</li>
+                <li data-i18n="price.s.f1">3 hours per month</li>
+                <li data-i18n="price.s.f2">100 readers per event</li>
+                <li data-i18n="price.s.f3">Live text in one language</li>
+                <li data-i18n="price.s.f4">QR code and LED screen</li>
+                <li data-i18n="price.s.f5">Transcript downloads</li>
               </ul>
             </div>
             <a class="plan-btn" href="{{paket}}" data-i18n="price.s.btn">Choose Starter &nbsp;↗</a>
@@ -311,13 +308,15 @@
             <div class="plan-details">
               <div class="plan-aud"><span data-i18n="price.p.aud">RECURRING EVENTS</span><span class="badge" data-i18n="price.p.badge">Featured</span></div>
               <h3 class="plan-name">Pro</h3>
-              <p class="plan-desc" data-i18n="price.p.desc">For event teams reaching audiences in more than one language.</p>
+              <p class="plan-desc" data-i18n="price.p.desc">For recurring events with audiences in two languages.</p>
               <div class="plan-price"><span class="plan-amount" data-plan="pro">Rp 899k</span><span class="plan-period" data-period-label>/ month</span></div>
               <hr class="plan-divider">
               <ul class="plan-features">
-                <li data-i18n="price.p.f1">Everything in Starter</li>
-                <li data-i18n="price.p.f2">Real-time translation</li>
-                <li data-i18n="price.p.f3">Multilingual event workflow</li>
+                <li data-i18n="price.p.f1">10 hours per month</li>
+                <li data-i18n="price.p.f2">1,000 readers per event</li>
+                <li data-i18n="price.p.f3">Translation into 1 language</li>
+                <li data-i18n="price.p.f4">Captions for video broadcast</li>
+                <li data-i18n="price.p.f5">Glossary</li>
               </ul>
             </div>
             <a class="plan-btn plan-btn--filled" href="{{paket}}" data-i18n="price.p.btn">Choose Pro &nbsp;↗</a>
@@ -328,17 +327,34 @@
               <div class="plan-aud"><span data-i18n="price.e.aud">LARGE EVENTS</span></div>
               <h3 class="plan-name" data-i18n="price.e.name">Enterprise</h3>
               <p class="plan-desc" data-i18n="price.e.desc">For organizations planning larger or more complex events.</p>
-              <div class="plan-price"><span class="plan-amount" data-i18n="price.e.price">Custom</span></div>
+              <div class="plan-price"><span class="plan-amount plan-amount--text" data-i18n="price.e.price">Custom</span></div>
               <hr class="plan-divider">
               <ul class="plan-features">
-                <li data-i18n="price.e.f1">Everything in Pro</li>
-                <li data-i18n="price.e.f2">Tailored event setup</li>
-                <li data-i18n="price.e.f3">Dedicated coordination</li>
+                <li data-i18n="price.e.f1">Hours and audience to fit your needs</li>
+                <li data-i18n="price.e.f2">Several languages possible</li>
+                <li data-i18n="price.e.f3">Team members</li>
               </ul>
             </div>
             <a class="plan-btn" href="#contact" data-i18n="price.e.btn">Contact sales &nbsp;↗</a>
           </article>
         </div>
+
+        <!-- Sekali bayar: tidak ikut tombol Bulanan/Tahunan dan mata uang -->
+        <article class="plan plan--once">
+          <div class="plan-details">
+            <h3 class="plan-name" data-i18n="price.o.name">Per event</h3>
+            <p class="plan-desc" data-i18n="price.o.desc">Only one event? Pay once, no subscription.</p>
+            <div class="plan-price"><span class="plan-amount" data-i18n="price.o.price">Rp 499k</span><span class="plan-period" data-i18n="price.o.per">one-time payment</span></div>
+          </div>
+          <ul class="plan-features">
+            <li data-i18n="price.o.f1">1 event, up to 4 hours</li>
+            <li data-i18n="price.o.f2">500 readers on phones</li>
+            <li data-i18n="price.o.f3">Translation into 1 language</li>
+            <li data-i18n="price.o.f4">Captions for video broadcast</li>
+            <li data-i18n="price.o.f5">Glossary</li>
+          </ul>
+          <a class="plan-btn" href="{{paket}}" data-i18n="price.o.btn">Choose Per event</a>
+        </article>
 
         <p class="pricing-note">
           <strong data-i18n="price.note.b">Need help deciding?</strong>
@@ -360,7 +376,7 @@
       </nav>
 
       <div class="footer-side">
-        <img class="footer-logo" src="/beranda/assets/images/logo.png" alt="Katagonia" width="282" height="158" loading="lazy">
+        <img class="footer-logo" src="/beranda/assets/images/logo.webp" alt="Katagonia" width="282" height="158" loading="lazy">
         <button class="back-top" id="backTop" type="button">
           <span data-i18n="footer.top">Back to top</span>
           <img src="/beranda/assets/icons/angle-small-up.svg" alt="" width="50" height="50">
@@ -372,7 +388,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js"></script>
   <script src="/beranda/captions.js"></script>
   <script src="/beranda/script.js"></script>
 </body>
