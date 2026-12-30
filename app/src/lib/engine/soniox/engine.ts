@@ -2,7 +2,7 @@ import type { AudioSource, AudioSourceHandlers, Recording } from "@soniox/client
 import { MicError, openMicrophone } from "@/lib/microphone";
 import { CaptionAssembler, type Finished } from "./captions";
 import type { SpeechGrant } from "./session";
-import type { CaptionEngine, EngineHandlers } from "./types";
+import type { CaptionEngine, EngineHandlers } from "../types";
 
 const CHUNK_MS = 60;
 /** Setelah pembicara berhenti, terjemahannya dianggap lengkap kalau tidak bertambah selama ini. */

@@ -3,11 +3,13 @@ import { redirect } from "next/navigation";
 import { CopyLink } from "@/components/copy-link";
 import { DeleteEvent } from "@/components/delete-event";
 import { MicTest } from "@/components/mic-test";
+import { SpeechCheck } from "@/components/speech-check";
 import { StartEvent } from "@/components/start-event";
 import { getAccount, getEvent } from "@/lib/data";
 import { viewerUrl } from "@/lib/env";
 import { langPair } from "@/lib/format";
 import { eventQr } from "@/lib/qr";
+import { voiceFor } from "@/lib/speech";
 import { KIND_NAME, LANG_NAME } from "@/lib/types";
 
 export const metadata = { title: "Persiapan acara" };
@@ -17,6 +19,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const [account, event] = await Promise.all([getAccount(), getEvent(id)]);
   if (event.status === "ended") redirect(`/acara/${id}/transkrip`);
   if (event.status !== "draft") redirect(`/acara/${id}/langsung`);
+  const voice = voiceFor(account.email);
   const url = viewerUrl(event.code);
   const langs = event.target_lang ? [event.source_lang, event.target_lang] : [event.source_lang];
 
@@ -31,7 +34,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       </div>
       <div className="prep">
         <div className="stack">
-          <section className="card stack"><h2>Cek mikrofon</h2><MicTest /></section>
+          <section className="card stack"><h2>Cek mikrofon</h2><MicTest />
+            {voice === "soniox" && <p className="muted">Mesin suara: <strong>Soniox</strong></p>}
+            {voice === "browser" && <SpeechCheck lang={event.source_lang} translated={event.target_lang !== null} />}
+          </section>
           <section className="card stack">
             <h2>Layar di lokasi dan siaran</h2>
             <p>Buka di komputer yang tersambung ke layar. Teks muncul sendiri begitu acara dimulai.</p>

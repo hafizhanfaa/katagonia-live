@@ -5,9 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CopyLink } from "@/components/copy-link";
+import { BrowserEngine } from "@/lib/engine/gratis/browser";
+import { translator } from "@/lib/engine/gratis/mymemory";
 import { SampleEngine } from "@/lib/engine/sample";
-import { SonioxEngine } from "@/lib/engine/soniox";
-import type { Caption, CaptionEngine, EngineHandlers, EngineState } from "@/lib/engine/types";
+import { SonioxEngine } from "@/lib/engine/soniox/engine";
+import type { Caption, CaptionEngine, EngineHandlers, EngineState, Voice } from "@/lib/engine/types";
 import { dbMessage } from "@/lib/errors";
 import { clock, langPair, timeText } from "@/lib/format";
 import { MIC_PROBLEM } from "@/lib/microphone";
@@ -27,8 +29,9 @@ type Props = {
   url: string;
   qr: string;
   canOverlay: boolean;
-  /** Tanpa ini, acara memakai pidato contoh. */
-  realVoice: boolean;
+  voice: Voice;
+  /** Server punya jatah terjemahan yang lebih besar. */
+  sharedQuota: boolean;
 };
 
 const ENGINE_TEXT: Record<EngineState["name"], [title: string, text: string]> = {
@@ -37,6 +40,8 @@ const ENGINE_TEXT: Record<EngineState["name"], [title: string, text: string]> = 
   reconnecting: ["Sambungan ke mesin suara terputus", "Sedang disambungkan lagi. Ucapan selama terputus bisa tidak tercatat."],
   denied: ["Mikrofon belum diizinkan", MIC_PROBLEM.denied],
   missing: ["Mikrofon tidak terbaca", MIC_PROBLEM.missing],
+  untranslated: ["Mikrofon menyala, terjemahan berhenti", "Jatah terjemahan gratis hari ini habis, atau layanannya tidak menjawab. Penonton melihat teks aslinya."],
+  unsupported: ["Browser ini belum bisa mengenali suara", "Buka acara ini di Google Chrome di laptop: tutup halaman ini, masuk dengan akun yang sama di Chrome, lalu buka acaranya."],
   refused: ["Mesin suara berhenti", "Sambungan ditolak. Coba lagi, atau hubungi pengelola Katagonia Live."],
 };
 
@@ -87,7 +92,7 @@ export function Operator(props: Props) {
   return <Running {...props} />;
 }
 
-function Running({ event, elapsed, history, url, qr, canOverlay, realVoice }: Props) {
+function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQuota }: Props) {
   const router = useRouter();
   const [db] = useState(browserClient);
   const [status, setStatus] = useState<EventStatus>(event.status);
@@ -101,7 +106,7 @@ function Running({ event, elapsed, history, url, qr, canOverlay, realVoice }: Pr
   const [busy, setBusy] = useState<"" | "status" | "end">("");
   const [error, setError] = useState("");
   const [idle, setIdle] = useState(false);
-  const [voice, setVoice] = useState<EngineState>({ name: "connecting" });
+  const [mic, setMic] = useState<EngineState>({ name: "connecting" });
   const engine = useRef<CaptionEngine | null>(null);
   const queue = useRef<SendQueue<Outgoing> | null>(null);
   const lastFinal = useRef(0);
@@ -153,10 +158,11 @@ function Running({ event, elapsed, history, url, qr, canOverlay, realVoice }: Pr
         setLines((old) => [...old, { ...caption, id, at: new Date().toISOString() }]);
         sending.push({ id, caption, durationMs });
       },
-      onState: setVoice,
+      onState: setMic,
     };
-    const source = realVoice
-      ? new SonioxEngine(event.id, event.target_lang !== null, handlers)
+    const { target_lang } = event;
+    const source = voice === "soniox" ? new SonioxEngine(event.id, target_lang !== null, handlers)
+      : voice === "browser" ? new BrowserEngine(event.source_lang, target_lang && translator({ ...event, target_lang }, sharedQuota), handlers)
       : new SampleEngine(event.source_lang, event.target_lang, handlers, history.length);
     engine.current = source;
     if (event.status === "live") source.start();
@@ -255,9 +261,11 @@ function Running({ event, elapsed, history, url, qr, canOverlay, realVoice }: Pr
     if (error) setError(dbMessage(error));
   }
 
-  const stuck = realVoice && status === "live" && ["denied", "missing", "refused"].includes(voice.name);
+  const real = voice !== "sample" && status === "live";
+  const stuck = real && ["denied", "missing", "refused", "unsupported"].includes(mic.name);
+  const weak = real && ["reconnecting", "untranslated"].includes(mic.name);
   const [voiceTitle, voiceText] = status !== "live" ? ["Teks dijeda", "Penonton melihat “Teks dijeda sebentar”."]
-    : realVoice ? ENGINE_TEXT[voice.name]
+    : real ? ENGINE_TEXT[mic.name]
     : ["Suara contoh sedang berjalan", "Teks ini pidato contoh. Mikrofon tidak dipakai."];
   const langs = event.target_lang ? [event.source_lang, event.target_lang] : [event.source_lang];
   const row = (key: string, at: string | null, caption: Caption, now = false) => (
@@ -336,8 +344,8 @@ function Running({ event, elapsed, history, url, qr, canOverlay, realVoice }: Pr
       </aside>
 
       <footer className="op-foot">
-        <div className={stuck ? "notice error row" : realVoice && status === "live" && voice.name === "reconnecting" ? "notice warn" : undefined} role={stuck ? "alert" : "status"}>
-          <p><strong className="title">{voiceTitle}</strong><br />{voiceText}{voice.name === "refused" && stuck && voice.code ? ` Kode ${voice.code}.` : ""}</p>
+        <div className={stuck ? "notice error row" : weak ? "notice warn" : undefined} role={stuck ? "alert" : "status"}>
+          <p><strong className="title">{voiceTitle}</strong><br />{voiceText}{mic.name === "refused" && stuck && mic.code ? ` Kode ${mic.code}.` : ""}</p>
           {stuck && <button className="btn plain" onClick={() => engine.current?.start()}>Coba lagi</button>}
         </div>
         {failing && <p className="notice warn push" role="status">Internet terputus. Teks disimpan dulu di laptop ini dan dikirim setelah tersambung.</p>}

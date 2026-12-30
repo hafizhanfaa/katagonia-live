@@ -34,9 +34,3 @@ export function sessionConfig({ event, glossary }: Input): SttSessionConfig {
     ...(event.target_lang && { translation: { type: "one_way", target_language: event.target_lang } }),
   };
 }
-
-/** Akun yang boleh memakai mesin suara asli: daftar email dipisah koma, atau `*` untuk semua. */
-export function allowed(list: string | undefined, email: string): boolean {
-  const names = (list ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-  return names.includes("*") || names.includes(email.toLowerCase());
-}
