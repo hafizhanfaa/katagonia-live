@@ -4,6 +4,7 @@ import { Sidebar } from "@/components/sidebar";
 import { getAccount, isAdmin } from "@/lib/data";
 import { UiProvider } from "@/components/ui-text";
 import { duration } from "@/lib/format";
+import { voiceFor } from "@/lib/speech";
 import { getUi } from "@/lib/ui/server";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
@@ -25,7 +26,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
               <div className="bar" aria-hidden="true"><i style={{ width: `${(left / quota) * 100}%` }} /></div>
             </>
           )}
-          {!admin && <ReportProblem />}
+          {!admin && <ReportProblem voice={voiceFor(account.email)} />}
           <form action="/auth/keluar" method="post"><button className="link">{t.menu.logout}</button></form>
         </div>
       </Sidebar>

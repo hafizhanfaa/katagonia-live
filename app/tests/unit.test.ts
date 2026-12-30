@@ -3,6 +3,8 @@ import { SAMPLE_SPEECH, SampleEngine } from "@/lib/engine/sample";
 import { authMessage, emailRule, nameRule, newPasswordRule, passwordScore } from "@/lib/auth-rules";
 import { browserName } from "@/lib/browser-name";
 import { errorCode, logDetail, serverDetail } from "@/lib/log-code";
+import { likelyCauses } from "@/lib/cause";
+import { errorPlace } from "@/lib/log-error";
 import { clock, dateText, duration, srtTime, timeText, zoneName } from "@/lib/format";
 import { UI } from "@/lib/ui";
 import { relayAddress } from "@/lib/relay";
@@ -10,6 +12,40 @@ import { SendQueue } from "@/lib/send-queue";
 import { srt } from "@/lib/srt";
 
 afterEach(() => vi.useRealTimers());
+
+describe("laporan masalah", () => {
+  const reported = "2026-12-30T14:07:00Z";
+  const row = (minute: number, code: string, detail: string | null = null) => ({ at: `2026-12-30T14:${String(minute).padStart(2, "0")}:00Z`, code, detail });
+  const found = (...logs: ReturnType<typeof row>[]) => likelyCauses(logs, reported).map((c) => [c.code, c.minutes, c.ongoing]);
+
+  it("menduga penyebabnya, yang belum pulih lebih dulu", () => {
+    expect(found(row(0, "event.started"), row(5, "relay.down"))).toEqual([["relay.down", 2, true]]);
+    expect(found(row(1, "relay.down"), row(3, "net.offline"), row(4, "net.online"), row(5, "translate.quota"))).toEqual([["translate.quota", 2, true], ["relay.down", 6, true], ["net.offline", 4, false]]);
+    expect(found(row(1, "voice.reconnecting"), row(2, "voice.listening"), row(4, "voice.reconnecting"), row(6, "voice.listening"))).toEqual([["voice.reconnecting", 3, false]]);
+  });
+  it("mendahulukan gangguan operator di atas galat satu ponsel, kecuali penonton yang melapor", () => {
+    const logs = [row(1, "net.offline"), row(2, "net.online"), row(5, "viewer.script_error")];
+    expect(likelyCauses(logs, reported).map((c) => c.code)).toEqual(["net.offline", "viewer.script_error"]);
+    expect(likelyCauses(logs, reported, true).map((c) => c.code)).toEqual(["viewer.script_error", "net.offline"]);
+  });
+  it("tidak menuduh kejadian yang wajar, dan tidak menyebut satu galat dua kali", () => {
+    expect(found(row(0, "event.started"), row(1, "voice.listening"), row(2, "voice.mic_picked"), row(3, "net.online"), row(4, "relay.up"))).toEqual([]);
+    expect(found(row(3, "server.error", "123,Error,/dashboard"), row(3, "page.broken", "123"))).toEqual([["server.error", 4, false]]);
+  });
+  it("setiap kejadian punya arti, dan setiap gangguan punya saran", () => {
+    for (const { report } of Object.values(UI)) {
+      for (const code of Object.keys(report.logs)) {
+        const { length } = likelyCauses([{ ...row(1, code) }], reported);
+        if (length && !code.startsWith("auth.")) expect(report.advice, code).toHaveProperty([code]);
+      }
+    }
+  });
+  it("mencatat letak galat tanpa pesan, id, atau kode acara", () => {
+    const error = Object.assign(new TypeError("Isi pidato rahasia"), { stack: "TypeError: Isi pidato rahasia\n    at x (https://situs.test/_next/static/chunks/0a-b_1.js?dpl=1:12:345)" });
+    expect(errorPlace(error, "/acara/0b9f3c52-1111-4222-8333-444455556666/langsung")).toBe("TypeError,/acara/[id]/langsung,0a-b_1.js:12:345");
+    expect(errorPlace(error, "/a/9gr6j6997b/layar")).toBe("TypeError,/a/[code]/layar,0a-b_1.js:12:345");
+  });
+});
 
 describe("relayAddress", () => {
   it("menerima alamat yang benar dan kembali ke Supabase kalau kosong atau salah tulis", () => {

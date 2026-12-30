@@ -89,7 +89,7 @@ async function crossAccount() {
   const victim = (await api("/rest/v1/events?select=id,code,owner_id", { token: other, headers: { Prefer: "return=representation" }, body: { title: "Rahasia Budi", kind: "seminar", speaker_name: "", source_lang: "id", target_lang: null } })).json;
   const event = Array.isArray(victim) ? victim[0] : null;
   if (!event) throw new Error(`Acara uji gagal dibuat: ${JSON.stringify(victim)}`);
-  for (const table of ["profiles", "events", "segments", "questions", "event_viewers", "glossary_terms", "plan_limits", "reports", "system_logs"]) {
+  for (const table of ["profiles", "events", "segments", "questions", "event_viewers", "glossary_terms", "plan_limits", "reports", "report_images", "system_logs"]) {
     const r = await api(`/rest/v1/${table}?select=*`, { method: "GET" });
     safe(`tanpa login tidak bisa membaca ${table}`, r.status >= 400, r);
   }
@@ -108,9 +108,13 @@ async function crossAccount() {
   safe("tidak bisa memberi paket ke diri sendiri", upgrade.status >= 400, upgrade);
   const promote = await api(`/rest/v1/profiles?id=eq.${me}`, { method: "PATCH", token: own, body: { is_admin: true } });
   safe("tidak bisa menjadikan diri sendiri admin", promote.status >= 400, promote);
-  const told = await api("/rest/v1/rpc/send_report", { token: other, body: { p_body: "Laporan rahasia Budi", p_page: "/", p_browser: "" } });
+  const told = await api("/rest/v1/rpc/send_report", { token: other, body: { p_body: "Laporan rahasia Budi", p_page: "/", p_browser: "", p_image: Buffer.from([255, 216, 255, 224, 0]).toString("base64") } });
   if (told.status !== 200) throw new Error(`Laporan uji gagal dikirim: ${JSON.stringify(told)}`);
-  for (const table of ["reports", "system_logs"]) {
+  const shot = await page(`/laporan/gambar/${told.json}`, header(await cookies(ani)));
+  safe("gambar laporan dijawab 404 untuk akun lain", shot.status === 404, shot.status);
+  const strangerShot = await page(`/laporan/gambar/${told.json}`, "");
+  safe("gambar laporan tidak terbuka tanpa login", strangerShot.status === 307, strangerShot.status);
+  for (const table of ["reports", "report_images", "system_logs"]) {
     const r = await api(`/rest/v1/${table}?select=*`, { method: "GET", token: own });
     safe(`pelanggan tidak bisa membaca ${table}`, r.json?.length === 0, r);
   }

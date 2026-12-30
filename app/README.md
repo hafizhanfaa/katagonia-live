@@ -104,7 +104,11 @@ Teks selalu disimpan di Supabase lebih dulu. Kalau perantaranya mati, teks tetap
 
 ## Laporan masalah dan catatan sistem
 
-Pelanggan menekan **Laporkan masalah** di menu samping atau di layar operator. Admin membacanya di `/laporan`, bersama catatan akun itu 30 menit sebelumnya. Akun lain mendapat 404.
+Pelanggan menekan **Laporkan masalah** di menu samping atau di layar operator. Mereka boleh melampirkan satu gambar. Penonton menekan **Lapor** di ponselnya, tanpa akun dan tanpa gambar. Admin membaca semuanya di `/laporan`, bersama kemungkinan penyebab dan catatan akun itu 30 menit sebelumnya. Akun lain mendapat 404.
+
+Kemungkinan penyebab disusun dari catatan oleh `src/lib/cause.ts`, bukan ditebak AI. Laporan hanya menyebut gangguan yang sempat tercatat.
+
+Gambar dikecilkan di browser menjadi JPEG, lalu disimpan di tabel `report_images`. Isinya bisa memuat teks pidato yang tampak di layar. Hanya admin yang bisa membukanya, dan gambarnya terhapus setelah 30 hari.
 
 Admin ditunjuk lewat SQL Editor di Supabase. Tidak ada tombolnya di aplikasi:
 
@@ -118,7 +122,9 @@ Pakai akun khusus, bukan akun yang menjalankan acara. Akun admin hanya punya men
 
 Harus muncul satu baris dengan `is_admin` bernilai `true`. Kalau kosong, emailnya salah atau akunnya belum terdaftar.
 
-Catatan ada di tabel `system_logs` dan terhapus setelah 30 hari. Isinya hanya kode. Kata sandi, kunci API, email, isi pidato, dan pertanyaan penonton tidak dicatat, dan databasenya menolak rincian yang berisi spasi atau `@`. Untuk menambah kejadian, panggil `log()` di `src/lib/log.ts`, lalu tulis artinya di `report.logs` pada kedua bahasa. Galat server dicatat oleh `src/instrumentation.ts` dan butuh `SUPABASE_SECRET_KEY`.
+Catatan ada di tabel `system_logs` dan terhapus setelah 30 hari. Isinya hanya kode. Kata sandi, kunci API, email, isi pidato, dan pertanyaan penonton tidak dicatat, dan databasenya menolak rincian yang berisi spasi atau `@`. Untuk menambah kejadian, panggil `log()` di `src/lib/log.ts`, lalu tulis artinya di `report.logs` pada kedua bahasa. Gangguan juga perlu saran di `report.advice`. Galat server dicatat oleh `src/instrumentation.ts` dan butuh `SUPABASE_SECRET_KEY`. Galat di browser dicatat oleh `src/lib/log-error.ts`: jenis, halaman, dan letaknya di kode, tanpa pesannya.
+
+Penonton dan halaman masuk menulis lewat `write_public_log`, dengan batas sendiri supaya tidak menghabiskan jatah operator. Kata sandi salah, email yang sudah terdaftar, dan salah ketik lain tidak dicatat.
 
 ## Menghapus akun
 

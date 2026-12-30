@@ -267,6 +267,79 @@ describe("laporan dan catatan sistem", () => {
     expect((await report(v, "x")).error?.code).toBe("23514");
   });
 
+  const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(400)]);
+  const withImage = (u: User, image: Buffer | string) => u.db.rpc("send_report", {
+    p_body: "Lihat gambarnya.", p_page: "/dashboard", p_browser: "", p_image: typeof image === "string" ? image : image.toString("base64"),
+  });
+
+  it("menyimpan nama acara, versi, dan mesin suara, dan membuang isian karangan", async () => {
+    const u = await user();
+    const e = await event(u.db);
+    const other = await event(sari.db);
+    const send = async (more: object) => {
+      const { data: id } = await u.db.rpc("send_report", { p_body: "Teksnya macet.", p_page: "/", p_browser: "", ...more });
+      return (await admin.from("reports").select("event_id,event_title,version,engine,viewer_id").eq("id", id).single()).data;
+    };
+    const { data: own } = await admin.from("events").select("title").eq("id", e.id).single();
+    expect(await send({ p_event: e.id, p_version: "3d5c1d8", p_engine: "soniox" }))
+      .toEqual({ event_id: e.id, event_title: own!.title, version: "3d5c1d8", engine: "soniox", viewer_id: null });
+    expect(await send({ p_event: other.id, p_version: "<b>", p_engine: "karangan" }))
+      .toEqual({ event_id: null, event_title: null, version: null, engine: null, viewer_id: null });
+  });
+
+  it("gambar hanya terbaca admin, harus JPEG kecil, dan terhapus setelah 30 hari", async () => {
+    const [u, boss] = await Promise.all([user(), user()]);
+    await admin.from("profiles").update({ is_admin: true }).eq("id", boss.id);
+    const { data: id, error } = await withImage(u, JPEG);
+    expect(error).toBeNull();
+    const read = (db: User["db"]) => db.from("report_images").select("jpeg").eq("report_id", id);
+    expect((await read(u.db)).data).toEqual([]);
+    expect((await read(anon())).error?.code).toBe("42501");
+    expect((await read(boss.db)).data).toEqual([{ jpeg: `\\x${JPEG.toString("hex")}` }]);
+    expect((await u.db.from("report_images").insert({ report_id: id, jpeg: "\\xffd8ff" })).error?.code).toBe("42501");
+    for (const bad of [Buffer.from("<svg onload=alert(1)>"), Buffer.concat([JPEG, Buffer.alloc(500_000)]), "bukan base64 !!", "A".repeat(700_004), ""]) {
+      expect((await withImage(u, bad)).error?.message).toBe("image_invalid");
+    }
+    expect((await admin.from("reports").select("id").eq("owner_id", u.id)).data).toEqual([{ id }]); // yang ditolak tidak tersimpan separuh
+    await admin.from("report_images").update({ created_at: ago(31 * 24 * 60) }).eq("report_id", id);
+    await admin.rpc("delete_old_logs");
+    expect((await read(boss.db)).data).toEqual([]);
+    expect((await admin.from("reports").select("id").eq("id", id)).data).toHaveLength(1);
+  });
+
+  it("penonton melapor tanpa akun, dengan batas, dan tidak menghabiskan jatah pemilik acara", async () => {
+    const u = await user();
+    const e = await event(u.db);
+    const tell = async (viewer: string, body = "Teksnya tidak bergerak.", code = e.code) =>
+      (await anon().rpc("send_viewer_report", { p_code: code, p_viewer: viewer, p_body: body, p_browser: "Safari 26, iPhone" })).data;
+    const viewer = crypto.randomUUID();
+    expect(await tell(viewer)).toBe("ok");
+    expect(await tell(viewer)).toBe("too_fast");
+    expect(await tell(crypto.randomUUID(), "x")).toBe("invalid");
+    expect(await tell(crypto.randomUUID(), undefined, "tidakada00")).toBe("ended");
+    const answers = await Promise.all(Array.from({ length: 24 }, () => tell(crypto.randomUUID())));
+    expect(answers.filter((a) => a === "ok")).toHaveLength(19);
+    expect((await admin.from("reports").select("owner_id,event_id,page,viewer_id").eq("viewer_id", viewer).single()).data)
+      .toEqual({ owner_id: u.id, event_id: e.id, page: "/a/[code]", viewer_id: viewer });
+    expect((await report(u)).error).toBeNull();
+    await act(u.db, e.id, "start");
+    await act(u.db, e.id, "end");
+    expect(await tell(crypto.randomUUID())).toBe("ended");
+  });
+
+  it("catatan dari orang luar tidak menghabiskan jatah operator", async () => {
+    const u = await user();
+    const e = await event(u.db);
+    const outside = (code: string, eventCode?: string) => anon().rpc("write_public_log", { p_code: code, p_detail: "TypeError", p_event_code: eventCode });
+    for (const code of ["net.offline", "server.error", "event.ended", "viewer.karangan", "auth.karangan"]) expect((await outside(code, e.code)).error?.message).toBe("wrong_code");
+    expect((await outside("viewer.broken", "tidakada00")).error).toBeNull();
+    await Promise.all(Array.from({ length: 30 }, () => outside("viewer.script_error", e.code)));
+    expect(await logsOf(u)).toHaveLength(20);
+    await Promise.all(Array.from({ length: 85 }, () => log(u, "voice.listening")));
+    expect((await logsOf(u)).filter((l) => l.code === "voice.listening")).toHaveLength(85);
+    for (const code of ["auth.login_failed", "viewer.broken"]) expect((await log(u, code)).error?.message).toBe("wrong_code");
+  });
+
   it("mencatat perjalanan acara, dan menghapusnya setelah 30 hari", async () => {
     const u = await user();
     const e = await event(u.db);

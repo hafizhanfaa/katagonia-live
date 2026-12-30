@@ -1,7 +1,11 @@
 // Pelanggan melapor dari layar operator, lalu admin membaca laporan beserta catatannya.
 import { BASE, browser, equal, register, step } from "./alat.mjs";
 
-const ops = browser("pelapor"), boss = browser("admin");
+import { writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const ops = browser("pelapor"), boss = browser("admin"), phone = browser("penonton-lapor"), guest = browser("pendaftar");
 const SECRET = process.env.SUPABASE_SECRET_KEY;
 async function rest(path, method = "GET", body) {
   const r = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/${path}`, {
@@ -22,12 +26,15 @@ try {
   await ops.fill("Nama acara", "Acara Bermasalah");
   await ops.click("button", "Simpan dan lanjut");
   await ops.text("Cek mikrofon");
+  const viewerPath = await ops.js(`new URL(document.querySelector('[aria-label="Tautan penonton"]').value).pathname`);
   await ops.click("button", "Mulai acara");
   await ops.url("**/langsung");
   await ops.until(`document.querySelectorAll(".lines .line").length > 1`);
   await ops.ab("set", "offline", "on");
   await ops.text("Internet terputus");
   await ops.click("button", "Laporkan masalah");
+  await ops.js(`(document.querySelector("dialog.report input[type=file]").scrollIntoView({ block: "center" }), true)`);
+  await ops.shot("57-kolom-gambar");
   await ops.fill("Apa yang terjadi?", "Teks macet. Penonton menunggu lama.");
   await ops.click("button", "Kirim laporan");
   await ops.text("Internet terputus. Periksa sambungan");
@@ -39,13 +46,32 @@ try {
     if (i > 40) throw new Error(`Catatan internet tidak datang: ${codes}`);
     await new Promise((r) => setTimeout(r, 250));
   }
+  // Gambar besar dari browser sendiri, lalu dilampirkan lewat kolom berkas.
+  const picture = join(tmpdir(), `lapor-${owner}.png`);
+  const drawn = await ops.js(`(() => { const c = document.createElement("canvas"); c.width = 3000; c.height = 1800; const p = c.getContext("2d"); for (let i = 0; i < 400; i++) { p.fillStyle = "hsl(" + i * 7 + " 70% 60%)"; p.fillRect((i * 151) % 3000, (i * 97) % 1800, 260, 160); } return c.toDataURL("image/png"); })()`);
+  writeFileSync(picture, Buffer.from(drawn.split(",")[1], "base64"));
+  await ops.ab("upload", "dialog.report input[type=file]", picture);
+  await ops.text("Hapus gambar");
   await ops.shot("50-formulir-laporan");
   await ops.click("button", "Kirim laporan");
   await ops.text("terkirim. Terima kasih.");
   equal(await ops.js(`document.querySelectorAll("dialog.report textarea").length`), 0, "formulir tertutup setelah terkirim");
   await ops.click("button", "Tutup");
   equal(await ops.js(`location.pathname.endsWith("/langsung") && Boolean(document.querySelector(".op-main"))`), true, "acara tetap berjalan");
-  step("laporan dari layar operator, juga setelah internet putus");
+  step("laporan bergambar dari layar operator, juga setelah internet putus");
+
+  await phone.size(390, 844);
+  await phone.open(viewerPath);
+  await phone.until(`document.querySelectorAll(".view-body li").length > 0`);
+  await phone.js(`(setTimeout(() => { throw new TypeError("Isi pidato rahasia"); }, 0), true)`);
+  await phone.click("button", "Bahasa Indonesia");
+  await phone.click("button", "Laporkan masalah");
+  await phone.fill("Apa yang terjadi?", "Hurufnya terpotong di ponsel saya.");
+  await phone.shot("55-penonton-lapor");
+  await phone.click("button", "Kirim laporan");
+  await phone.text("Laporan terkirim. Terima kasih.");
+  equal(await phone.js(`document.documentElement.scrollWidth <= innerWidth`), true, "halaman penonton muat di ponsel");
+  step("laporan dari ponsel penonton tanpa akun");
 
   await boss.open("/dashboard");
   await boss.url("**/laporan");
@@ -61,14 +87,24 @@ try {
   await boss.click("link", "Katagonia Live");
   await boss.url("**/laporan");
   step("akun admin langsung ke Laporan masuk dengan menu sendiri");
-  const [{ id }] = await rest(`reports?select=id&owner_id=eq.${owner}`);
+  const [{ id }] = await rest(`reports?select=id&viewer_id=is.null&owner_id=eq.${owner}`);
   await boss.open(`/laporan?lihat=baru&nomor=${id}`);
   await boss.text(`Nomor ${id}: Teks macet.`);
   const card = await boss.js(`document.querySelector(".tickets .logs").closest("li").innerText`);
-  for (const part of ["Penonton menunggu lama.", name, "Layar operator", "Chrome", "Acara dimulai", "Internet operator terputus", "Internet operator tersambung lagi"]) {
+  for (const part of ["Penonton menunggu lama.", name, "Layar operator", "Chrome", "Acara dimulai", "Internet operator terputus", "Internet operator tersambung lagi", "Kemungkinan penyebab", "Masalahnya di internet operator", "Acara Bermasalah", "Suara contoh", "Bagian: Internet", ...(process.env.APP_VERSION_WANTED ? [process.env.APP_VERSION_WANTED] : [])]) {
     if (!card.includes(part)) throw new Error(`Laporan tidak memuat "${part}": ${card}`);
   }
-  if (card.includes("@") || card.includes("Acara Bermasalah")) throw new Error(`Laporan memuat email atau judul acara: ${card}`);
+  if (card.includes("@")) throw new Error(`Laporan memuat email: ${card}`);
+  await boss.until(`document.querySelector(".tickets .shot img")?.naturalWidth === 1600`);
+  step("admin melihat dugaan penyebab, nama acara, dan gambarnya");
+  const [{ id: fromPhone }] = await rest(`reports?select=id&viewer_id=not.is.null&owner_id=eq.${owner}`);
+  await boss.open(`/laporan?lihat=baru&nomor=${fromPhone}`);
+  await boss.text("Dikirim penonton");
+  await boss.text("Galat program di layar penonton");
+  equal((await rest(`system_logs?select=detail&code=eq.viewer.script_error&owner_id=eq.${owner}`)).every((l) => /^TypeError,\/a\/\[code\]/.test(l.detail)), true, "galat penonton tanpa pesannya");
+  await boss.shot("56-laporan-penonton");
+  await boss.open(`/laporan?lihat=baru&nomor=${id}`);
+  await boss.text(`Nomor ${id}: Teks macet.`);
   await boss.shot("51-laporan-masuk");
 
   // Kode galat yang sama bisa berulang di hari dan akun lain. Hanya yang dekat dengan laporan ini yang boleh ikut.
@@ -76,6 +112,7 @@ try {
   const at = (minutes) => new Date(sentAt + minutes * 60_000).toISOString();
   await rest("system_logs", "POST", [
     { owner_id: owner, code: "page.broken", detail: digest, at: at(-1) },
+    { owner_id: owner, code: "page.broken", detail: "TypeError,/acara/[id]/langsung,0a-b_1.js:12:345", at: at(-2) },
     { owner_id: null, code: "server.error", detail: `${digest},Error,42501,/dekat`, at: at(-1) },
     { owner_id: null, code: "server.error", detail: `${digest},Error,42501,/dua-hari-lalu`, at: at(-2880) },
     { owner_id: null, code: "server.error", detail: `${digest},Error,42501,/sesudahnya`, at: at(5) },
@@ -94,7 +131,28 @@ try {
   equal((await rest(`reports?select=status&id=eq.${id}`))[0].status, "done", "status laporan");
   step("admin membaca laporan dan mengubah statusnya");
 
+  // Supabase menolak mengirim email. Salah kata sandi adalah salah ketik biasa, jadi tidak dicatat.
+  const since = new Date().toISOString();
+  await guest.open("/masuk");
+  await guest.fill("Email", `tidak-ada-${owner}@example.test`);
+  await guest.ab("find", "label", "Password", "fill", "Salah1-sandi", "--exact");
+  await guest.click("button", "Log in");
+  await guest.until(`document.querySelector("[role=alert]")`);
+  await guest.open("/daftar");
+  await guest.js(`(() => { const real = window.fetch; window.fetch = (url, ...rest) => String(url?.url ?? url).includes("/auth/v1/signup") ? Promise.resolve(new Response(JSON.stringify({ code: "email_address_not_authorized", message: "Email rahasia@example.test ditolak" }), { status: 400, headers: { "Content-Type": "application/json", "x-supabase-api-version": "2024-01-01" } })) : real(url, ...rest); return true; })()`);
+  await guest.fill("Full name", "Pendaftar Uji");
+  await guest.fill("Email", `baru-${owner}@example.test`);
+  await guest.ab("find", "label", "Password", "fill", "Sandi1-kuat-sekali", "--exact");
+  await guest.fill("Confirm password", "Sandi1-kuat-sekali");
+  await guest.ab("check", "[name=terms]");
+  await guest.click("button", "Create account");
+  await guest.until(`document.querySelector("[role=alert]")`);
+  const authLogs = () => rest(`system_logs?select=code,detail&code=like.auth.*&saved_at=gte.${since}`);
+  for (let i = 0; i < 20 && !(await authLogs()).length; i++) await new Promise((r) => setTimeout(r, 250));
+  equal(await authLogs(), [{ code: "auth.register_failed", detail: "email_address_not_authorized" }], "pendaftaran gagal tercatat, salah sandi tidak");
+  step("pendaftaran yang gagal tercatat");
   await boss.click("link", "Catatan sistem");
+  await boss.text("Pendaftaran gagal");
   await boss.text("Kejadian dari semua akun");
   await boss.shot("52-catatan-sistem");
   await boss.size(390, 844);
@@ -109,6 +167,6 @@ try {
   failed = e;
   await Promise.all([ops.shot("gagal-laporan-pelapor"), boss.shot("gagal-laporan-admin")]).catch(() => {});
 } finally {
-  await Promise.all([ops.close(), boss.close()]);
+  await Promise.all([ops, boss, phone, guest].map((b) => b.close()));
 }
 if (failed) { console.error(`${BASE}: ${failed.message}`); process.exitCode = 1; }

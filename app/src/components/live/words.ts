@@ -20,6 +20,10 @@ export const WORDS = {
     too_fast: "Tunggu sebentar sebelum mengirim pertanyaan lagi.", invalid: "Tulis pertanyaan 3 sampai 300 huruf.",
     askFailed: "Pertanyaan belum terkirim. Periksa internet, lalu coba lagi.",
     notice: "Acara ini ditranskripsikan. Teksnya disimpan oleh penyelenggara.",
+    report: "Laporkan masalah", reportShort: "Lapor", reportHelp: "Ceritakan masalah di halaman ini, misalnya teks macet atau tidak terbaca. Laporannya dibaca pengelola Katagonia Live, bukan panitia acara.",
+    reportWhat: "Apa yang terjadi?", reportIncluded: "Ikut terkirim: nama acara dan jenis browser. Nama dan nomor Anda tidak ikut.",
+    reportSend: "Kirim laporan", reportSent: "Laporan terkirim. Terima kasih.", reportTooFast: "Laporan sudah kami terima. Tunggu satu menit sebelum mengirim lagi.",
+    reportInvalid: "Tulis masalahnya 5 sampai 500 huruf.", reportFailed: "Laporan belum terkirim. Periksa internet, lalu coba lagi.",
     scan: "Pindai untuk teks di ponsel Anda", qr: "Kode QR untuk membuka teks di ponsel",
   },
   en: {
@@ -40,6 +44,10 @@ export const WORDS = {
     too_fast: "Please wait a moment before sending another question.", invalid: "Write a question of 3 to 300 characters.",
     askFailed: "Your question was not sent. Check your connection and try again.",
     notice: "This event is being transcribed. The organiser keeps the text.",
+    report: "Report a problem", reportShort: "Report", reportHelp: "Describe the problem on this page, such as captions that are stuck or hard to read. Reports are read by the Katagonia Live team, not the event organiser.",
+    reportWhat: "What happened?", reportIncluded: "Also sent: the event name and your browser type. Your name and number are not included.",
+    reportSend: "Send report", reportSent: "Report sent. Thank you.", reportTooFast: "We already have your report. Wait one minute before sending another.",
+    reportInvalid: "Describe the problem in 5 to 500 characters.", reportFailed: "The report was not sent. Check your connection and try again.",
     scan: "Scan to read on your phone", qr: "QR code to open the captions on your phone",
   },
 } satisfies Record<Lang, Record<string, string>>;

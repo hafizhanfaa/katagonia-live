@@ -2,8 +2,10 @@
 
 import type { User } from "@supabase/supabase-js";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { authMessage, emailRule, nameRule, newPasswordRule, passwordScore, type AuthMessage } from "@/lib/auth-rules";
+import { isOffline } from "@/lib/errors";
+import { logPublic } from "@/lib/log-public";
 import { rememberSession } from "@/lib/supabase/remember";
 import { browserClient } from "@/lib/supabase/browser";
 import { TEXT, useLang } from "./text";
@@ -11,6 +13,9 @@ import { TEXT, useLang } from "./text";
 type Mode = "masuk" | "daftar" | "lupa" | "ganti";
 type FieldName = "name" | "email" | "current" | "password" | "confirm" | "terms";
 type Errors = Partial<Record<FieldName, AuthMessage>>;
+const FAILED: Record<Mode, string> = { masuk: "auth.login_failed", daftar: "auth.register_failed", lupa: "auth.reset_failed", ganti: "auth.password_failed" };
+/** Salah ketik oleh pengunjungnya sendiri, jadi tidak dicatat. */
+const TYPO: AuthMessage[] = ["wrong", "exists", "email", "password", "samePassword", "wrongCurrent"];
 const ORDER: FieldName[] = ["name", "email", "current", "password", "confirm", "terms"];
 const STRENGTH = ["#e81018", "#e8590c", "#ee833b", "#3b82f6", "#16a34a"];
 
@@ -44,6 +49,8 @@ export function AuthForm({ mode, next = "/dashboard", account, notice, done, ask
   const [sentTo, setSentTo] = useState("");
   const [password, setPassword] = useState("");
 
+  useEffect(() => { if (notice === "link") logPublic("auth.link_failed"); }, [notice]);
+
   function showErrors(form: HTMLFormElement, found: Errors) {
     setErrors(found);
     const first = ORDER.find((key) => found[key]);
@@ -75,6 +82,7 @@ export function AuthForm({ mode, next = "/dashboard", account, notice, done, ask
     if (result.error || taken) {
       setBusy(false);
       const message = result.error ? authMessage(result.error) : "exists";
+      if (result.error && !TYPO.includes(message) && !isOffline(result.error)) logPublic(FAILED[mode], { detail: String(result.error.code ?? result.error.status ?? "") });
       if (message === "exists" || message === "email") return showErrors(form, { email: message });
       if (message === "password" || message === "samePassword") return showErrors(form, { password: message });
       if (message === "wrongCurrent" && askCurrent) return showErrors(form, { current: message });

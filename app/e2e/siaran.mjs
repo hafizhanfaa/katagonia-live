@@ -44,6 +44,12 @@ const onlyRelay = async (b, who) => {
   const seen = await b.js(`window.__ws`);
   equal([seen.some((u) => u.includes(":8787/acara/")), seen.some((u) => u.includes("/realtime/"))], [true, false], `jalur siaran di ${who}`);
 };
+/** Kejadian jalur siaran yang tercatat untuk admin. */
+const relayLogs = async (event) => must(await db.from("system_logs").select("code").eq("event_id", event.id).like("code", "relay.%").order("at")).map((l) => l.code);
+const logged = async (event, wanted, what) => {
+  for (let i = 0; i < 40 && (await relayLogs(event)).length < wanted.length; i++) await sleep(250);
+  equal(await relayLogs(event), wanted, what);
+};
 const ended = { hp: `document.body.innerText.includes("The event has ended")`, obs: `!document.querySelector(".overlay p")` };
 const timed = async (what, limit, ...waits) => {
   const from = Date.now();
@@ -89,6 +95,7 @@ async function main() {
   await op.url("**/transkrip");
   await timed("Akhiri acara menghentikan semua layar", 2, () => hp.until(ended.hp), () => led.text("The event has ended. Thank you."), () => obs.until(ended.obs));
   equal(await hp.js(count), 0, "teks tersisa di ponsel");
+  await logged(event, ["relay.up"], "internet operator yang putus tidak dicatat sebagai gangguan perantara");
 }
 
 /** Lama tanpa teks, lalu acara ditutup server karena laptop operator hilang. */
@@ -122,11 +129,15 @@ async function outage() {
   await hp.until(late).catch(() => hp.until(late));
   step("tanpa perantara, teks tetap masuk lewat pengecekan berkala");
   equal(await op.js(`document.querySelectorAll(".lines .line").length > ${before}`), true, "layar operator tetap jalan");
+  await logged(event, ["relay.up", "relay.down"], "perantara mati tercatat sekali");
   await startRelay();
   const back = await hp.js(`window.__ws.length`);
   await hp.until(`window.__ws.length > ${back} || document.querySelector(".view-now")`);
   await hp.until(`document.querySelector(".view-now")`);
   await same(event, hp);
+  await logged(event, ["relay.up", "relay.down", "relay.up"], "perantara menyala lagi tercatat");
+  await op.open(`/acara/${event.id}/langsung`);
+  await logged(event, ["relay.up", "relay.down", "relay.up", "relay.up"], "halaman yang dimuat ulang mencatat jalurnya tersambung");
   step("perantara menyala lagi, kata demi kata kembali dan tidak ada yang hilang");
 }
 
