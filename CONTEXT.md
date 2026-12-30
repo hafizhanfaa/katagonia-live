@@ -16,6 +16,18 @@ _Avoid_: Perusahaan, user
 Orang yang menjalankan acara di Katagonia Live, bisa Pelanggan sendiri.
 _Avoid_: Host, admin
 
+**Admin**:
+Pengelola Katagonia Live yang membaca Laporan dan Catatan sistem. Tidak bisa membuka Acara milik Pelanggan lewat aplikasi.
+_Avoid_: Super admin, Operator
+
+**Laporan**:
+Masalah yang ditulis Pelanggan untuk Admin, dengan status Baru, Dikerjakan, atau Selesai.
+_Avoid_: Tiket, bug
+
+**Catatan sistem**:
+Kejadian teknis berupa kode yang membantu Admin mencari penyebab Laporan. Tidak pernah memuat isi pidato.
+_Avoid_: system.log, Transkrip
+
 **Pembicara**:
 Orang yang suaranya diubah menjadi teks. Tidak perlu akun.
 _Avoid_: Peserta

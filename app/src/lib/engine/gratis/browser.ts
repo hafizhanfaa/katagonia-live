@@ -176,7 +176,7 @@ export class BrowserEngine implements CaptionEngine {
   }
 
   private report() {
-    if (this.listening) this.handlers.onState?.({ name: this.untranslated ? "untranslated" : "listening" });
+    if (this.listening) this.handlers.onState?.(this.untranslated ? { name: "untranslated", quota: this.quotaGone } : { name: "listening" });
   }
 
   /** Browser menutup sesi di tengah kalimat tanpa memastikan kata terakhirnya. */
@@ -212,8 +212,9 @@ export class BrowserEngine implements CaptionEngine {
       }
       return target;
     } catch (e) {
-      if (e instanceof QuotaError) this.quotaGone = true;
-      if (!this.untranslated) {
+      const newlyGone = e instanceof QuotaError && !this.quotaGone;
+      if (newlyGone) this.quotaGone = true;
+      if (!this.untranslated || newlyGone) {
         this.untranslated = true;
         this.report();
       }

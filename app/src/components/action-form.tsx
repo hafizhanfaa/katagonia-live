@@ -12,12 +12,15 @@ type Props = {
   children: React.ReactNode;
   className?: string;
   resetOnSuccess?: boolean;
+  /** Untuk formulir di dalam dialog: ada tombol Batal, dan setelah berhasil tinggal pesannya. */
+  onClose?: () => void;
 };
 
 /** Form dengan pesan berhasil/gagal. Isian tidak hilang kalau server menolak. */
-export function ActionForm({ action, submit, children, className = "stack", resetOnSuccess }: Props) {
+export function ActionForm({ action, submit, children, className = "stack", resetOnSuccess, onClose }: Props) {
   const { t } = useUi();
   const [state, run, pending] = useActionState(guarded(action, t), {});
+  const done = Boolean(onClose && state.ok);
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => { if (state.ok && resetOnSuccess) form.current?.reset(); }, [state, resetOnSuccess]);
   return (
@@ -30,10 +33,13 @@ export function ActionForm({ action, submit, children, className = "stack", rese
         startTransition(() => run(data));
       }}
     >
-      <FormResult value={state}>{children}</FormResult>
+      {!done && <FormResult value={state}>{children}</FormResult>}
       {state.error && !state.field && <p className="notice error" role="alert">{state.error}</p>}
       {state.ok && <p className="notice" role="status">{state.ok}</p>}
-      <div className="actions"><button className="btn" disabled={pending}>{pending ? t.wait : submit}</button></div>
+      <div className="actions">
+        {onClose && <button type="button" className="btn plain" onClick={onClose}>{done ? t.close : t.cancel}</button>}
+        {!done && <button className="btn" disabled={pending}>{pending ? t.wait : submit}</button>}
+      </div>
     </form>
   );
 }

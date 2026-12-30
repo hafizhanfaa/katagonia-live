@@ -23,7 +23,7 @@ export const en: Text = {
 
   menu: {
     skip: "Skip to content", main: "Main menu", open: "Menu", close: "Close",
-    events: "Events", transcripts: "Transcripts", glossary: "Glossary", settings: "Settings", plan: "Subscription",
+    events: "Events", transcripts: "Transcripts", glossary: "Glossary", settings: "Settings", plan: "Subscription", reports: "Reports",
     planName: (name) => `${name} plan`, choosePlan: "Choose a plan", leftOf: (total) => `left of ${total}`, logout: "Log out",
   },
 
@@ -142,6 +142,35 @@ export const en: Text = {
     },
   },
 
+  report: {
+    open: "Report a problem", help: "Tell us what happened. We receive this report together with its technical log.", what: "What happened?",
+    example: "e.g. The translation stopped mid-speech while the original text kept running.",
+    included: "Also sent: your account name, the page you have open, your browser type, and the technical log of the last 30 minutes. Speech text, passwords, and audience questions are not included.",
+    send: "Send report", sent: (n: number) => `Report number ${n} was sent. Thank you.`,
+    adminOnly: "Only admins can open this page.", filter: "Report groups",
+    tabs: { new: "New", working: "In progress", done: "Done", logs: "System log" },
+    empty: { new: "No new reports. Reports appear here after a customer clicks “Report a problem”.", working: "No reports are in progress.", done: "No reports are done yet." },
+    number: (n: number, title: string) => `Number ${n}: ${title}`, newest: (n: number) => `Only the newest ${n} are shown.`,
+    before: "Log for the 30 minutes before the report", noLogsBefore: "No log entries. Either no problem was recorded, or the entries were deleted because they are older than 30 days.",
+    logsHelp: "Entries from all accounts, newest first. They are deleted automatically after 30 days.", noLogs: "No log entries yet.", account: (id: string) => `Account ${id}`,
+    mark: { working: "Start working", done: "Mark as done" }, reopen: "Work on it again",
+    pages: {
+      "/dashboard": "Events page", "/transkrip": "Transcripts page", "/glosarium": "Glossary page", "/pengaturan": "Settings page", "/langganan": "Subscription page", "/laporan": "Reports",
+      "/acara/baru": "Create event", "/acara/[id]": "Event preparation", "/acara/[id]/langsung": "Operator screen", "/acara/[id]/transkrip": "Event transcript",
+    },
+    areas: { event: "Event", voice: "Speech", translate: "Translator", net: "Internet", action: "Command", page: "Page", server: "Server" },
+    logs: {
+      "event.started": "Event started", "event.resumed": "Event resumed", "event.paused": "Event paused", "event.ended": "Event ended",
+      "event.idle": "Event closed automatically, 30 minutes without speech", "event.abandoned": "Event closed automatically, paused for over 12 hours",
+      "voice.listening": "Microphone on", "voice.reconnecting": "Connection to the speech engine lost", "voice.denied": "Microphone permission denied", "voice.missing": "Microphone not found",
+      "voice.refused": "Speech engine refused the connection", "voice.unsupported": "Browser cannot recognise speech", "voice.key_failed": "Could not get permission from the speech engine",
+      "translate.quota": "Daily translation quota used up", "translate.failed": "Translation service did not answer",
+      "net.offline": "Operator lost internet", "net.online": "Operator back online",
+      "action.start_failed": "Event could not start", "action.status_failed": "Pause or resume failed", "action.end_failed": "Event could not end", "action.text_failed": "Server refused the text", "action.taken_over": "Taken over by another laptop",
+      "page.broken": "Page could not be opened", "server.error": "Server error",
+    },
+  },
+
   reply: {
     title: "The event name must be 3 to 120 characters.", speaker: "The speaker name can be at most 80 characters.", unknownChoice: "Unknown language or event type.",
     glossaryPlan: "Your plan does not include the glossary.", term: "Write 1 to 80 characters.",
@@ -157,6 +186,7 @@ export const en: Text = {
     other_live: "Another event is still running. End that event first.",
     quota: "Your plan's allowance has run out. Change your plan to start another event.",
     wrong_status: "The event's status has changed. Reload this page.",
+    report_limit: "You have sent 5 reports within an hour. Try again later.",
     offline: "The internet is disconnected. Check your connection, then try again.",
     server: "Something went wrong on the server. Try again in a moment.",
   },
