@@ -191,9 +191,90 @@ describe("acara yang ditinggal", () => {
     expect(await status(quiet.id)).toEqual({ status: "ended", end_reason: "idle" });
     expect(await status(paused.id)).toEqual({ status: "paused", end_reason: null });
   });
-  it("pengecekan otomatis terpasang tiap menit", () => {
-    const out = execFileSync("docker", ["exec", "supabase_db_katagonia-live", "psql", "-U", "postgres", "-Atc", "select schedule, active from cron.job"]).toString();
-    expect(out.trim()).toBe("* * * * *|t");
+  it("tugas otomatis terpasang", () => {
+    const out = execFileSync("docker", ["exec", "supabase_db_katagonia-live", "psql", "-U", "postgres", "-Atc", "select jobname, schedule, active from cron.job order by jobname"]).toString();
+    expect(out.trim()).toBe("hapus-catatan-lama|17 20 * * *|t\ntutup-acara-ditinggal|* * * * *|t");
+  });
+});
+
+describe("laporan dan catatan sistem", () => {
+  const report = (u: User, body = "Terjemahan berhenti di tengah pidato.", eventId?: string) =>
+    u.db.rpc("send_report", { p_body: body, p_page: "/acara/[id]/langsung", p_browser: "Chrome 140, Windows", p_event: eventId });
+  const log = (u: User, code: string, detail?: string, more = {}) => u.db.rpc("write_log", { p_code: code, p_detail: detail, ...more });
+  const logsOf = async (u: User) => (await admin.from("system_logs").select("at,event_id,code,detail").eq("owner_id", u.id).order("id")).data!;
+
+  it("pelanggan tidak bisa menjadi admin, membaca, atau mengubah", async () => {
+    const u = await user();
+    expect((await u.db.from("profiles").update({ is_admin: true }).eq("id", u.id)).error?.code).toBe("42501");
+    expect((await u.db.rpc("is_admin")).data).toBe(false);
+    const { data: id } = await report(u);
+    await log(u, "net.offline");
+    for (const table of ["reports", "system_logs"]) {
+      expect((await u.db.from(table).select("*")).data).toEqual([]);
+      expect((await anon().from(table).select("*")).error?.code).toBe("42501");
+      expect((await u.db.from(table).delete().eq("id", id)).error?.code).toBe("42501");
+    }
+    expect((await u.db.from("reports").insert({ owner_id: u.id, account_name: "x", body: "Titipan" })).error?.code).toBe("42501");
+    expect((await u.db.from("system_logs").insert({ code: "net.offline" })).error?.code).toBe("42501");
+    expect((await u.db.from("reports").update({ status: "done" }).eq("id", id).select("id")).data).toEqual([]);
+    expect((await admin.from("reports").select("status").eq("id", id).single()).data?.status).toBe("new");
+    for (const [fn, args] of [["send_report", { p_body: "Halo semua", p_page: "/", p_browser: "" }], ["write_log", { p_code: "net.offline" }], ["is_admin", {}]] as const) {
+      expect((await anon().rpc(fn, args)).error?.code).toBe("42501");
+    }
+    expect((await u.db.rpc("delete_old_logs")).error?.code).toBe("42501");
+  });
+
+  it("admin membaca laporan dan catatan, lalu hanya bisa mengubah statusnya", async () => {
+    const [u, boss] = await Promise.all([user(), user()]);
+    await admin.from("profiles").update({ is_admin: true }).eq("id", boss.id);
+    const e = await event(u.db);
+    await act(u.db, e.id, "start");
+    await say(u.db, e.id, "Isi pidato rahasia");
+    const { data: id } = await report(u, "Teksnya macet.", e.id);
+    expect((await boss.db.from("reports").select("account_name,event_id,page,status").eq("id", id).single()).data)
+      .toEqual({ account_name: "Tes", event_id: e.id, page: "/acara/[id]/langsung", status: "new" });
+    expect((await boss.db.from("system_logs").select("code").eq("owner_id", u.id)).data).toEqual([{ code: "event.started" }]);
+    expect((await boss.db.from("reports").update({ status: "working" }).eq("id", id).select("status")).data).toEqual([{ status: "working" }]);
+    expect((await boss.db.from("reports").update({ body: "Diubah isinya" }).eq("id", id)).error?.code).toBe("42501");
+    // Admin tetap tidak bisa membuka acara, teks, atau profil pelanggan.
+    expect((await boss.db.from("events").select("id").eq("id", e.id)).data).toEqual([]);
+    expect((await boss.db.from("segments").select("seq").eq("event_id", e.id)).data).toEqual([]);
+    expect((await boss.db.from("profiles").select("id").eq("id", u.id)).data).toEqual([]);
+  });
+
+  it("catatan menolak kalimat, email, dan kode milik server", async () => {
+    const u = await user();
+    const other = await event(sari.db);
+    for (const [code, detail] of [["net.offline", "Isi pidato rahasia"], ["net.offline", "nama@contoh.test"], ["Isi pidato", undefined]] as const) {
+      expect((await log(u, code, detail)).error).not.toBeNull();
+    }
+    expect((await log(u, "server.error")).error?.message).toBe("wrong_code");
+    expect((await log(u, "event.ended")).error?.message).toBe("wrong_code");
+    expect(await logsOf(u)).toEqual([]);
+    expect((await log(u, "voice.refused", "402", { p_event: other.id, p_age_ms: 60_000 })).error).toBeNull();
+    const [row] = await logsOf(u);
+    expect(row).toMatchObject({ code: "voice.refused", detail: "402", event_id: null });
+    expect(Date.now() - Date.parse(row.at)).toBeGreaterThan(55_000);
+  });
+
+  it("jumlahnya dibatasi, juga kalau waktunya dimundurkan", async () => {
+    const u = await user();
+    for (let i = 0; i < 5; i++) expect((await report(u)).error).toBeNull();
+    expect((await report(u)).error?.message).toBe("report_limit");
+    await Promise.all(Array.from({ length: 110 }, () => log(u, "net.offline", undefined, { p_age_ms: 3_600_000 })));
+    expect(await logsOf(u)).toHaveLength(100);
+    const v = await user();
+    expect((await report(v, "x")).error?.code).toBe("23514");
+  });
+
+  it("mencatat perjalanan acara, dan menghapusnya setelah 30 hari", async () => {
+    const u = await user();
+    const e = await event(u.db);
+    for (const action of ["start", "pause", "resume", "end"]) await act(u.db, e.id, action);
+    expect((await logsOf(u)).map((l) => l.code)).toEqual(["event.started", "event.paused", "event.resumed", "event.ended"]);
+    await admin.from("system_logs").update({ saved_at: ago(31 * 24 * 60) }).eq("owner_id", u.id).neq("code", "event.ended");
+    expect((await admin.rpc("delete_old_logs")).error).toBeNull();
+    expect((await logsOf(u)).map((l) => l.code)).toEqual(["event.ended"]);
   });
 });
 

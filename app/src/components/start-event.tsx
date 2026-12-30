@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useUi } from "./ui-text";
 import { dbMessage } from "@/lib/errors";
+import { log } from "@/lib/log";
+import { errorCode } from "@/lib/log-code";
 import { browserClient } from "@/lib/supabase/browser";
 
 export function StartEvent({ id }: { id: string }) {
@@ -18,6 +20,7 @@ export function StartEvent({ id }: { id: string }) {
     if (!error) return router.push(`/acara/${id}/langsung`);
     setBusy(false);
     setError(dbMessage(error, t));
+    log("action.start_failed", { detail: errorCode(error), event: id });
   }
   return (
     <>

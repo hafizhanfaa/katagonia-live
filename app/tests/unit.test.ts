@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SAMPLE_SPEECH, SampleEngine } from "@/lib/engine/sample";
 import { authMessage, emailRule, nameRule, newPasswordRule, passwordScore } from "@/lib/auth-rules";
+import { browserName } from "@/lib/browser-name";
+import { errorCode, logDetail, serverDetail } from "@/lib/log-code";
 import { clock, dateText, duration, srtTime, timeText, zoneName } from "@/lib/format";
 import { UI } from "@/lib/ui";
 import { SendQueue } from "@/lib/send-queue";
@@ -25,6 +27,31 @@ describe("format", () => {
     expect(show("Asia/Makassar")).toEqual(["31 Des 2026", "02.30", "WITA"]);
     expect(show("Asia/Jayapura")).toEqual(["31 Des 2026", "03.30", "WIT"]);
     expect(show("Europe/London")[1]).toBe("18.30");
+  });
+});
+
+describe("catatan sistem", () => {
+  it("membuang kalimat dan email dari rincian", () => {
+    expect(logDetail("1234567@E394")).toBe("1234567");
+    expect(logDetail("nama@contoh.test")).toBe("nama");
+    expect(logDetail("TypeError")).toBe("TypeError");
+    expect(logDetail("")).toBeUndefined();
+    expect(errorCode({ code: "P0001", message: "quota" })).toBe("quota");
+    expect(errorCode({ code: "23514", message: 'new row violates check, value "Isi pidato"' })).toBe("23514");
+    expect(errorCode({ code: "", message: "TypeError: Failed to fetch" })).toBe("offline");
+  });
+  it("galat server dicatat tanpa pesannya", () => {
+    const wrapped = Object.assign(new Error('{"code":"42501","message":"permission denied, Isi pidato"}'), { digest: "306296120" });
+    expect(serverDetail(wrapped, "/acara/[id]/langsung")).toBe("306296120,Error,42501,/acara/[id]/langsung");
+    expect(serverDetail(new TypeError("Isi pidato"), "/glosarium")).toBe("TypeError,/glosarium");
+    expect(serverDetail(null, "")).toBeNull();
+  });
+  it("mengenali browser dan sistemnya", () => {
+    const of = (tail: string) => browserName(`Mozilla/5.0 ${tail}`);
+    expect(of("(Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36")).toBe("Chrome 140, Windows");
+    expect(of("(Windows NT 10.0) AppleWebKit/537.36 Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0")).toBe("Edge 140, Windows");
+    expect(of("(iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1")).toBe("Safari 18, iOS");
+    expect(browserName("")).toBe("");
   });
 });
 

@@ -22,7 +22,7 @@ export const id = {
 
   menu: {
     skip: "Langsung ke isi", main: "Menu utama", open: "Menu", close: "Tutup",
-    events: "Acara", transcripts: "Transkrip", glossary: "Glosarium", settings: "Pengaturan", plan: "Langganan",
+    events: "Acara", transcripts: "Transkrip", glossary: "Glosarium", settings: "Pengaturan", plan: "Langganan", reports: "Laporan masuk",
     planName: (name: string) => `Paket ${name}`, choosePlan: "Pilih paket", leftOf: (total: string) => `tersisa dari ${total}`, logout: "Keluar",
   },
 
@@ -141,6 +141,36 @@ export const id = {
     },
   },
 
+  /** Laporan masalah dan catatan sistem. `logs` memakai kode dari `log()` dan database. */
+  report: {
+    open: "Laporkan masalah", help: "Ceritakan apa yang terjadi. Kami menerima laporan ini bersama catatan teknisnya.", what: "Apa yang terjadi?",
+    example: "mis. Terjemahan berhenti di tengah pidato, teks aslinya tetap jalan.",
+    included: "Ikut terkirim: nama akun, halaman yang sedang dibuka, jenis browser, dan catatan teknis 30 menit terakhir. Isi pidato, kata sandi, dan pertanyaan penonton tidak ikut.",
+    send: "Kirim laporan", sent: (n: number) => `Laporan nomor ${n} terkirim. Terima kasih.`,
+    adminOnly: "Hanya admin yang bisa membuka halaman ini.", filter: "Kelompok laporan",
+    tabs: { new: "Baru", working: "Dikerjakan", done: "Selesai", logs: "Catatan sistem" },
+    empty: { new: "Tidak ada laporan baru. Laporan muncul di sini setelah pelanggan menekan “Laporkan masalah”.", working: "Tidak ada laporan yang sedang dikerjakan.", done: "Belum ada laporan yang selesai." },
+    number: (n: number, title: string) => `Nomor ${n}: ${title}`, newest: (n: number) => `Hanya ${n} yang terbaru yang ditampilkan.`,
+    before: "Catatan 30 menit sebelum laporan", noLogsBefore: "Tidak ada catatan. Tidak ada gangguan yang terekam, atau catatannya sudah terhapus karena lebih dari 30 hari.",
+    logsHelp: "Kejadian dari semua akun, yang terbaru di atas. Terhapus sendiri setelah 30 hari.", noLogs: "Belum ada catatan.", account: (id: string) => `Akun ${id}`,
+    mark: { working: "Mulai kerjakan", done: "Tandai selesai" }, reopen: "Kerjakan lagi",
+    pages: {
+      "/dashboard": "Halaman Acara", "/transkrip": "Halaman Transkrip", "/glosarium": "Halaman Glosarium", "/pengaturan": "Halaman Pengaturan", "/langganan": "Halaman Langganan", "/laporan": "Laporan masuk",
+      "/acara/baru": "Buat acara", "/acara/[id]": "Persiapan acara", "/acara/[id]/langsung": "Layar operator", "/acara/[id]/transkrip": "Transkrip acara",
+    },
+    areas: { event: "Acara", voice: "Suara", translate: "Penerjemah", net: "Internet", action: "Perintah", page: "Halaman", server: "Server" },
+    logs: {
+      "event.started": "Acara dimulai", "event.resumed": "Acara dilanjutkan", "event.paused": "Acara dijeda", "event.ended": "Acara diakhiri",
+      "event.idle": "Acara ditutup otomatis, 30 menit tanpa suara", "event.abandoned": "Acara ditutup otomatis, dijeda lebih dari 12 jam",
+      "voice.listening": "Mikrofon menyala", "voice.reconnecting": "Sambungan ke mesin suara terputus", "voice.denied": "Izin mikrofon ditolak", "voice.missing": "Mikrofon tidak ditemukan",
+      "voice.refused": "Mesin suara menolak sambungan", "voice.unsupported": "Browser tidak bisa mengenali suara", "voice.key_failed": "Izin dari mesin suara gagal dibuat",
+      "translate.quota": "Jatah terjemahan harian habis", "translate.failed": "Layanan terjemahan tidak menjawab",
+      "net.offline": "Internet operator terputus", "net.online": "Internet operator tersambung lagi",
+      "action.start_failed": "Acara gagal dimulai", "action.status_failed": "Jeda atau lanjut gagal", "action.end_failed": "Acara gagal diakhiri", "action.text_failed": "Teks ditolak server", "action.taken_over": "Diambil alih laptop lain",
+      "page.broken": "Halaman gagal dibuka", "server.error": "Galat di server",
+    },
+  },
+
   reply: {
     title: "Nama acara harus 3 sampai 120 huruf.", speaker: "Nama pembicara maksimal 80 huruf.", unknownChoice: "Pilihan bahasa atau jenis acara tidak dikenal.",
     glossaryPlan: "Paket Anda belum mencakup glosarium.", term: "Tulis 1 sampai 80 huruf.",
@@ -157,6 +187,7 @@ export const id = {
     other_live: "Masih ada acara lain yang berjalan. Akhiri acara itu dulu.",
     quota: "Jatah paket Anda sudah habis. Ganti paket untuk memulai acara lagi.",
     wrong_status: "Status acara sudah berubah. Muat ulang halaman ini.",
+    report_limit: "Anda sudah mengirim 5 laporan dalam satu jam. Coba lagi nanti.",
     offline: "Internet terputus. Periksa sambungan, lalu coba lagi.",
     server: "Ada gangguan di server. Coba lagi sebentar lagi.",
   },

@@ -23,6 +23,7 @@ export async function POST(_: Request, { params }: { params: Promise<{ id: strin
     return Response.json(grant, { headers: { "Cache-Control": "private, no-store" } });
   } catch (e) {
     console.error(e);
+    await (await serverClient()).rpc("write_log", { p_code: "voice.key_failed", p_event: event.id });
     return new Response("Mesin suara tidak menjawab.", { status: 502 });
   }
 }

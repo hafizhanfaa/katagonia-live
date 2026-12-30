@@ -74,6 +74,22 @@ Browser operator mengirim suara langsung ke Soniox dengan kunci sekali pakai dar
 
 Langkah membuat akunnya ada di `../docs/panduan/Panduan-Akun-Soniox.pdf`.
 
+## Laporan masalah dan catatan sistem
+
+Pelanggan menekan **Laporkan masalah** di menu samping atau di layar operator. Admin membacanya di `/laporan`, bersama catatan akun itu 30 menit sebelumnya. Akun lain mendapat 404.
+
+Admin ditunjuk lewat SQL Editor di Supabase. Tidak ada tombolnya di aplikasi:
+
+```sql
+update public.profiles set is_admin = true
+where id = (select id from auth.users where email = 'EMAIL_ADMIN')
+returning name, is_admin;
+```
+
+Harus muncul satu baris dengan `is_admin` bernilai `true`. Kalau kosong, emailnya salah atau akunnya belum terdaftar.
+
+Catatan ada di tabel `system_logs` dan terhapus setelah 30 hari. Isinya hanya kode. Kata sandi, kunci API, email, isi pidato, dan pertanyaan penonton tidak dicatat, dan databasenya menolak rincian yang berisi spasi atau `@`. Untuk menambah kejadian, panggil `log()` di `src/lib/log.ts`, lalu tulis artinya di `report.logs` pada kedua bahasa. Galat server dicatat oleh `src/instrumentation.ts` dan butuh `SUPABASE_SECRET_KEY`.
+
 ## Tes
 
 `npm test` memeriksa aturan database, siaran, dan unduhan. `npm run e2e` menjalankan alur lengkap di browser dengan agent-browser. Tes unduhan memakai `pdftotext`, `pdftoppm` (paket poppler-utils), dan `unzip`. Keduanya butuh Supabase lokal; `e2e` juga butuh aplikasi berjalan (`npm run build && npm start`).

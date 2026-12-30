@@ -89,7 +89,7 @@ async function crossAccount() {
   const victim = (await api("/rest/v1/events?select=id,code,owner_id", { token: other, headers: { Prefer: "return=representation" }, body: { title: "Rahasia Budi", kind: "seminar", speaker_name: "", source_lang: "id", target_lang: null } })).json;
   const event = Array.isArray(victim) ? victim[0] : null;
   if (!event) throw new Error(`Acara uji gagal dibuat: ${JSON.stringify(victim)}`);
-  for (const table of ["profiles", "events", "segments", "questions", "event_viewers", "glossary_terms", "plan_limits"]) {
+  for (const table of ["profiles", "events", "segments", "questions", "event_viewers", "glossary_terms", "plan_limits", "reports", "system_logs"]) {
     const r = await api(`/rest/v1/${table}?select=*`, { method: "GET" });
     safe(`tanpa login tidak bisa membaca ${table}`, r.status >= 400, r);
   }
@@ -106,6 +106,17 @@ async function crossAccount() {
   const me = people.json[0].id;
   const upgrade = await api(`/rest/v1/profiles?id=eq.${me}`, { method: "PATCH", token: own, body: { plan: "enterprise" } });
   safe("tidak bisa memberi paket ke diri sendiri", upgrade.status >= 400, upgrade);
+  const promote = await api(`/rest/v1/profiles?id=eq.${me}`, { method: "PATCH", token: own, body: { is_admin: true } });
+  safe("tidak bisa menjadikan diri sendiri admin", promote.status >= 400, promote);
+  const told = await api("/rest/v1/rpc/send_report", { token: other, body: { p_body: "Laporan rahasia Budi", p_page: "/", p_browser: "" } });
+  if (told.status !== 200) throw new Error(`Laporan uji gagal dikirim: ${JSON.stringify(told)}`);
+  for (const table of ["reports", "system_logs"]) {
+    const r = await api(`/rest/v1/${table}?select=*`, { method: "GET", token: own });
+    safe(`pelanggan tidak bisa membaca ${table}`, r.json?.length === 0, r);
+  }
+  const hidden = await page("/laporan", header(await cookies(ani))), html = await hidden.text();
+  safe("halaman Laporan masuk dijawab 404 untuk pelanggan", hidden.status === 404 && !html.includes("rahasia Budi"), hidden.status);
+  safe("menu Laporan masuk tidak muncul untuk pelanggan", (await ani.js(`document.querySelectorAll('a[href="/laporan"]').length`)) === 0);
   const forged = await api("/rest/v1/events", { token: own, body: { title: "Titipan", kind: "seminar", source_lang: "id", owner_id: event.owner_id } });
   safe("tidak bisa membuat acara atas nama akun lain", forged.status >= 400, forged);
   const [head, body] = own.split(".");
@@ -211,7 +222,7 @@ try {
     await ani.open(path);
     safe(`nama berisi kode tidak dijalankan di ${path}`, (await ani.js(`window.kena ?? 0`)) === 0 && (await ani.js(`document.querySelectorAll('img[src="x"]').length`)) === 0);
   }
-  for (const path of ["/dashboard", "/transkrip", "/glosarium", "/pengaturan", "/langganan", "/acara/baru", "/ganti-sandi"]) safe(`${path} tanpa login dialihkan`, (await status(path)) === 307);
+  for (const path of ["/dashboard", "/transkrip", "/glosarium", "/pengaturan", "/langganan", "/acara/baru", "/ganti-sandi", "/laporan"]) safe(`${path} tanpa login dialihkan`, (await status(path)) === 307);
   await crossAccount();
   const known = await api("/auth/v1/recover", { body: { email: b.email } }), unknown = await api("/auth/v1/recover", { body: { email: `tidak-ada-${stamp}@example.test` } });
   safe("lupa sandi tidak membocorkan email terdaftar", known.status === unknown.status && JSON.stringify(known.json) === JSON.stringify(unknown.json), [known, unknown]);

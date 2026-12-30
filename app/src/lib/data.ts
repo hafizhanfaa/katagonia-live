@@ -40,6 +40,9 @@ export const getAccount = cache(async (): Promise<Account> => {
   };
 });
 
+/** Tanpa jawaban berarti bukan admin. Halaman lain tidak boleh ikut gagal karenanya. */
+export const isAdmin = cache(async () => (await (await serverClient()).rpc("is_admin")).data === true);
+
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** Acara milik orang lain sengaja dijawab 404, bukan 403. */

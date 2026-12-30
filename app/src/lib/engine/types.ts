@@ -3,7 +3,7 @@ export type Caption = { source: string; target: string | null };
 export type EngineState =
   | { name: "connecting" | "listening" | "reconnecting" | "denied" | "missing" }
   /** Mikrofon berjalan, tetapi terjemahannya tidak datang. */
-  | { name: "untranslated" }
+  | { name: "untranslated"; quota: boolean }
   /** Browser ini tidak bisa mengubah suara menjadi teks. */
   | { name: "unsupported" }
   /** Ditolak, misalnya karena saldo habis. Kodenya membantu mencari penyebab. */

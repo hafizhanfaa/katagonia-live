@@ -6,6 +6,7 @@ const PATHS = {
   gear: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4",
   screen: "M3 5h18v11H3zM9 20h6M12 16v4",
   video: "M3 6h12v12H3zM15 10.500l6-3.500v10l-6-3.500z",
+  inbox: "M4 13l3-8h10l3 8v6H4zM4 13h5l1.500 2.500h3L15 13h5",
   card: "M3 6h18v12H3zM3 10.500h18M7 15h3",
 } as const;
 

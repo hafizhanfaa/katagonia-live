@@ -1,8 +1,9 @@
 import type { Text } from "./ui";
 
-/** Browser memberi TypeError kalau permintaannya tidak pernah sampai ke server. */
+/** Pesan Chrome, Firefox, dan Safari kalau permintaannya tidak pernah sampai ke server. */
+const UNREACHED = /failed to fetch|networkerror|load failed|network connection/i;
 export const isOffline = (error: unknown) =>
-  typeof window !== "undefined" && (!navigator.onLine || error instanceof TypeError || String((error as Error | null)?.message).startsWith("TypeError"));
+  typeof window !== "undefined" && (!navigator.onLine || UNREACHED.test(String((error as Error | null)?.message)));
 
 /** Pesan untuk kode error dari fungsi database. */
 export function dbMessage(error: { message?: string } | null | undefined, t: Text): string {

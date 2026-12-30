@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { CopyLink } from "@/components/copy-link";
 import { Icon } from "@/components/icons";
 import { useZone } from "@/components/local-time";
+import { ReportProblem } from "@/components/report-problem";
 import { useUi } from "@/components/ui-text";
 import { deviceId } from "@/lib/device-id";
 import { BrowserEngine } from "@/lib/engine/gratis/browser";
@@ -16,6 +17,8 @@ import { SonioxEngine } from "@/lib/engine/soniox/engine";
 import type { Caption, CaptionEngine, EngineHandlers, EngineState, Voice } from "@/lib/engine/types";
 import { dbMessage } from "@/lib/errors";
 import { clock, langPair, timeText } from "@/lib/format";
+import { log } from "@/lib/log";
+import { errorCode } from "@/lib/log-code";
 import { SendQueue } from "@/lib/send-queue";
 import { browserClient } from "@/lib/supabase/browser";
 import { LANG_SHORT, type EventRow, type EventStatus, type Lang, type Question } from "@/lib/types";
@@ -137,6 +140,13 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
     going.current = true;
     onLost();
   }, [onLost]);
+  const reachable = useRef(true);
+  /** Wi-Fi yang tersambung tanpa internet hanya terlihat dari kiriman yang gagal, bukan dari `navigator.onLine`. */
+  const reached = useCallback((now: boolean) => {
+    if (now === reachable.current) return;
+    reachable.current = now;
+    log(now ? "net.online" : "net.offline", { event: event.id });
+  }, [event.id]);
   const [status, setStatus] = useState<EventStatus>(event.status);
   const [lines, setLines] = useState<Line[]>(history);
   const [interim, setInterim] = useState<Caption | null>(null);
@@ -170,6 +180,7 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
     let joined = false;
     let gone = false;
     let nextSeq = history.length + 1;
+    let refusal = ""; // supaya penolakan yang sama tidak dicatat di setiap percobaan
     void db.realtime.setAuth().then(() => {
       if (!gone) channel.subscribe((state) => { joined = state === "SUBSCRIBED"; });
     });
@@ -178,15 +189,20 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
       const { data, error } = await db.rpc("add_segment", {
         p_event: event.id, p_client: id, p_source: caption.source, p_target: caption.target, p_duration_ms: durationMs, p_operator: deviceId("katagonia-operator-id"),
       });
+      reached(!error || Boolean(error.code)); // berkode berarti server menjawab
       if (!error) {
+        refusal = "";
         nextSeq = (data as number) + sending.size; // nomor pasti dari server
         return "ok";
       }
       if (error.message === "not_operator") {
+        log("action.taken_over", { event: event.id });
         lost();
         return "drop"; // laptop lain sudah mengambil alih
       }
       if (error.message === "wrong_status" || error.message === "not_found") return "drop"; // acara sudah ditutup
+      if (error.code && error.code !== refusal) log("action.text_failed", { detail: error.code, event: event.id });
+      refusal = error.code;
       return "retry";
     }, (_, fail) => setFailing(fail));
     queue.current = sending;
@@ -273,7 +289,10 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
       ]);
       if (stop) return;
       if (row.data?.status === "ended") return toTranscript();
-      if (mine === false) return lost();
+      if (mine === false) {
+        log("action.taken_over", { event: event.id });
+        return lost();
+      }
       if (!count.error) setViewers(count.data as number);
       if (!asked.error) setQuestions(asked.data);
     }
@@ -298,6 +317,7 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
     setBusy("");
     if (error) {
       setError(dbMessage(error, ui));
+      log("action.status_failed", { detail: errorCode(error), event: event.id });
       if (action === "pause") engine.current?.start();
       return;
     }
@@ -321,6 +341,7 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
     endDialog.current?.close();
     // Tanpa kode berarti permintaannya tidak pernah sampai ke server.
     setError(error.code ? dbMessage(error, ui) : t.notEnded);
+    log("action.end_failed", { detail: errorCode(error), event: event.id });
   }
 
   async function answer(id: number) {
@@ -333,6 +354,12 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
   const stuck = real && ["denied", "missing", "refused", "unsupported"].includes(mic.name);
   const weak = real && ["reconnecting", "untranslated"].includes(mic.name);
   const cut = failing || (status === "live" && !online);
+  const micCode = mic.name === "untranslated" ? (mic.quota ? "translate.quota" : "translate.failed") : `voice.${mic.name}`;
+  const micDetail = mic.name === "refused" ? mic.code : undefined;
+  useEffect(() => {
+    if (real && micCode !== "voice.connecting") log(micCode, { detail: micDetail, event: event.id });
+  }, [real, micCode, micDetail, event.id]);
+  useEffect(() => reached(online), [online, reached]);
   const [voiceTitle, voiceText] = cut && !stuck ? t.offline : status !== "live" ? [t.pausedTitle, t.pausedText]
     : real ? t.engine[mic.name]
     : [t.sampleTitle, t.sampleText];
@@ -409,6 +436,7 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
           <ScreenLinks icon="screen" name={t.led} href={`/a/${event.code}/layar`} langs={langs} />
           {canOverlay && <ScreenLinks icon="video" name={t.overlay} href={`/a/${event.code}/siaran`} langs={langs} />}
         </section>
+        <div className="op-report"><ReportProblem /></div>
       </aside>
 
       <footer className="op-foot">

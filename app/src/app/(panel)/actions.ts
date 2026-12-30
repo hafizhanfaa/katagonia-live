@@ -97,6 +97,20 @@ export async function saveLanguage(_: FormState, form: FormData): Promise<FormSt
   return { ok: UI[lang].settings.langSaved };
 }
 
+const REPORT_TAB = { new: "baru", working: "dikerjakan", done: "selesai" };
+
+/** Database menolak perubahan dari akun yang bukan admin. */
+export async function setReportStatus(form: FormData): Promise<void> {
+  await getAccount();
+  const id = Number(form.get("id"));
+  const status = text(form, "status");
+  if (!Object.hasOwn(REPORT_TAB, status)) throw new Error("Status tidak dikenal.");
+  const db = await serverClient();
+  const { error } = await db.from("reports").update({ status }).eq("id", id);
+  if (error) throw error;
+  redirect(`/laporan?lihat=${REPORT_TAB[status as keyof typeof REPORT_TAB]}&nomor=${id}`);
+}
+
 /** Mode uji: mengaktifkan paket tanpa bayar. Mati kecuali ALLOW_TEST_PLANS=1. */
 export async function activateTestPlan(form: FormData): Promise<void> {
   const account = await getAccount();
