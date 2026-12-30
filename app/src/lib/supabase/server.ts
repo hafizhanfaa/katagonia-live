@@ -21,7 +21,15 @@ export async function serverClient() {
   });
 }
 
-/** Melewati semua izin RLS. Hanya untuk mengubah paket dari server. */
+/** Mencocokkan kata sandi tanpa menyentuh sesi yang sedang dipakai. */
+export async function checkPassword(email: string, password: string) {
+  const { auth } = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error } = await auth.signInWithPassword({ email, password });
+  if (!error) await auth.signOut({ scope: "local" });
+  return error;
+}
+
+/** Melewati semua izin RLS. Hanya untuk mengubah paket dan menghapus akun dari server. */
 export function adminClient() {
   const secret = process.env.SUPABASE_SECRET_KEY;
   if (!secret) throw new Error("SUPABASE_SECRET_KEY belum diisi.");

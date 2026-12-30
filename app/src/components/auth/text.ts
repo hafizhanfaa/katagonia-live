@@ -40,7 +40,7 @@ const en = {
   strength: ["Too weak", "Weak", "Fair", "Good", "Strong"],
   remember: "Remember me", forgot: "Forgot password?", terms: "I agree to the Terms of Service and Privacy Policy.",
   noAccount: "Don't have an account?", toRegister: "Create one", haveAccount: "Already have an account?", toSettings: "Back to settings", toLogin: "Log in",
-  working: "Please wait…", activated: "Your account is active. Log in with the email and password you chose.",
+  working: "Please wait…", activated: "Your account is active. Log in with the email and password you chose.", deleted: "Your account has been deleted.",
   sentTitle: "Check your email", sentRegister: "We sent an activation link to", sentReset: "If the account exists, we sent a password link to",
   sentHint: "Open the link in this browser. Nothing there? Check your spam folder.",
   msg: {
@@ -69,7 +69,7 @@ const id: typeof en = {
   strength: ["Terlalu lemah", "Lemah", "Cukup", "Baik", "Kuat"],
   remember: "Ingat saya", forgot: "Lupa kata sandi?", terms: "Saya menyetujui Ketentuan Layanan dan Kebijakan Privasi.",
   noAccount: "Belum punya akun?", toRegister: "Daftar sekarang", haveAccount: "Sudah punya akun?", toSettings: "Kembali ke Pengaturan", toLogin: "Masuk",
-  working: "Mohon tunggu…", activated: "Akun Anda sudah aktif. Masuk dengan email dan kata sandi yang tadi Anda buat.",
+  working: "Mohon tunggu…", activated: "Akun Anda sudah aktif. Masuk dengan email dan kata sandi yang tadi Anda buat.", deleted: "Akun Anda sudah dihapus.",
   sentTitle: "Cek email Anda", sentRegister: "Kami mengirim tautan aktivasi ke", sentReset: "Kalau akunnya terdaftar, kami mengirim tautan kata sandi ke",
   sentHint: "Buka tautannya di browser ini. Belum masuk? Periksa folder spam.",
   msg: {

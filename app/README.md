@@ -92,6 +92,12 @@ Harus muncul satu baris dengan `is_admin` bernilai `true`. Kalau kosong, emailny
 
 Catatan ada di tabel `system_logs` dan terhapus setelah 30 hari. Isinya hanya kode. Kata sandi, kunci API, email, isi pidato, dan pertanyaan penonton tidak dicatat, dan databasenya menolak rincian yang berisi spasi atau `@`. Untuk menambah kejadian, panggil `log()` di `src/lib/log.ts`, lalu tulis artinya di `report.logs` pada kedua bahasa. Galat server dicatat oleh `src/instrumentation.ts` dan butuh `SUPABASE_SECRET_KEY`.
 
+## Menghapus akun
+
+Pelanggan menghapus akunnya sendiri di Pengaturan dengan mengetik kata sandinya. Datanya di aplikasi ikut terhapus. Catatan login milik Supabase (`auth.audit_log_entries`) masih bisa memuat email dan waktu masuknya. Akun admin hanya bisa dihapus lewat Supabase, di **Authentication** lalu **Users**.
+
+Tabel baru yang menyimpan data pelanggan harus memakai `on delete cascade` ke `profiles` atau `events`, kecuali catatan pembayaran yang nanti wajib disimpan. Tes database mencari sisanya di semua tabel selain catatan login tadi. Fitur ini butuh `SUPABASE_SECRET_KEY`.
+
 ## Tes
 
 `npm test` memeriksa aturan database, siaran, dan unduhan. `npm run e2e` menjalankan alur lengkap di browser dengan agent-browser. Tes unduhan memakai `pdftotext`, `pdftoppm` (paket poppler-utils), dan `unzip`. Keduanya butuh Supabase lokal; `e2e` juga butuh aplikasi berjalan (`npm run build && npm start`).
@@ -123,3 +129,4 @@ Langkahnya ada di `../docs/panduan/Panduan-Akun-Supabase-dan-Vercel.pdf`.
 - Hapus `ALLOW_TEST_PLANS` di Vercel.
 - Pasang isi email dari `supabase/templates/`. Email bawaan Supabase hanya terkirim ke anggota tim.
 - Jalankan uji beban untuk lebih dari 500 penonton.
+- Kalau CAPTCHA dinyalakan di Supabase, sesuaikan `checkPassword` di `src/lib/supabase/server.ts`. Tanpa itu, hapus akun akan ditolak.

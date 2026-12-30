@@ -291,3 +291,31 @@ describe("pencarian", () => {
     expect((await find(sari.db, "20%"))).toHaveLength(0);
   });
 });
+
+describe("hapus akun", () => {
+  it("tidak menyisakan data di tabel mana pun, dan akun lain tidak tersentuh", async () => {
+    const [u, other] = await Promise.all([user(), user()]);
+    const kept = await event(other.db);
+    const words = `rahasia${randomUUID().replaceAll("-", "")}`;
+    const e = await event(u.db);
+    await act(u.db, e.id, "start");
+    expect((await say(u.db, e.id, words)).error).toBeNull();
+    await act(u.db, e.id, "end");
+    expect((await u.db.from("glossary_terms").insert({ term_id: words, term_en: "x" })).error).toBeNull();
+    expect((await u.db.rpc("send_report", { p_body: words, p_page: "/", p_browser: "" })).error).toBeNull();
+    const psql = (q: string) => execFileSync("docker", ["exec", "supabase_db_katagonia-live", "psql", "-U", "postgres", "-Atc", q]).toString().trim();
+    // Semua tabel dicari, supaya tabel baru yang lupa disambungkan ke akun langsung ketahuan.
+    const find = (needles: string[]) => psql(`
+      select string_agg(t, ',' order by t) from (
+        select format('%I.%I', n.nspname, c.relname) t from pg_class c join pg_namespace n on n.oid = c.relnamespace
+        where c.relkind = 'r' and n.nspname in ('public', 'auth', 'realtime')
+          and (xpath('/row/n/text()', query_to_xml(format('select count(*) n from %I.%I r where r::text ~ %L', n.nspname, c.relname, '${needles.join("|")}'), false, true, '')))[1]::text::int > 0
+      ) x`);
+    const all = [words, u.id, u.email, e.id, e.code];
+    expect(find(all)).toMatch(/public\.segments/);
+    expect(find(all)).toMatch(/realtime\.messages/);
+    expect((await admin.auth.admin.deleteUser(u.id)).error).toBeNull();
+    expect(find(all).split(",").filter((t) => t && t !== "auth.audit_log_entries")).toEqual([]);
+    expect((await other.db.from("events").select("id")).data).toEqual([{ id: kept.id }]);
+  });
+});

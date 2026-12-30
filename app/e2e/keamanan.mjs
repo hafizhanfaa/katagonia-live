@@ -202,6 +202,56 @@ async function sessions(a) {
   step("sesi, keluar, dan ganti sandi");
 }
 
+/** Menghapus akun: hanya dengan kata sandi, dan tidak ada yang tersisa untuk dipakai lagi. */
+async function deleting(a) {
+  const second = (await login(a.email, a.password)).json, token = second.access_token;
+  const rpc = (name, body) => api(`/rest/v1/rpc/${name}`, { token, body });
+  const [e] = (await api("/rest/v1/events?select=id,code", { token, headers: { Prefer: "return=representation" }, body: { title: "Acara terakhir", kind: "pidato", speaker_name: "", source_lang: "id", target_lang: null } })).json;
+  const submit = async (password) => {
+    await budi.fill("Kata sandi Anda", password);
+    await budi.click("button", "Hapus selamanya");
+  };
+  // Paket hanya bisa diberikan dari server.
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  await api(`/rest/v1/profiles?id=eq.${second.user.id}`, { method: "PATCH", headers: { apikey: secret, Authorization: `Bearer ${secret}` }, body: { plan: "pro", plan_since: new Date().toISOString() } });
+  const started = await rpc("set_event_status", { p_event: e.id, p_action: "start" });
+  if (started.status >= 400) throw new Error(`Acara tidak mulai: ${JSON.stringify(started.json)}`);
+  await budi.open("/pengaturan");
+  await budi.click("button", "Hapus akun");
+  await budi.shot("36-hapus-akun");
+  await submit(a.password);
+  await budi.text("Masih ada acara yang berjalan");
+  await rpc("set_event_status", { p_event: e.id, p_action: "end" });
+  await submit("Bukan1-sandinya");
+  await budi.text("Kata sandi salah.");
+  await budi.size(390, 844);
+  await budi.shot("37-ponsel-hapus-akun");
+  await budi.size(1280, 577);
+  safe("akun tidak terhapus dengan sandi salah atau saat acara berjalan", (await login(a.email, a.password)).status === 200);
+  await budi.click("button", "Batal");
+  await budi.click("button", "Hapus akun");
+  safe("sandi tidak tertinggal setelah dialog ditutup", (await budi.js(`document.querySelector("dialog[open] input").value`)) === "");
+
+  const last = await cookies(budi);
+  await submit(a.password);
+  await budi.url("**/masuk?pesan=dihapus");
+  await budi.text("Your account has been deleted.");
+  await budi.shot("38-akun-terhapus");
+  safe("akun yang dihapus tidak bisa masuk lagi", (await login(a.email, a.password)).json.error_code === "invalid_credentials");
+  safe("sesi di perangkat lain ikut mati", (await refresh(second.refresh_token)).status === 400);
+  safe("cookie sesi terhapus setelah hapus akun", (await cookies(budi)).length === 0);
+  safe("salinan sesi tidak membuka aplikasi setelah hapus akun", (await page("/pengaturan", header(last))).status !== 200);
+  const rest = await api("/rest/v1/events?select=id", { method: "GET", token });
+  safe("salinan sesi tidak menemukan data lagi", !rest.json?.length, rest.json);
+  const again = await api("/rest/v1/events", { token, body: { title: "Acara hantu", kind: "pidato", speaker_name: "", source_lang: "id", target_lang: null } });
+  safe("salinan sesi tidak bisa membuat acara", again.status >= 400, again.json);
+  safe("tautan acara milik akun itu mati", (await status(`/a/${e.code}`)) >= 400, await status(`/a/${e.code}`));
+  await budi.ab("back");
+  await new Promise((r) => setTimeout(r, 1200));
+  safe("tombol Kembali tidak membuka akun yang sudah dihapus", !(await budi.js(`document.body.innerText`)).includes("Masuk sebagai"));
+  step("hapus akun");
+}
+
 /** Alamat tujuan setelah masuk. */
 async function redirects(a) {
   for (const to of ["//contoh.test", "https://contoh.test", "/\\contoh.test", "javascript:alert(1)"]) {
@@ -232,7 +282,7 @@ try {
   }
   await trapSite();
   await sessions(a);
-  await redirects(a);
+  await Promise.all([redirects(a), deleting(b)]);
 } catch (e) {
   crash = e;
 } finally {
