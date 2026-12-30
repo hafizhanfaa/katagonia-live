@@ -64,8 +64,10 @@ export const id = {
     quiet: "Mikrofon menyala, tetapi belum ada suara. Coba bicara.",
     good: "Suara terdengar. Mikrofon siap dipakai.",
     denied: "Browser menolak akses mikrofon. Buka izinnya lewat ikon di sebelah alamat situs, lalu coba lagi.",
-    missing: "Mikrofon tidak ditemukan atau sedang dipakai aplikasi lain. Periksa kabel dan pengaturan suara laptop, lalu coba lagi.",
+    missing: "Mikrofon tidak ditemukan atau sedang dipakai aplikasi lain. Periksa kabel dan pengaturan suara laptop, atau pilih mikrofon lain, lalu coba lagi.",
     level: "Kerasnya suara", check: "Cek mikrofon", done: "Selesai mengecek",
+    pick: "Mikrofon", standard: "Bawaan laptop", gone: (name: string) => `Tidak tersambung: ${name}`,
+    cannotPick: "Browser ini memakai mikrofon bawaan laptop. Untuk memilih mikrofon di sini, pakai Chrome atau Edge versi terbaru di laptop.",
   },
 
   live: {
@@ -93,7 +95,7 @@ export const id = {
       listening: ["Mikrofon menyala", "Ucapan pembicara diubah menjadi teks. Biarkan halaman ini terbuka."],
       reconnecting: ["Sambungan ke mesin suara terputus", "Sedang disambungkan lagi. Ucapan selama terputus bisa tidak tercatat."],
       denied: ["Mikrofon belum diizinkan", "Browser menolak akses mikrofon. Buka izinnya lewat ikon di sebelah alamat situs, lalu coba lagi."],
-      missing: ["Mikrofon tidak terbaca", "Mikrofon tidak ditemukan atau sedang dipakai aplikasi lain. Periksa kabel dan pengaturan suara laptop, lalu coba lagi."],
+      missing: ["Mikrofon tidak terbaca", "Mikrofon tidak ditemukan atau sedang dipakai aplikasi lain. Periksa kabel dan pengaturan suara laptop, atau pilih mikrofon lain, lalu coba lagi."],
       untranslated: ["Mikrofon menyala, terjemahan berhenti", "Jatah terjemahan gratis hari ini habis, atau layanannya tidak menjawab. Penonton melihat teks aslinya."],
       unsupported: ["Browser ini belum bisa mengenali suara", "Buka acara ini di Google Chrome di laptop: tutup halaman ini, masuk dengan akun yang sama di Chrome, lalu buka acaranya."],
       refused: ["Mesin suara berhenti", "Sambungan ditolak. Coba lagi, atau hubungi pengelola Katagonia Live."],

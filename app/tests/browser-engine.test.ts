@@ -165,4 +165,34 @@ describe("mymemory", () => {
     reply({ responseStatus: "403", responseData: { translatedText: "INVALID LANGUAGE PAIR" } });
     await expect(get()).rejects.not.toBeInstanceOf(QuotaError);
   });
+
+  it("memakai mikrofon pilihan di setiap sesi, dan memberi tahu saat kabelnya dicabut", async () => {
+    const track = { stop: vi.fn(), readyState: "live", onended: null as null | (() => void) };
+    const asked: unknown[] = [], given: unknown[] = [];
+    vi.stubGlobal("localStorage", { getItem: () => JSON.stringify({ id: "mixer", label: "Mixer" }) });
+    vi.stubGlobal("navigator", {
+      onLine: true, userAgentData: { mobile: false, brands: [{ brand: "Chromium", version: "140" }] },
+      mediaDevices: { getUserMedia: async (o: { audio: { deviceId?: unknown } }) => { asked.push(o.audio.deviceId); return { getTracks: () => [track] }; } },
+    });
+    const start = vi.spyOn(Fake.prototype, "start").mockImplementation(function (this: Fake, ...args: unknown[]) { given.push(args[0]); setTimeout(() => this.onstart?.(), 10); });
+    const { states } = run(null);
+    await tick(2000);
+    now().onend!();
+    await tick();
+    expect(asked).toEqual([{ exact: "mixer" }]);
+    expect(given).toEqual([track, track]);
+    expect(track.stop).not.toHaveBeenCalled();
+    track.onended!();
+    expect(states.at(-1)).toBe("missing");
+    expect(track.stop).toHaveBeenCalled();
+    start.mockRestore();
+  });
+  it("mengabaikan pilihan di browser yang belum bisa, supaya yang dicek sama dengan yang dipakai", async () => {
+    const asked: unknown[] = [];
+    vi.stubGlobal("localStorage", { getItem: () => JSON.stringify({ id: "mixer", label: "Mixer" }) });
+    vi.stubGlobal("navigator", { onLine: true, mediaDevices: { getUserMedia: async (o: { audio: { deviceId?: unknown } }) => { asked.push(o.audio.deviceId); return { getTracks: () => [{ stop() {} }] }; } } });
+    run(null);
+    await tick();
+    expect(asked).toEqual([undefined]);
+  });
 });

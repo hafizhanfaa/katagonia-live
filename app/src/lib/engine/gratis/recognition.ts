@@ -9,7 +9,7 @@ export type Recognition = {
   onend: (() => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onresult: ((e: { results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
-  start(): void;
+  start(track?: MediaStreamTrack): void;
   stop(): void;
   abort(): void;
 };

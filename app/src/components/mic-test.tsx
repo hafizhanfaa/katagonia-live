@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { MicrophonePicker } from "./microphone-picker";
 import { useUi } from "./ui-text";
-import { loudness, type MicError, openMicrophone } from "@/lib/microphone";
+import type { Voice } from "@/lib/engine/types";
+import { loudness, type MicError, microphoneFor, openMicrophone } from "@/lib/microphone";
 
 type State = "idle" | "asking" | "quiet" | "good" | "denied" | "missing";
 
 /** Mengukur kerasnya suara di laptop ini saja. Tidak ada suara yang dikirim atau disimpan. */
-export function MicTest() {
+export function MicTest({ voice }: { voice: Voice }) {
   const { t } = useUi();
   const [state, setState] = useState<State>("idle");
   const [level, setLevel] = useState(0);
@@ -20,7 +22,7 @@ export function MicTest() {
     const audio = new AudioContext();
     let stream: MediaStream;
     try {
-      stream = await openMicrophone();
+      stream = await openMicrophone(microphoneFor(voice));
     } catch (e) {
       void audio.close();
       return setState((e as MicError).problem);
@@ -44,22 +46,29 @@ export function MicTest() {
       cleanup.current = null;
     };
   }
+  function stop() {
+    cleanup.current?.();
+    setLevel(0);
+    setState("idle");
+  }
   const running = state === "quiet" || state === "good";
   return (
     <div className="stack">
       <p role="status">{t.mic[state]}</p>
+      <MicrophonePicker
+        voice={voice} refresh={running ? "menyala" : "mati"} disabled={state === "asking"}
+        onPick={() => {
+          stop();
+          if (running || state === "missing") void start();
+        }}
+      />
       <div className="meter" role="meter" aria-label={t.mic.level} aria-valuemin={0} aria-valuemax={100} aria-valuenow={level}>
         <i style={{ width: `${level}%` }} />
       </div>
       <div>
         <button
           type="button" className="btn plain" disabled={state === "asking"}
-          onClick={() => {
-            if (!running) return void start();
-            cleanup.current?.();
-            setLevel(0);
-            setState("idle");
-          }}
+          onClick={() => (running ? stop() : void start())}
         >
           {running ? t.mic.done : t.mic.check}
         </button>

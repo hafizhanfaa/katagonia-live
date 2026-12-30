@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { CopyLink } from "@/components/copy-link";
 import { Icon } from "@/components/icons";
 import { useZone } from "@/components/local-time";
+import { MicrophonePicker } from "@/components/microphone-picker";
 import { ReportProblem } from "@/components/report-problem";
 import { useUi } from "@/components/ui-text";
 import { deviceId } from "@/lib/device-id";
@@ -158,7 +159,7 @@ function Running({ event, elapsed, history, url, relay, qr, canOverlay, voice, s
   const [failing, setFailing] = useState(false);
   const [viewers, setViewers] = useState<number | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
-  const [busy, setBusy] = useState<"" | "status" | "end">("");
+  const [busy, setBusy] = useState<"" | "status" | "mic" | "end">("");
   const [error, setError] = useState("");
   const [idle, setIdle] = useState(false);
   const [mic, setMic] = useState<EngineState>({ name: "connecting" });
@@ -352,6 +353,16 @@ function Running({ event, elapsed, history, url, relay, qr, canOverlay, voice, s
     if (action === "resume") engine.current?.start();
   }
 
+  /** Kalimat yang sedang berjalan diselesaikan dulu dengan mikrofon lama. */
+  async function changeMic() {
+    if (status !== "live") return; // mikrofon barunya dipakai saat acara dilanjutkan
+    setBusy("mic");
+    setMic({ name: "connecting" });
+    await engine.current?.stop();
+    engine.current?.start();
+    setBusy("");
+  }
+
   async function end() {
     setBusy("end");
     setError("");
@@ -472,6 +483,7 @@ function Running({ event, elapsed, history, url, relay, qr, canOverlay, voice, s
           <p><strong className="title">{voiceTitle}</strong><br />{voiceText}{mic.name === "refused" && stuck && mic.code ? t.code(mic.code) : ""}</p>
           {stuck && <button className="btn plain" onClick={() => engine.current?.start()}>{t.retry}</button>}
         </div>
+        {voice !== "sample" && <div className="op-mic"><MicrophonePicker voice={voice} refresh={mic.name} disabled={busy !== ""} up onPick={changeMic} /></div>}
         {error && <p className="notice error push" role="alert">{error}</p>}
         {idle && (
           <div className="notice warn row push" role="alert">

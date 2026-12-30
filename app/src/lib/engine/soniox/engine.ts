@@ -1,5 +1,5 @@
 import type { AudioSource, AudioSourceHandlers, Recording } from "@soniox/client";
-import { MicError, openMicrophone } from "@/lib/microphone";
+import { MicError, microphoneFor, openMicrophone } from "@/lib/microphone";
 import { CaptionAssembler, type Finished } from "./captions";
 import type { SpeechGrant } from "./session";
 import type { CaptionEngine, EngineHandlers } from "../types";
@@ -97,7 +97,7 @@ export class SonioxEngine implements CaptionEngine {
 
   private async open(round: number) {
     try {
-      const [{ SonioxClient }, stream] = await Promise.all([import("@soniox/client"), this.stream ?? openMicrophone()]);
+      const [{ SonioxClient }, stream] = await Promise.all([import("@soniox/client"), this.stream ?? openMicrophone(microphoneFor("soniox"))]);
       if (round !== this.round) {
         if (stream !== this.stream) stream.getTracks().forEach((t) => t.stop());
         return;

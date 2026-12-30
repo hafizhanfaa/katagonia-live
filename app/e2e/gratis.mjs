@@ -97,6 +97,35 @@ async function free() {
   await op.text("Mikrofon menyala");
   const before = await op.js(`document.querySelectorAll(".lines .line:not(.now)").length`);
   await op.until(lines(before + 2));
+
+  // Ganti mikrofon di tengah acara, kabelnya dicabut, lalu kembali ke bawaan.
+  const mics = `window.tiruan.tracks`, picker = "Mikrofon";
+  equal(new Set(await op.js(mics)).size === 1 && (await op.js(mics))[0], "bawaan", "tanpa pilihan, browser membuka mikrofonnya sendiri");
+  const pick = async (option) => { await op.click("combobox", picker); await op.click("option", option); };
+  await op.click("combobox", picker);
+  await op.shot("56-pilih-mikrofon");
+  equal(await op.js(`(() => { const r = document.querySelector(".op-mic ul").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()`), true, "daftar mikrofon tidak terpotong");
+  await op.ab("press", "Escape");
+  let have = await op.js(`document.querySelectorAll(".lines .line:not(.now)").length`);
+  await pick("Fake Audio Input 2");
+  await op.until(`${mics}.at(-1) === "Fake Audio Input 2"`);
+  await op.until(lines(have + 5)); // melewati sesi yang ditutup browser
+  equal(await op.js(`${mics}.at(-1)`), "Fake Audio Input 2", "sesi berikutnya tetap memakai pilihan");
+  await op.js(`(window.tiruan.track.stop(), window.tiruan.track.onended(), true)`);
+  await op.text("Mikrofon tidak terbaca");
+  await op.js(`localStorage.setItem("katagonia-mikrofon", JSON.stringify({ id: "sudah-dicabut", label: "Mixer Lama" })), true`);
+  await op.open(`/acara/${event.id}/langsung`);
+  await op.text("Mikrofon tidak terbaca");
+  await op.text("Tidak tersambung: Mixer Lama");
+  await op.shot("57-mikrofon-dicabut");
+  await op.size(390, 844);
+  equal(await op.js(`document.documentElement.scrollWidth <= innerWidth`), true, "pilihan mikrofon melebar di ponsel");
+  await op.size(1440, 900);
+  await pick("Bawaan laptop");
+  await op.text("Mikrofon menyala");
+  equal([await op.js(`${mics}.at(-1)`), await op.js(`localStorage.getItem("katagonia-mikrofon")`)], ["bawaan", null], "kembali ke bawaan");
+  step("ganti mikrofon di tengah acara");
+
   await op.click("button", "Akhiri acara");
   await op.click("button", "Ya, akhiri acara");
   await op.url("**/transkrip");
