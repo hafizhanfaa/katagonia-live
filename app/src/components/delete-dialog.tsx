@@ -11,13 +11,15 @@ type Props = {
   name: string;
   /** Tujuan setelah dihapus. Kosong di daftar, karena barisnya hilang sendiri. */
   then?: string;
+  /** Pencarian yang sedang dibuka, supaya hasilnya tampil lagi setelah dihapus. */
+  search?: string;
   label: string;
   title: string;
   warning: string;
 };
 
 /** Tombol Hapus dengan pertanyaan sekali lagi sebelum datanya benar-benar hilang. */
-export function DeleteDialog({ action, id, name, then, label, title, warning }: Props) {
+export function DeleteDialog({ action, id, name, then, search, label, title, warning }: Props) {
   const { t } = useUi();
   const heading = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -33,6 +35,7 @@ export function DeleteDialog({ action, id, name, then, label, title, warning }: 
         <form action={run} className="actions">
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="then" value={then ?? ""} />
+          <input type="hidden" name="cari" value={search ?? ""} />
           <button type="button" className="btn plain" onClick={() => dialog.current?.close()}>{t.cancel}</button>
           <button className="btn danger" disabled={pending}>{pending ? t.events.removing : t.events.remove}</button>
         </form>

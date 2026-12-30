@@ -35,9 +35,20 @@ try {
   await ops.click("button", "Laporkan masalah");
   await ops.js(`(document.querySelector("dialog.report input[type=file]").scrollIntoView({ block: "center" }), true)`);
   await ops.shot("57-kolom-gambar");
+  await ops.fill("Apa yang terjadi?", "     ");
+  await ops.click("button", "Kirim laporan");
+  await ops.text("Lampirkan gambar masalahnya dulu.");
+  // Gambar besar dari browser sendiri, ditempel seperti tangkapan layar dari papan klip.
+  const paste = (color) => ops.js(`(async () => { const c = document.createElement("canvas"); c.width = 3000; c.height = 1800; const p = c.getContext("2d"); p.fillStyle = "${color}"; p.fillRect(0, 0, 3000, 1800); for (let i = 0; i < 400; i++) { p.fillStyle = "hsl(" + i * 7 + " 70% 60%)"; p.fillRect((i * 151) % 3000, 200 + (i * 97) % 1600, 260, 160); } const b = await new Promise((r) => c.toBlob(r)); const d = new DataTransfer(); d.items.add(new File([b], "layar.png", { type: "image/png" })); document.querySelector("dialog.report textarea").dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true })); return true; })()`);
+  await paste("#ff0000");
+  // Dikirim saat gambarnya masih dikecilkan: isian lima spasi yang ditolak, bukan gambarnya.
+  await ops.click("button", "Kirim laporan");
+  await ops.text("Tulis minimal 5 huruf.");
+  await ops.text("Hapus gambar");
   await ops.fill("Apa yang terjadi?", "Teks macet. Penonton menunggu lama.");
   await ops.click("button", "Kirim laporan");
   await ops.text("Internet terputus. Periksa sambungan");
+  equal(await ops.js(`Boolean(document.querySelector("dialog.report .attached img"))`), true, "gambar tetap ada setelah gagal terkirim");
   await ops.ab("set", "offline", "off");
   const [{ id: owner }] = await rest(`profiles?select=id&name=eq.${encodeURIComponent(name)}`);
   for (let i = 0; ; i++) {
@@ -46,13 +57,13 @@ try {
     if (i > 40) throw new Error(`Catatan internet tidak datang: ${codes}`);
     await new Promise((r) => setTimeout(r, 250));
   }
-  // Gambar besar dari browser sendiri, lalu dilampirkan lewat kolom berkas.
+  // Gambar kedua lewat kolom berkas, lalu langsung dikirim tanpa menunggu dikecilkan.
   const picture = join(tmpdir(), `lapor-${owner}.png`);
-  const drawn = await ops.js(`(() => { const c = document.createElement("canvas"); c.width = 3000; c.height = 1800; const p = c.getContext("2d"); for (let i = 0; i < 400; i++) { p.fillStyle = "hsl(" + i * 7 + " 70% 60%)"; p.fillRect((i * 151) % 3000, (i * 97) % 1800, 260, 160); } return c.toDataURL("image/png"); })()`);
+  const drawn = await ops.js(`document.querySelector("dialog.report .attached img").src`);
   writeFileSync(picture, Buffer.from(drawn.split(",")[1], "base64"));
-  await ops.ab("upload", "dialog.report input[type=file]", picture);
-  await ops.text("Hapus gambar");
   await ops.shot("50-formulir-laporan");
+  await ops.click("button", "Hapus gambar");
+  await ops.ab("upload", "dialog.report input[type=file]", picture);
   await ops.click("button", "Kirim laporan");
   await ops.text("terkirim. Terima kasih.");
   equal(await ops.js(`document.querySelectorAll("dialog.report textarea").length`), 0, "formulir tertutup setelah terkirim");
@@ -131,6 +142,34 @@ try {
   equal((await rest(`reports?select=status&id=eq.${id}`))[0].status, "done", "status laporan");
   step("admin membaca laporan dan mengubah statusnya");
 
+  // Pencarian menemukan laporan yang sudah selesai, dan hasilnya tetap terbuka setelah statusnya diubah.
+  const found = () => boss.js(`[...document.querySelectorAll(".tickets > li > h2")].map((h) => Number(h.innerText.match(/\\d+/)[0]))`);
+  const hunt = async (words, wanted) => {
+    await boss.fill("Cari isi, acara, akun, atau nomor", words);
+    await boss.click("button", "Cari");
+    await boss.until(`new URL(location).searchParams.get("cari") === ${JSON.stringify(words)} && document.querySelector(".capped")?.innerText.includes(${JSON.stringify(words)})`);
+    if (wanted) equal(await found(), wanted, `hasil pencarian ${words}`);
+  };
+  await hunt(name, [fromPhone, id]);
+  await boss.shot("59-cari-laporan");
+  await hunt(`#${id}`);
+  equal((await found()).includes(id), true, "mencari nomor laporan");
+  await hunt("tidak ada yang cocok %_", []);
+  await boss.text("Tidak ada laporan yang cocok");
+  await hunt(name, [fromPhone, id]);
+  await boss.js(`([...document.querySelectorAll(".tickets h2 a")].find((a) => a.innerText.startsWith("Nomor ${id}:")).click(), true)`);
+  await boss.until(`location.search.includes("nomor=${id}")`);
+  await boss.click("button", "Kerjakan lagi");
+  await boss.until(`[...document.querySelectorAll(".report-end .btn")].some((b) => b.innerText === "Tandai selesai")`);
+  equal([await found(), (await rest(`reports?select=status&id=eq.${id}`))[0].status], [[fromPhone, id], "working"], "hasil pencarian setelah status diubah");
+  await boss.click("button", "Tandai selesai");
+  await boss.until(`[...document.querySelectorAll(".report-end .btn")].some((b) => b.innerText === "Kerjakan lagi")`);
+  await boss.click("link", "Tampilkan semua laporan");
+  await boss.until(`location.pathname + location.search === "/laporan"`);
+  step("admin mencari laporan di semua status");
+
+  await boss.open(`/laporan?lihat=selesai&nomor=${id}`);
+  await boss.text(`Nomor ${id}: Teks macet.`);
   const left = () => rest(`reports?select=id&id=eq.${id}`);
   const end = `document.querySelector('.report-end')`;
   await boss.click("button", "Hapus laporan");
@@ -160,7 +199,7 @@ try {
   await guest.fill("Confirm password", "Sandi1-kuat-sekali");
   await guest.ab("check", "[name=terms]");
   await guest.click("button", "Create account");
-  await guest.until(`document.querySelector("[role=alert]")`);
+  await guest.text("We can't send email to this address yet");
   const authLogs = () => rest(`system_logs?select=code,detail&code=like.auth.*&saved_at=gte.${since}`);
   for (let i = 0; i < 20 && !(await authLogs()).length; i++) await new Promise((r) => setTimeout(r, 250));
   equal(await authLogs(), [{ code: "auth.register_failed", detail: "email_address_not_authorized" }], "pendaftaran gagal tercatat, salah sandi tidak");

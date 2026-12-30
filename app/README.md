@@ -104,11 +104,13 @@ Teks selalu disimpan di Supabase lebih dulu. Kalau perantaranya mati, teks tetap
 
 ## Laporan masalah dan catatan sistem
 
-Pelanggan menekan **Laporkan masalah** di menu samping atau di layar operator. Mereka boleh melampirkan satu gambar. Penonton menekan **Lapor** di ponselnya, tanpa akun dan tanpa gambar. Admin membaca semuanya di `/laporan`, bersama kemungkinan penyebab dan catatan akun itu 30 menit sebelumnya. Akun lain mendapat 404.
+Pelanggan menekan **Laporkan masalah** di menu samping atau di layar operator. Satu gambar wajib dilampirkan, dipilih dari berkas atau ditempel dengan Ctrl+V. Penonton menekan **Lapor** di ponselnya, tanpa akun dan tanpa gambar. Admin membaca semuanya di `/laporan`, bersama kemungkinan penyebab dan catatan akun itu 30 menit sebelumnya. Akun lain mendapat 404.
 
 Kemungkinan penyebab disusun dari catatan oleh `src/lib/cause.ts`, bukan ditebak AI. Laporan hanya menyebut gangguan yang sempat tercatat.
 
-Gambar dikecilkan di browser menjadi JPEG, lalu disimpan di tabel `report_images`. Isinya bisa memuat teks pidato yang tampak di layar. Hanya admin yang bisa membukanya, dan gambarnya terhapus setelah 30 hari.
+Gambar dikecilkan di browser menjadi JPEG, lalu disimpan di tabel `report_images`. Isinya bisa memuat teks pidato yang tampak di layar. Hanya admin yang bisa membukanya, dan gambarnya terhapus setelah 30 hari. Setiap akun hanya menyimpan 20 gambar terbaru. Laporan lamanya tetap ada tanpa gambar.
+
+Kotak **Cari** di `/laporan` mencari isi laporan, nama acara, nama akun, dan nomor laporan di semua status, paling banyak 100 hasil terbaru.
 
 Admin menghapus laporan lewat **Hapus laporan** di bawah laporannya. Gambarnya ikut terhapus, sedangkan catatan sistemnya tetap ada sampai 30 hari.
 
@@ -143,6 +145,8 @@ Tabel baru yang menyimpan data pelanggan harus memakai `on delete cascade` ke `p
 `e2e` memakai pidato contoh, jadi aplikasinya dijalankan dengan `SAMPLE_VOICE=1 ALLOW_TEST_PLANS=1 npm start`. `npm run e2e:gratis` menguji mesin gratis dengan pengenal suara dan MyMemory tiruan, di port 3003.
 
 `npm run e2e:suara` menguji mikrofon dan mesin suara dengan Soniox tiruan (`e2e/soniox-tiruan.mjs`), jadi tidak butuh kunci dan tidak memakai saldo. Aplikasinya dijalankan sendiri di port 3001 setelah `npm run build`.
+
+`npm run e2e:gangguan` menguji kiriman yang menggantung, layar operator yang dimuat ulang, dan jaringan ponsel yang lemah. Aplikasi harus sudah menyala dengan `SAMPLE_VOICE=1`.
 
 `npm run e2e:siaran` menguji jalur Cloudflare di browser, termasuk saat perantaranya mati. Aplikasi dan perantaranya dijalankan sendiri di port 3004 dan 8787, setelah `npm run build` dan `npm install` di `../siaran`. Tambahkan `-- utama`, `-- sepi`, atau `-- mati` untuk satu bagian saja.
 

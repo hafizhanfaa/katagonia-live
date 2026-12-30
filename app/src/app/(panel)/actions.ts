@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { authMessage } from "@/lib/auth-rules";
 import { getAccount, isAdmin } from "@/lib/data";
 import { dbMessage } from "@/lib/errors";
+import { searchText } from "@/lib/search-text";
 import { adminClient, checkPassword, serverClient } from "@/lib/supabase/server";
 import type { Lang } from "@/lib/types";
 import { UI, UI_COOKIE, uiLang } from "@/lib/ui";
@@ -120,6 +121,11 @@ export async function saveLanguage(_: FormState, form: FormData): Promise<FormSt
 }
 
 const REPORT_TAB = { new: "baru", working: "dikerjakan", done: "selesai" };
+/** Kembali ke hasil pencarian kalau laporannya dibuka dari sana. */
+const reportsPage = (form: FormData, tab: string, open?: number) => {
+  const cari = searchText(form.get("cari"));
+  return `/laporan?${new URLSearchParams({ ...(cari ? { cari } : { lihat: tab }), ...(open && { nomor: String(open) }) })}`;
+};
 
 /** Database menolak perubahan dari akun yang bukan admin. */
 export async function setReportStatus(form: FormData): Promise<void> {
@@ -130,7 +136,7 @@ export async function setReportStatus(form: FormData): Promise<void> {
   const db = await serverClient();
   const { error } = await db.from("reports").update({ status }).eq("id", id);
   if (error) throw error;
-  redirect(`/laporan?lihat=${REPORT_TAB[status as keyof typeof REPORT_TAB]}&nomor=${id}`);
+  redirect(reportsPage(form, REPORT_TAB[status as keyof typeof REPORT_TAB], id));
 }
 
 /** Gambarnya ikut terhapus. Catatan sistem milik akunnya tetap ada sampai 30 hari. */
@@ -140,7 +146,7 @@ export async function deleteReport(_: FormState, form: FormData): Promise<FormSt
   const { error } = await db.from("reports").delete().eq("id", Number(form.get("id")));
   if (error) return { error: dbMessage(error, t) };
   const tab = text(form, "then");
-  redirect(Object.values(REPORT_TAB).includes(tab) ? `/laporan?lihat=${tab}` : "/laporan");
+  redirect(reportsPage(form, Object.values(REPORT_TAB).includes(tab) ? tab : REPORT_TAB.new));
 }
 
 /** Mode uji: mengaktifkan paket tanpa bayar. Mati kecuali ALLOW_TEST_PLANS=1. */
