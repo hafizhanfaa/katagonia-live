@@ -59,6 +59,21 @@ try {
   }
   if (card.includes("@") || card.includes("Acara Bermasalah")) throw new Error(`Laporan memuat email atau judul acara: ${card}`);
   await boss.shot("51-laporan-masuk");
+
+  // Kode galat yang sama bisa berulang di hari dan akun lain. Hanya yang dekat dengan laporan ini yang boleh ikut.
+  const digest = String(Date.now()), sentAt = Date.parse((await rest(`reports?select=created_at&id=eq.${id}`))[0].created_at);
+  const at = (minutes) => new Date(sentAt + minutes * 60_000).toISOString();
+  await rest("system_logs", "POST", [
+    { owner_id: owner, code: "page.broken", detail: digest, at: at(-1) },
+    { owner_id: null, code: "server.error", detail: `${digest},Error,42501,/dekat`, at: at(-1) },
+    { owner_id: null, code: "server.error", detail: `${digest},Error,42501,/dua-hari-lalu`, at: at(-2880) },
+    { owner_id: null, code: "server.error", detail: `${digest},Error,42501,/sesudahnya`, at: at(5) },
+    { owner_id: null, code: "server.error", detail: "1,Error,42501,/kode-lain", at: at(-1) },
+  ]);
+  await boss.open(`/laporan?lihat=baru&nomor=${id}`);
+  await boss.text("Galat di server");
+  equal(await boss.js(`[...document.querySelectorAll(".tickets .logs li")].filter((l) => l.innerText.includes("Galat di server")).map((l) => l.innerText.match(/\\/[a-z-]+/)[0])`), ["/dekat"], "galat server di laporan");
+  step("hanya galat yang berkaitan yang ikut di laporan");
   await boss.click("button", "Mulai kerjakan");
   await boss.url("**/laporan?lihat=dikerjakan*");
   await boss.text(`Nomor ${id}: Teks macet.`);

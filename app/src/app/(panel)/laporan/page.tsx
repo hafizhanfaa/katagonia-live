@@ -27,14 +27,12 @@ function heading(body: string) {
 /** Catatan akun pelapor sebelum laporannya, ditambah penyebab di server kalau ada halaman yang gagal dibuka. */
 async function logsFor(report: Report): Promise<LogRow[]> {
   const db = await serverClient();
-  const sentAt = Date.parse(report.created_at);
-  const { data, error } = await db.from("system_logs").select(LOG_COLUMNS).eq("owner_id", report.owner_id)
-    .gte("at", new Date(sentAt - BEFORE_MS).toISOString()).lte("at", report.created_at).order("at").limit(200).returns<LogRow[]>();
+  const newest = () => db.from("system_logs").select(LOG_COLUMNS).lte("at", report.created_at)
+    .gte("at", new Date(Date.parse(report.created_at) - BEFORE_MS).toISOString()).order("at", { ascending: false });
+  const { data, error } = await newest().eq("owner_id", report.owner_id).limit(200).returns<LogRow[]>();
   if (error) throw error;
   const digests = data.filter((l) => l.code === "page.broken" && /^\d+$/.test(l.detail ?? "")).map((l) => `detail.like."${l.detail},*"`);
-  if (!digests.length) return data;
-  const causes = await db.from("system_logs").select(LOG_COLUMNS).is("owner_id", null)
-    .or(digests.join(",")).limit(20).returns<LogRow[]>();
+  const causes = digests.length ? await newest().is("owner_id", null).or(digests.join(",")).limit(20).returns<LogRow[]>() : { data: [], error: null };
   if (causes.error) throw causes.error;
   return [...data, ...causes.data].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }

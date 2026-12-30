@@ -140,6 +140,13 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
     going.current = true;
     onLost();
   }, [onLost]);
+  const reachable = useRef(true);
+  /** Wi-Fi yang tersambung tanpa internet hanya terlihat dari kiriman yang gagal, bukan dari `navigator.onLine`. */
+  const reached = useCallback((now: boolean) => {
+    if (now === reachable.current) return;
+    reachable.current = now;
+    log(now ? "net.online" : "net.offline", { event: event.id });
+  }, [event.id]);
   const [status, setStatus] = useState<EventStatus>(event.status);
   const [lines, setLines] = useState<Line[]>(history);
   const [interim, setInterim] = useState<Caption | null>(null);
@@ -182,6 +189,7 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
       const { data, error } = await db.rpc("add_segment", {
         p_event: event.id, p_client: id, p_source: caption.source, p_target: caption.target, p_duration_ms: durationMs, p_operator: deviceId("katagonia-operator-id"),
       });
+      reached(!error || Boolean(error.code)); // berkode berarti server menjawab
       if (!error) {
         refusal = "";
         nextSeq = (data as number) + sending.size; // nomor pasti dari server
@@ -351,12 +359,7 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
   useEffect(() => {
     if (real && micCode !== "voice.connecting") log(micCode, { detail: micDetail, event: event.id });
   }, [real, micCode, micDetail, event.id]);
-  const wasOffline = useRef(false);
-  useEffect(() => {
-    if (online === !wasOffline.current) return;
-    wasOffline.current = !online;
-    log(online ? "net.online" : "net.offline", { event: event.id });
-  }, [online, event.id]);
+  useEffect(() => reached(online), [online, reached]);
   const [voiceTitle, voiceText] = cut && !stuck ? t.offline : status !== "live" ? [t.pausedTitle, t.pausedText]
     : real ? t.engine[mic.name]
     : [t.sampleTitle, t.sampleText];
