@@ -15,7 +15,7 @@ export default {
     const { pathname, searchParams } = new URL(request.url);
     if (Date.now() > Date.parse(env.SAMPAI)) return new Response("Uji ini sudah selesai.", { status: 410 });
     if (pathname === "/") return new Response(page, { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" } });
-    const room = env.ACARA.getByName("uji");
+    const room = env.ACARA.getByName("uji-asia", { locationHint: "apac-se" });
     if (pathname === "/jumlah") return Response.json({ penonton: await room.jumlah() });
     if (pathname !== "/ws" || request.headers.get("upgrade") !== "websocket") return new Response("Tidak ditemukan", { status: 404 });
     const key = searchParams.get("kunci");

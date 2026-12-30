@@ -52,6 +52,7 @@ export default {
     }
     const headers = new Headers(request.headers);
     headers.set("x-peran", token ? "operator" : "penonton");
-    return env.ACARA.getByName(code).fetch(new Request(request, { headers }));
+    // Tanpa petunjuk ini, ruang dibuat dekat orang pertama yang masuk dan tidak bisa pindah.
+    return env.ACARA.getByName(code, { locationHint: "apac-se" }).fetch(new Request(request, { headers }));
   },
 };
