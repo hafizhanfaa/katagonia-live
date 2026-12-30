@@ -1,7 +1,7 @@
 // Alur lengkap di browser sungguhan memakai agent-browser (Vercel).
 // Butuh: Supabase lokal, aplikasi di BASE, dan ALLOW_TEST_PLANS=1.
 import { randomUUID } from "node:crypto";
-import { activationLink, BASE, browser, equal, register, stamp, status, step } from "./alat.mjs";
+import { activationLink, BASE, browser, equal, register, signIn, stamp, status, step } from "./alat.mjs";
 
 async function createEvent(b, title) {
   await b.open("/acara/baru");
@@ -18,9 +18,9 @@ const plan = async (b, name) => {
 };
 
 const op = browser("op"), hp = browser("hp"), led = browser("led"), obs = browser("obs"), other = browser("lain");
-const net = browser("net"), phone = browser("hp2"), late = browser("hp3");
+const net = browser("net"), phone = browser("hp2"), late = browser("hp3"), second = browser("laptop2");
 const en = browser("en");
-const all = [op, hp, led, obs, other, net, phone, late, en];
+const all = [op, hp, led, obs, other, net, phone, late, second, en];
 
 async function mainFlow() {
   await op.size(1440, 900);
@@ -205,8 +205,19 @@ const texts = (b, selector) => b.js(`[...document.querySelectorAll("${selector}"
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function networkFlow() {
-  const { email } = await register(net, "tono", true);
+  const account = await register(net, "tono", true);
+  const { email } = account;
   await plan(net, "Starter");
+
+  await net.open("/acara/baru");
+  await net.fill("Nama acara", "Acara Tanpa Internet");
+  await net.ab("set", "offline", "on");
+  await net.click("button", "Simpan dan lanjut");
+  await net.text("Internet terputus. Periksa sambungan");
+  equal(await net.js(`document.querySelector("[name=title]").value`), "Acara Tanpa Internet", "isian tetap ada saat internet putus");
+  await net.ab("set", "offline", "off");
+  step("menyimpan acara tanpa internet tidak menghilangkan isian");
+
   const event = await createEvent(net, "Acara Jaringan");
   await phone.open(`/a/${event.code}`);
   await phone.text("This event is being transcribed");
@@ -223,7 +234,9 @@ async function networkFlow() {
 
   await net.ab("set", "offline", "on");
   await net.text("Internet terputus");
-  await pause(3500);
+  await net.js(`window.berkedip = 0, new MutationObserver(() => { if (!document.querySelector(".op-foot").innerText.includes("Internet terputus")) window.berkedip++; }).observe(document.querySelector(".op-foot"), { subtree: true, childList: true, characterData: true }), true`);
+  await pause(5000);
+  equal(await net.js(`window.berkedip`), 0, "peringatan internet tidak berkedip");
   await net.ab("set", "offline", "off");
   await net.until(`!document.body.innerText.includes("Internet terputus")`);
   step("ponsel dan operator putus lalu tersambung lagi");
@@ -231,14 +244,40 @@ async function networkFlow() {
   // Tombol Kembali tidak boleh memakai data lama.
   await phone.shot("40-ponsel-tamu-asing");
   const seen = await phone.js(count);
-  await net.ab("back");
-  await net.url(`**/acara/${event.id}`);
-  await net.ab("forward");
+  await net.js(`history.back(), true`);
+  await net.text("Keluar dari acara?");
+  await net.shot("41-keluar-dari-acara");
+  await net.click("button", "Tetap di sini");
   await net.url("**/langsung");
+  await phone.until(`${count} > ${seen}`);
+  await net.js(`history.back(), true`);
+  await net.text("Keluar dari acara?");
+  await net.click("button", "Keluar");
+  await net.url("**/dashboard");
+  await net.text("Sedang berlangsung");
+  await net.click("link", "Buka acara");
+  await net.url("**/langsung");
+  await net.open(`/acara/${event.id}/langsung`);
+  await net.until(`document.querySelector(".lines .line")`);
   await phone.until(`${count} > ${seen}`);
   await phone.until(`document.querySelector(".view-now")`); // kata demi kata tetap jalan
   equal((await net.js(`document.querySelectorAll(".lines .line").length`)) > seen, true, "teks operator lengkap setelah Kembali");
-  step("tombol Kembali dan Maju di layar operator");
+  step("tombol Kembali di layar operator bertanya dulu");
+
+  await signIn(second, account.email, account.password, "/masuk");
+  await second.url("**/dashboard");
+  await second.open(`/acara/${event.id}/langsung`);
+  await second.text("Acara ini sedang dijalankan di laptop lain");
+  await second.shot("42-laptop-lain");
+  await second.click("button", "Ambil alih di sini");
+  await second.until(`document.querySelector(".op-main")`);
+  await net.text("Acara ini sedang dijalankan di laptop lain");
+  const moved = await phone.js(count);
+  await phone.until(`${count} > ${moved}`);
+  await net.click("button", "Ambil alih di sini");
+  await net.until(`document.querySelector(".op-main")`);
+  await second.text("Acara ini sedang dijalankan di laptop lain");
+  step("hanya satu laptop yang mengirim teks");
 
   await rest("event_viewers", "POST", Array.from({ length: 100 }, () => ({ event_id: event.id, viewer_id: randomUUID() })));
   await late.open(`/a/${event.code}`);

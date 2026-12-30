@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { Back } from "@/components/back";
 import { DeleteEvent } from "@/components/delete-event";
+import { Period } from "@/components/local-time";
 import { getEvent, getSegments } from "@/lib/data";
-import { clock, dateText, duration, langPair, timeText } from "@/lib/format";
+import { clock, duration, langPair } from "@/lib/format";
 import { getUi, pageTitle } from "@/lib/ui/server";
 
 export const generateMetadata = pageTitle((t) => t.menu.transcripts);
@@ -21,7 +22,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <div>
           <h1>{event.title}</h1>
           <p>
-            {t.transcripts.period(dateText(event.started_at!, lang), timeText(event.started_at!, lang), timeText(event.ended_at!, lang))} {duration(event.active_seconds, lang)}, {langPair(event.source_lang, event.target_lang, lang)}
+            <Period from={event.started_at!} to={event.ended_at!} /> {duration(event.active_seconds, lang)}, {langPair(event.source_lang, event.target_lang, lang)}
             {event.speaker_name && t.transcripts.speaker(event.speaker_name)}
           </p>
         </div>

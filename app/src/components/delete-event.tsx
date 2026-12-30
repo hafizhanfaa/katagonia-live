@@ -2,6 +2,7 @@
 
 import { useActionState, useId, useRef } from "react";
 import { deleteEvent } from "@/app/(panel)/actions";
+import { guarded } from "@/lib/form-action";
 import { useUi } from "./ui-text";
 
 type Props = {
@@ -18,7 +19,7 @@ export function DeleteEvent({ id, name, then, label, title, warning }: Props) {
   const { t } = useUi();
   const heading = useId();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [state, run, pending] = useActionState(deleteEvent, {});
+  const [state, run, pending] = useActionState(guarded(deleteEvent, t), {});
   return (
     <div>
       <button type="button" className="link danger" onClick={() => dialog.current?.showModal()}>{label}<span className="sr"> {name}</span></button>

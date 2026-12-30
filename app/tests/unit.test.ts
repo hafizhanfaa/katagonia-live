@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SAMPLE_SPEECH, SampleEngine } from "@/lib/engine/sample";
 import { authMessage, emailRule, nameRule, newPasswordRule, passwordScore } from "@/lib/auth-rules";
-import { clock, duration, srtTime } from "@/lib/format";
+import { clock, dateText, duration, srtTime, timeText, zoneName } from "@/lib/format";
 import { UI } from "@/lib/ui";
 import { SendQueue } from "@/lib/send-queue";
 import { srt } from "@/lib/srt";
@@ -17,6 +17,14 @@ describe("format", () => {
     expect(duration(7260, "id")).toBe("2 jam 1 menit");
     expect([duration(0, "en"), duration(60, "en"), duration(7260, "en")]).toEqual(["0 minutes", "1 minute", "2 hours 1 minute"]);
     expect(srtTime(62_345)).toBe("00:01:02,345");
+  });
+  it("menulis jam menurut zona waktu perangkat", () => {
+    const at = "2026-12-30T18:30:00Z";
+    const show = (zone: string) => [dateText(at, "id", zone), timeText(at, "id", zone), zoneName(zone)];
+    expect(show("Asia/Jakarta")).toEqual(["31 Des 2026", "01.30", "WIB"]);
+    expect(show("Asia/Makassar")).toEqual(["31 Des 2026", "02.30", "WITA"]);
+    expect(show("Asia/Jayapura")).toEqual(["31 Des 2026", "03.30", "WIT"]);
+    expect(show("Europe/London")[1]).toBe("18.30");
   });
 });
 
@@ -59,6 +67,19 @@ describe("antrean kirim", () => {
     [1, 2, 3].forEach((n) => q.push(n));
     expect(await q.drained(1000)).toBe(true);
     expect(sent).toEqual([1, 2, 3]);
+  });
+  it("tetap melapor terputus sampai ada yang benar-benar terkirim", async () => {
+    let online = false;
+    const reports: boolean[] = [];
+    const q = new SendQueue<number>(async () => (online ? "ok" : "retry"), (_, failing) => reports.push(failing), 5);
+    q.push(1);
+    await new Promise((r) => setTimeout(r, 12));
+    reports.length = 0;
+    q.push(2);
+    expect(reports).toEqual([true]);
+    online = true;
+    expect(await q.drained(1000)).toBe(true);
+    expect(reports.at(-1)).toBe(false);
   });
   it("melapor kalau belum terkirim sampai batas waktu", async () => {
     const q = new SendQueue<number>(async () => "retry", undefined, 5);

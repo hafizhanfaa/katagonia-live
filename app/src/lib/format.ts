@@ -1,7 +1,7 @@
 import type { Lang } from "./types";
 import { UI, type UiLang } from "./ui";
 
-const TZ = "Asia/Jakarta";
+export const WIB = "Asia/Jakarta";
 
 export function clock(totalSeconds: number): string {
   const s = Math.max(0, Math.floor(totalSeconds));
@@ -21,11 +21,15 @@ export function duration(seconds: number, ui: UiLang): string {
 
 const LOCALE: Record<UiLang, string> = { id: "id-ID", en: "en-GB" };
 
-export const dateText = (iso: string, ui: UiLang) =>
-  new Intl.DateTimeFormat(LOCALE[ui], { day: "numeric", month: "short", year: "numeric", timeZone: TZ }).format(new Date(iso));
+export const dateText = (iso: string, ui: UiLang, timeZone = WIB) =>
+  new Intl.DateTimeFormat(LOCALE[ui], { day: "numeric", month: "short", year: "numeric", timeZone }).format(new Date(iso));
 
-export const timeText = (iso: string, ui: UiLang) =>
-  new Intl.DateTimeFormat(LOCALE[ui], { hour: "2-digit", minute: "2-digit", timeZone: TZ }).format(new Date(iso));
+export const timeText = (iso: string, ui: UiLang, timeZone = WIB) =>
+  new Intl.DateTimeFormat(LOCALE[ui], { hour: "2-digit", minute: "2-digit", timeZone }).format(new Date(iso));
+
+/** WIB, WITA, atau WIT. Di luar Indonesia misalnya GMT+8. */
+export const zoneName = (timeZone: string) =>
+  new Intl.DateTimeFormat("id-ID", { timeZone, timeZoneName: "short" }).formatToParts().find((p) => p.type === "timeZoneName")!.value;
 
 export const langPair = (source: Lang, target: Lang | null, ui: UiLang) => {
   const { lang, pair } = UI[ui];
