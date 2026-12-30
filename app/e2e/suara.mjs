@@ -1,6 +1,7 @@
 // Mesin suara di browser sungguhan: mikrofon tiruan Chrome dan Soniox tiruan.
 // Menjalankan aplikasinya sendiri di port 3001. Butuh Supabase lokal dan `npm run build`.
 import { spawn } from "node:child_process";
+import path from "node:path";
 import { fakeSoniox, SPEECH } from "./soniox-tiruan.mjs";
 
 const PORT = 3001, SONIOX = 4010, KEY = "kunci-utama-rahasia";
@@ -19,7 +20,7 @@ const app = spawn("node_modules/.bin/next", ["start", "-p", String(PORT)], {
 for (let i = 0; i < 40 && !(await fetch(BASE).catch(() => null)); i++) await new Promise((r) => setTimeout(r, 250));
 
 const MIC = ",--use-fake-device-for-media-stream,--use-fake-ui-for-media-stream";
-const op = browser("suara", MIC), hp = browser("suara-hp"), no = browser("tolak", ",--use-fake-device-for-media-stream,--deny-permission-prompts"), lain = browser("lain-suara");
+const op = browser("suara", MIC, ["--init-script", path.resolve("e2e/catat-mikrofon.js")]), hp = browser("suara-hp"), no = browser("tolak", ",--use-fake-device-for-media-stream,--deny-permission-prompts"), lain = browser("lain-suara");
 const lines = (n) => `document.querySelectorAll(".lines .line:not(.now)").length >= ${n}`;
 const call = (id) => `fetch("/acara/${id}/suara", { method: "POST", redirect: "manual" }).then(async (r) => [r.status, await r.text()])`;
 
@@ -51,6 +52,11 @@ async function voice() {
   await op.click("button", "Cek mikrofon");
   await op.text("Suara terdengar");
   equal(await op.js(`+document.querySelector("[role=meter]").getAttribute("aria-valuenow") > 0`), true, "bar mikrofon naik");
+  await op.click("combobox", "Mikrofon");
+  await op.shot("42-pilih-mikrofon");
+  await op.click("option", "Fake Audio Input 1");
+  await op.text("Suara terdengar"); // pengecekan langsung diulang dengan mikrofon baru
+  equal(await op.js(`window.__mikrofon.at(-1)`), "Fake Audio Input 1", "mikrofon pilihan yang dicek");
   await op.click("button", "Selesai mengecek");
   equal((await op.js(call(event.id)))[0], 409, "acara belum mulai tidak mendapat izin");
   step("cek mikrofon");
@@ -58,6 +64,7 @@ async function voice() {
   await op.click("button", "Mulai acara");
   await op.url("**/langsung");
   await op.text("Mikrofon menyala");
+  equal(await op.js(`window.__mikrofon.at(-1)`), "Fake Audio Input 1", "acara memakai mikrofon yang dicek");
   await hp.open(`/a/${event.code}`);
   await op.until(lines(2 * SPEECH.length));
   const pairs = await op.js(`[...document.querySelectorAll(".lines .line:not(.now)")].slice(0, ${2 * SPEECH.length}).map((l) => [...l.querySelectorAll("p")].map((p) => p.textContent))`);

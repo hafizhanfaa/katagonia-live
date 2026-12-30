@@ -2,17 +2,24 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
-type Props = { name: string; label: string; options: { value: string; label: string }[]; defaultValue: string };
+type Props = {
+  label: string;
+  options: { value: string; label: string }[];
+  disabled?: boolean;
+  /** Daftarnya terbuka ke atas, untuk isian di tepi bawah layar. */
+  up?: boolean;
+} & ({ name: string; defaultValue: string } | { value: string; onChange: (value: string) => void });
 
 /**
  * Dropdown dengan gaya sendiri, karena daftar bawaan browser tidak bisa diberi gaya di semua browser.
  * Cara kerja papan ketiknya mengikuti pola "select-only combobox" dari W3C.
  */
-export function Select({ name, label, options, defaultValue }: Props) {
+export function Select({ label, options, disabled, up, ...field }: Props) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
-  const [value, setValue] = useState(defaultValue);
+  const [inner, setInner] = useState("name" in field ? field.defaultValue : "");
+  const value = "name" in field ? inner : field.value;
   const [open, setOpen] = useState(false);
   const chosen = Math.max(0, options.findIndex((o) => o.value === value));
   const [active, setActive] = useState(chosen);
@@ -26,11 +33,12 @@ export function Select({ name, label, options, defaultValue }: Props) {
     setOpen(true);
   }
   function choose(at: number) {
-    setValue(options[at].value);
     setOpen(false);
+    if ("name" in field) setInner(options[at].value);
+    else if (options[at].value !== value) field.onChange(options[at].value);
   }
   function onKeyDown(e: React.KeyboardEvent) {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (disabled || e.ctrlKey || e.metaKey || e.altKey) return;
     const last = options.length - 1;
     const move: Record<string, number> = { ArrowDown: Math.min(active + 1, last), ArrowUp: Math.max(active - 1, 0), Home: 0, End: last };
     if (e.key === "Tab") return open ? choose(active) : undefined;
@@ -54,11 +62,11 @@ export function Select({ name, label, options, defaultValue }: Props) {
   return (
     <div className="field">
       <span className="label" id={`${id}-nama`} onClick={() => box.current?.focus()}>{label}</span>
-      <div className="select">
+      <div className={up ? "select up" : "select"}>
         <div
           ref={box} className="input" role="combobox" tabIndex={0} aria-labelledby={`${id}-nama`}
-          aria-expanded={open} aria-controls={`${id}-daftar`} aria-activedescendant={open ? `${id}-${active}` : undefined}
-          onClick={() => (open ? setOpen(false) : show())} onKeyDown={onKeyDown} onBlur={() => setOpen(false)}
+          aria-expanded={open} aria-disabled={disabled} aria-controls={`${id}-daftar`} aria-activedescendant={open ? `${id}-${active}` : undefined}
+          onClick={() => { if (!disabled) return open ? setOpen(false) : show(); }} onKeyDown={onKeyDown} onBlur={() => setOpen(false)}
         >
           {options[chosen].label}
         </div>
@@ -73,7 +81,7 @@ export function Select({ name, label, options, defaultValue }: Props) {
           ))}
         </ul>
       </div>
-      <input type="hidden" name={name} value={value} />
+      {"name" in field && <input type="hidden" name={field.name} value={value} />}
     </div>
   );
 }

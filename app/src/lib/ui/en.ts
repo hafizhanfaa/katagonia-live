@@ -65,8 +65,10 @@ export const en: Text = {
     quiet: "The microphone is on, but there is no sound yet. Try speaking.",
     good: "Sound detected. The microphone is ready.",
     denied: "The browser blocked microphone access. Allow it from the icon next to the site address, then try again.",
-    missing: "The microphone was not found or is in use by another app. Check the cable and the laptop's sound settings, then try again.",
+    missing: "The microphone was not found or is in use by another app. Check the cable and the laptop's sound settings, or choose another microphone, then try again.",
     level: "Sound level", check: "Check microphone", done: "Finish checking",
+    pick: "Microphone", standard: "Laptop default", gone: (name) => `Not connected: ${name}`,
+    cannotPick: "This browser uses the laptop's default microphone. To choose one here, use the latest Chrome or Edge on a laptop.",
   },
 
   live: {
@@ -94,7 +96,7 @@ export const en: Text = {
       listening: ["The microphone is on", "The speaker's words are being turned into text. Keep this page open."],
       reconnecting: ["Lost the connection to the speech engine", "Reconnecting. Words spoken in the meantime may not be recorded."],
       denied: ["Microphone access is not allowed yet", "The browser blocked microphone access. Allow it from the icon next to the site address, then try again."],
-      missing: ["The microphone cannot be read", "The microphone was not found or is in use by another app. Check the cable and the laptop's sound settings, then try again."],
+      missing: ["The microphone cannot be read", "The microphone was not found or is in use by another app. Check the cable and the laptop's sound settings, or choose another microphone, then try again."],
       untranslated: ["The microphone is on, translation has stopped", "Today's free translation allowance has run out, or the service is not responding. The audience sees the original text."],
       unsupported: ["This browser cannot recognize speech yet", "Open this event in Google Chrome on a laptop: close this page, log in with the same account in Chrome, then open the event."],
       refused: ["The speech engine has stopped", "The connection was refused. Try again, or contact the Katagonia Live administrator."],

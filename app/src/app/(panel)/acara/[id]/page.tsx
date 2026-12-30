@@ -36,7 +36,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       </div>
       <div className="prep">
         <div className="stack">
-          <section className="card stack"><h2>{t.prep.mic}</h2><MicTest />
+          <section className="card stack"><h2>{t.prep.mic}</h2><MicTest voice={voice} />
             {voice === "soniox" && <p className="muted">{t.prep.engine} <strong>Soniox</strong></p>}
             {voice === "browser" && <SpeechCheck lang={event.source_lang} translated={event.target_lang !== null} />}
           </section>

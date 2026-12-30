@@ -1,4 +1,4 @@
-import { MicError, openMicrophone } from "@/lib/microphone";
+import { MicError, microphoneFor, openMicrophone } from "@/lib/microphone";
 import type { Lang } from "@/lib/types";
 import { QuotaError, split, type Translate } from "./mymemory";
 import { recognitionFactory, SPEECH_LANG, type Recognition } from "./recognition";
@@ -27,6 +27,8 @@ export class BrowserEngine implements CaptionEngine {
   /** Bertambah setiap mulai dan berhenti, supaya sisa proses lama tidak menyalakan mikrofon lagi. */
   private round = 0;
   private recognition: Recognition | null = null;
+  /** Hanya terisi kalau operator memilih mikrofon. Tanpa pilihan, browser membukanya sendiri. */
+  private track: MediaStreamTrack | null = null;
   private live = "";
   private liveSince = 0;
   /** Kalimat selesai yang terjemahannya masih ditunggu. */
@@ -80,6 +82,8 @@ export class BrowserEngine implements CaptionEngine {
       recognition.onstart = recognition.onend = recognition.onerror = recognition.onresult = null;
       recognition.abort();
     }
+    this.track?.stop();
+    this.track = null;
     this.keepLive();
   }
 
@@ -87,8 +91,12 @@ export class BrowserEngine implements CaptionEngine {
   private async prepare(round: number) {
     if (!recognitionFactory()) return this.fail("unsupported");
     try {
-      const stream = await openMicrophone();
-      stream.getTracks().forEach((t) => t.stop());
+      const chosen = microphoneFor("browser");
+      const [track] = (await openMicrophone(chosen)).getTracks();
+      if (chosen && round === this.round) {
+        this.track = track;
+        track.onended = () => { if (round === this.round) this.fail("missing"); }; // kabelnya dicabut
+      } else track.stop();
     } catch (e) {
       if (round === this.round) this.fail((e as MicError).problem);
       return;
@@ -97,6 +105,8 @@ export class BrowserEngine implements CaptionEngine {
   }
 
   private listen(round: number) {
+    const { track } = this;
+    if (track?.readyState === "ended") return this.fail("missing");
     const recognition = new (recognitionFactory()!)();
     this.recognition = recognition;
     recognition.lang = SPEECH_LANG[this.lang];
@@ -152,7 +162,8 @@ export class BrowserEngine implements CaptionEngine {
       this.again(round, false);
     }, START_MS);
     try {
-      recognition.start();
+      if (track) recognition.start(track);
+      else recognition.start();
     } catch (e) {
       console.warn("Pengenal suara menolak mulai:", e);
       this.fail("unsupported");

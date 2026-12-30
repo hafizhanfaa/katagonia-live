@@ -55,6 +55,8 @@ Ada dua mesin. Pilihannya satu saklar di Vercel, `VOICE_ENGINE`, lalu Redeploy. 
 | `gratis`, atau kosong | Pengenal suara browser dan MyMemory | `src/lib/engine/gratis/` |
 | `soniox` | Soniox, untuk akun di `SONIOX_ACCOUNTS` | `src/lib/engine/soniox/` |
 
+Mikrofonnya dipilih di Cek mikrofon atau di bawah layar acara, dan diingat di laptop itu. Dengan mesin gratis, pilihan ini hanya ada di Chrome dan Edge versi 135 ke atas di laptop. Browser lain memakai mikrofon bawaan.
+
 ### Gratis: browser dan MyMemory
 
 Hanya di browser yang punya pengenal suara, misalnya Google Chrome di laptop. Penonton boleh memakai browser apa saja. Teksnya bisa tanpa tanda baca, dan glosarium tidak dipakai.

@@ -2,11 +2,13 @@
 (() => {
   const SAY = ["selamat pagi bapak dan ibu", "hari ini kita bertemu dokter sari", "beliau membawa surat jalan"];
   const EN = { "Selamat pagi bapak dan ibu": "good morning ladies and gentlemen", "Hari ini kita bertemu dokter sari": "today we meet doctor sari", "Beliau membawa surat jalan": "She brought the &quot;delivery note&quot;" };
-  const seen = (window.tiruan = { starts: 0, direct: 0, quota: false, langs: [] });
+  const seen = (window.tiruan = { starts: 0, tracks: [], direct: 0, quota: false, langs: [] });
   let line = 0;
   class Tiruan {
-    start() {
+    start(track) {
       seen.starts += 1;
+      seen.tracks.push(track ? track.label : "bawaan");
+      seen.track = track;
       seen.langs.push(this.lang);
       this.results = [];
       this.word = 0;
