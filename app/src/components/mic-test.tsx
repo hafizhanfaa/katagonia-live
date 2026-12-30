@@ -1,19 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { loudness, MIC_PROBLEM, type MicError, openMicrophone } from "@/lib/microphone";
+import { useUi } from "./ui-text";
+import { loudness, type MicError, openMicrophone } from "@/lib/microphone";
 
 type State = "idle" | "asking" | "quiet" | "good" | "denied" | "missing";
-const TEXT: Record<State, string> = {
-  idle: "Pastikan suara dari mikrofon panggung atau mixer masuk ke laptop ini.",
-  asking: "Izinkan pemakaian mikrofon di browser.",
-  quiet: "Mikrofon menyala, tetapi belum ada suara. Coba bicara.",
-  good: "Suara terdengar. Mikrofon siap dipakai.",
-  ...MIC_PROBLEM,
-};
 
 /** Mengukur kerasnya suara di laptop ini saja. Tidak ada suara yang dikirim atau disimpan. */
 export function MicTest() {
+  const { t } = useUi();
   const [state, setState] = useState<State>("idle");
   const [level, setLevel] = useState(0);
   const cleanup = useRef<(() => void) | null>(null);
@@ -52,8 +47,8 @@ export function MicTest() {
   const running = state === "quiet" || state === "good";
   return (
     <div className="stack">
-      <p role="status">{TEXT[state]}</p>
-      <div className="meter" role="meter" aria-label="Kerasnya suara" aria-valuemin={0} aria-valuemax={100} aria-valuenow={level}>
+      <p role="status">{t.mic[state]}</p>
+      <div className="meter" role="meter" aria-label={t.mic.level} aria-valuemin={0} aria-valuemax={100} aria-valuenow={level}>
         <i style={{ width: `${level}%` }} />
       </div>
       <div>
@@ -66,7 +61,7 @@ export function MicTest() {
             setState("idle");
           }}
         >
-          {running ? "Selesai mengecek" : "Cek mikrofon"}
+          {running ? t.mic.done : t.mic.check}
         </button>
       </div>
     </div>

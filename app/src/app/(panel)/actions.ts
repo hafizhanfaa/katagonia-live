@@ -1,11 +1,14 @@
 "use server";
 
 import { refresh, revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAccount } from "@/lib/data";
 import { dbMessage } from "@/lib/errors";
 import { adminClient, serverClient } from "@/lib/supabase/server";
-import { KIND_NAME, type Lang } from "@/lib/types";
+import type { Lang } from "@/lib/types";
+import { UI, UI_COOKIE, uiLang } from "@/lib/ui";
+import { getUi } from "@/lib/ui/server";
 
 /** `field` adalah nama kolom yang salah. Tanpa itu pesannya tampil di bawah formulir. */
 export type FormState = { ok?: string; error?: string; field?: string };
@@ -14,51 +17,53 @@ const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim
 const isLang = (v: string): v is Lang => v === "id" || v === "en";
 
 export async function createEvent(_: FormState, form: FormData): Promise<FormState> {
-  const account = await getAccount();
-  if (!account.limits) return { error: dbMessage({ message: "no_plan" }) };
+  const [account, { t }] = await Promise.all([getAccount(), getUi()]);
+  if (!account.limits) return { error: t.error.no_plan };
   const title = text(form, "title");
   const kind = text(form, "kind");
   const source = text(form, "source");
   const speaker = text(form, "speaker");
   const translate = form.get("translate") === "on";
-  if (title.length < 3 || title.length > 120) return { field: "title", error: "Nama acara harus 3 sampai 120 huruf." };
-  if (speaker.length > 80) return { field: "speaker", error: "Nama pembicara maksimal 80 huruf." };
-  if (!isLang(source) || !(kind in KIND_NAME)) return { error: "Pilihan bahasa atau jenis acara tidak dikenal." };
-  if (translate && !account.limits.can_translate) return { error: dbMessage({ message: "plan_translation" }) };
+  if (title.length < 3 || title.length > 120) return { field: "title", error: t.reply.title };
+  if (speaker.length > 80) return { field: "speaker", error: t.reply.speaker };
+  if (!isLang(source) || !Object.hasOwn(t.kind, kind)) return { error: t.reply.unknownChoice };
+  if (translate && !account.limits.can_translate) return { error: t.error.plan_translation };
 
   const db = await serverClient();
   const { data, error } = await db.from("events").insert({
     title, kind, speaker_name: speaker, source_lang: source,
     target_lang: translate ? (source === "id" ? "en" : "id") : null,
   }).select("id").single();
-  if (error) return { error: dbMessage(error) };
+  if (error) return { error: dbMessage(error, t) };
   revalidatePath("/dashboard");
   redirect(`/acara/${data.id}`);
 }
 
 export async function deleteEvent(_: FormState, form: FormData): Promise<FormState> {
-  await getAccount();
+  const [{ t }] = await Promise.all([getUi(), getAccount()]);
   const db = await serverClient();
   const { error } = await db.rpc("delete_event", { p_event: text(form, "id") });
-  if (error) return { error: dbMessage(error) };
+  if (error) return { error: dbMessage(error, t) };
   revalidatePath("/", "layout");
-  redirect(form.get("from") === "transkrip" ? "/transkrip" : "/dashboard");
+  const then = form.get("then");
+  if (then === "/transkrip" || then === "/dashboard") redirect(then);
+  return {};
 }
 
 export async function addTerm(_: FormState, form: FormData): Promise<FormState> {
-  const account = await getAccount();
-  if (!account.limits?.can_glossary) return { error: "Paket Anda belum mencakup glosarium." };
+  const [account, { t }] = await Promise.all([getAccount(), getUi()]);
+  if (!account.limits?.can_glossary) return { error: t.reply.glossaryPlan };
   const term_id = text(form, "term_id");
   const term_en = text(form, "term_en");
   for (const [field, value] of Object.entries({ term_id, term_en })) {
-    if (!value || value.length > 80) return { field, error: "Tulis 1 sampai 80 huruf." };
+    if (!value || value.length > 80) return { field, error: t.reply.term };
   }
   const db = await serverClient();
   const { error } = await db.from("glossary_terms").insert({ term_id, term_en });
-  if (error?.code === "23505") return { field: "term_id", error: `“${term_id}” sudah ada di glosarium.` };
-  if (error) return { error: dbMessage(error) };
+  if (error?.code === "23505") return { field: "term_id", error: t.reply.termExists(term_id) };
+  if (error) return { error: dbMessage(error, t) };
   refresh();
-  return { ok: `“${term_id}” ditambahkan.` };
+  return { ok: t.reply.termAdded(term_id) };
 }
 
 export async function deleteTerm(form: FormData): Promise<void> {
@@ -70,16 +75,26 @@ export async function deleteTerm(form: FormData): Promise<void> {
 }
 
 export async function saveProfile(_: FormState, form: FormData): Promise<FormState> {
-  const account = await getAccount();
+  const [account, { t }] = await Promise.all([getAccount(), getUi()]);
   const name = text(form, "name");
   const source_lang = text(form, "source");
-  if (name.length < 2 || name.length > 60) return { field: "name", error: "Nama harus 2 sampai 60 huruf." };
-  if (!isLang(source_lang)) return { error: "Bahasa tidak dikenal." };
+  if (name.length < 2 || name.length > 60) return { field: "name", error: t.reply.name };
+  if (!isLang(source_lang)) return { error: t.reply.unknownLang };
   const db = await serverClient();
   const { error } = await db.from("profiles").update({ name, source_lang }).eq("id", account.id);
-  if (error) return { error: dbMessage(error) };
+  if (error) return { error: dbMessage(error, t) };
   revalidatePath("/", "layout");
-  return { ok: "Pengaturan disimpan." };
+  return { ok: t.reply.saved };
+}
+
+/** Disimpan di browser, bukan di akun, supaya halaman galat pun bisa membacanya. */
+export async function saveLanguage(_: FormState, form: FormData): Promise<FormState> {
+  const [{ t }] = await Promise.all([getUi(), getAccount()]);
+  const lang = uiLang(form.get("ui"));
+  if (!lang) return { error: t.reply.unknownLang };
+  (await cookies()).set(UI_COOKIE, lang, { path: "/", sameSite: "lax", maxAge: 365 * 24 * 60 * 60 });
+  revalidatePath("/", "layout");
+  return { ok: UI[lang].settings.langSaved };
 }
 
 /** Mode uji: mengaktifkan paket tanpa bayar. Mati kecuali ALLOW_TEST_PLANS=1. */

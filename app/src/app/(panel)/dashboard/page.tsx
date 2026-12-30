@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { EventHistory, type EndedEvent } from "@/components/event-history";
 import { EventStage, NewEventStage, NoPlanStage } from "@/components/stage";
-import { getAccount, getOpenings } from "@/lib/data";
+import { getAccount } from "@/lib/data";
 import { langPair } from "@/lib/format";
 import { serverClient } from "@/lib/supabase/server";
-import { EVENT_COLUMNS, KIND_NAME, type EventRow } from "@/lib/types";
+import { EVENT_COLUMNS, type EventRow } from "@/lib/types";
+import { getUi, pageTitle } from "@/lib/ui/server";
 
-export const metadata = { title: "Acara" };
+export const generateMetadata = pageTitle((t) => t.menu.events);
 
 export default async function Page() {
-  const account = await getAccount();
+  const [account, { lang, t }] = await Promise.all([getAccount(), getUi()]);
   const db = await serverClient();
   const [open, ended] = await Promise.all([
     db.from("events").select(EVENT_COLUMNS).neq("status", "ended").order("created_at", { ascending: false }).limit(50).returns<EventRow[]>(),
@@ -17,7 +18,6 @@ export default async function Page() {
   ]);
   if (open.error) throw open.error;
   if (ended.error) throw ended.error;
-  const openings = await getOpenings(ended.data.map((e) => e.id));
 
   // Acara yang sedang berjalan selalu didahulukan, lalu acara yang terakhir dibuat.
   const main = open.data.find((e) => e.status !== "draft") ?? open.data[0];
@@ -26,23 +26,23 @@ export default async function Page() {
   return (
     <>
       <div className="head">
-        <h1>Acara</h1>
-        {account.plan && main && <Link className="btn" href="/acara/baru">Buat acara</Link>}
+        <h1>{t.menu.events}</h1>
+        {account.plan && main && <Link className="btn" href="/acara/baru">{t.events.create}</Link>}
       </div>
 
       {main ? <EventStage event={main} /> : account.plan ? <NewEventStage /> : <NoPlanStage />}
 
       {others.length > 0 && (
         <section className="section">
-          <h2>Juga siap dimulai</h2>
+          <h2>{t.events.ready}</h2>
           <ul className="queue">
             {others.map((e) => (
               <li key={e.id}>
                 <div>
                   <h3>{e.title}</h3>
-                  <p className="muted">{KIND_NAME[e.kind]}, {langPair(e.source_lang, e.target_lang)}</p>
+                  <p className="muted">{t.kind[e.kind]}, {langPair(e.source_lang, e.target_lang, lang)}</p>
                 </div>
-                <Link className="btn plain" href={`/acara/${e.id}`}>Siapkan<span className="sr"> {e.title}</span></Link>
+                <Link className="btn plain" href={`/acara/${e.id}`}>{t.events.prepare}<span className="sr"> {e.title}</span></Link>
               </li>
             ))}
           </ul>
@@ -51,12 +51,12 @@ export default async function Page() {
 
       <section className="section">
         <div className="section-head">
-          <h2>Yang sudah selesai</h2>
-          {ended.data.length > 0 && <Link href="/transkrip">Lihat semua transkrip</Link>}
+          <h2>{t.events.ended}</h2>
+          {ended.data.length > 0 && <Link href="/transkrip">{t.events.all}</Link>}
         </div>
         {ended.data.length
-          ? <EventHistory events={ended.data} quotes={openings} />
-          : <p className="empty">Belum ada acara yang selesai. Kalimat pembuka dan transkripnya muncul di sini setelah acara pertama Anda diakhiri.</p>}
+          ? <EventHistory events={ended.data} />
+          : <p className="empty">{t.events.empty}</p>}
       </section>
     </>
   );

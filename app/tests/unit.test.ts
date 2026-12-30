@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SAMPLE_SPEECH, SampleEngine } from "@/lib/engine/sample";
 import { authMessage, emailRule, nameRule, newPasswordRule, passwordScore } from "@/lib/auth-rules";
 import { clock, duration, srtTime } from "@/lib/format";
+import { UI } from "@/lib/ui";
 import { SendQueue } from "@/lib/send-queue";
 import { srt } from "@/lib/srt";
 
@@ -10,12 +11,19 @@ afterEach(() => vi.useRealTimers());
 describe("format", () => {
   it("menulis jam dan durasi", () => {
     expect(clock(3725)).toBe("01:02:05");
-    expect(duration(0)).toBe("0 menit");
-    expect(duration(61)).toBe("2 menit");
-    expect(duration(7200)).toBe("2 jam");
-    expect(duration(7260)).toBe("2 jam 1 menit");
+    expect(duration(0, "id")).toBe("0 menit");
+    expect(duration(61, "id")).toBe("2 menit");
+    expect(duration(7200, "id")).toBe("2 jam");
+    expect(duration(7260, "id")).toBe("2 jam 1 menit");
+    expect([duration(0, "en"), duration(60, "en"), duration(7260, "en")]).toEqual(["0 minutes", "1 minute", "2 hours 1 minute"]);
     expect(srtTime(62_345)).toBe("00:01:02,345");
   });
+});
+
+it("kedua bahasa aplikasi punya tulisan yang sama lengkapnya", () => {
+  const keys = (value: unknown, at = ""): string[] =>
+    value !== null && typeof value === "object" ? Object.entries(value).flatMap(([k, v]) => keys(v, `${at}.${k}`)) : [value === "" ? `${at} kosong` : at];
+  expect(keys(UI.en)).toEqual(keys(UI.id));
 });
 
 describe("isian akun", () => {

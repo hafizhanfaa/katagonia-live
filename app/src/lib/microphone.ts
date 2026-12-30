@@ -1,12 +1,8 @@
 export type MicProblem = "denied" | "missing";
-export const MIC_PROBLEM: Record<MicProblem, string> = {
-  denied: "Browser menolak akses mikrofon. Buka izinnya lewat ikon di sebelah alamat situs, lalu coba lagi.",
-  missing: "Mikrofon tidak ditemukan atau sedang dipakai aplikasi lain. Periksa kabel dan pengaturan suara laptop, lalu coba lagi.",
-};
 
 export class MicError extends Error {
   constructor(readonly problem: MicProblem) {
-    super(MIC_PROBLEM[problem]);
+    super(problem);
   }
 }
 

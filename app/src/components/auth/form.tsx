@@ -174,6 +174,7 @@ export function AuthForm({ mode, next = "/dashboard", account, notice, activated
       </form>
       {mode === "masuk" && <p className="auth-switch">{t.noAccount} <Link href="/daftar">{t.toRegister}</Link></p>}
       {mode === "daftar" && <p className="auth-switch">{t.haveAccount} <Link href="/masuk">{t.toLogin}</Link></p>}
+      {askCurrent && <p className="auth-switch"><Link href="/pengaturan">{t.toSettings}</Link></p>}
       {mode === "lupa" && <p className="auth-switch"><Link href="/masuk">{t.toLogin}</Link></p>}
     </>
   );

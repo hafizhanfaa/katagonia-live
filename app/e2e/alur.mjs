@@ -19,7 +19,8 @@ const plan = async (b, name) => {
 
 const op = browser("op"), hp = browser("hp"), led = browser("led"), obs = browser("obs"), other = browser("lain");
 const net = browser("net"), phone = browser("hp2"), late = browser("hp3");
-const all = [op, hp, led, obs, other, net, phone, late];
+const en = browser("en");
+const all = [op, hp, led, obs, other, net, phone, late, en];
 
 async function mainFlow() {
   await op.size(1440, 900);
@@ -71,7 +72,28 @@ async function mainFlow() {
   await hp.text("sudah terkirim");
   await hp.click("button", "Kembali ke teks");
   await op.text("Apakah materinya dibagikan?");
-  step("pilih bahasa dan pertanyaan penonton");
+  await op.until(`document.querySelector(".op-questions .count")?.textContent === "1"`);
+  equal(await op.js(`[...document.querySelectorAll(".screen a")].map((a) => [a.textContent, a.pathname.split("/").at(-1) + a.search])`),
+    [["IDLayar LED, Bahasa Indonesia", "layar?bahasa=id"], ["ENLayar LED, English", "layar?bahasa=en"], ["IDVideo siaran, Bahasa Indonesia", "siaran?bahasa=id"], ["ENVideo siaran, English", "siaran?bahasa=en"]], "tautan layar di bilah samping");
+  await op.click("button", "Perbesar QR");
+  await op.text("Ajak penonton membaca");
+  await op.click("button", "Tutup");
+  // Banyak pertanyaan di laptop kecil tidak boleh mendorong tombol layar keluar.
+  await rest("questions", "POST", ["Will there be a recording?", "Bagaimana cara mendaftar untuk sesi berikutnya?", "Berapa lama acara ini berlangsung?", "Where can I get the slides?", "Apakah ada sertifikat untuk peserta yang hadir sampai selesai?"]
+    .map((body, i) => ({ event_id: event.id, viewer_id: randomUUID(), body, name: i % 2 ? "Rina" : null, lang: i % 3 ? "id" : "en" })));
+  await op.until(`document.querySelector(".op-questions .count")?.textContent === "6"`);
+  await op.shot("09-bilah-samping");
+  await op.size(1366, 650);
+  equal(await op.js(`[document.querySelector(".op-screens").getBoundingClientRect().bottom <= innerHeight, document.querySelector(".op-questions").scrollHeight > document.querySelector(".op-questions").clientHeight]`), [true, true], "bilah samping di laptop kecil");
+  await op.shot("09-bilah-samping-pendek");
+  await op.size(390, 844);
+  equal(await op.js(`document.documentElement.scrollWidth <= innerWidth`), true, "layar operator melebar di ponsel");
+  await op.js(`document.querySelector(".op-side").scrollIntoView(), true`);
+  await op.shot("09-bilah-samping-ponsel");
+  await op.size(1440, 900);
+  await op.ab("find", "role", "button", "click", "--name", "Selesai", "--exact");
+  await op.until(`document.querySelector(".op-questions .count")?.textContent === "5"`);
+  step("pilih bahasa, pertanyaan penonton, dan bilah samping");
 
   await op.click("button", "Jeda");
   await hp.text("Teks dijeda sebentar");
@@ -108,10 +130,11 @@ async function mainFlow() {
   }))`);
   equal(files, [[200, "%P", true], [200, "PK", true], [200, "1\r", true], [200, "1\r", true]], "unduhan");
   await op.open("/transkrip?cari=ponsel");
+  equal(await op.js(`document.querySelector(".history .quote").textContent.includes("ponsel")`), true, "hasil pencarian menunjukkan kalimat yang cocok");
   await op.shot("14-pencarian");
   await op.open("/dashboard");
-  await op.until(`document.querySelector(".history .quote")?.checkVisibility()`);
-  equal(await op.js(`document.querySelector(".history .quote").textContent`), "Selamat pagi, Bapak dan Ibu sekalian.Good morning, ladies and gentlemen.", "kalimat pembuka di dashboard");
+  await op.until(`document.querySelector(".history li")?.checkVisibility()`);
+  equal(await op.js(`document.querySelectorAll(".history .quote").length`), 0, "tanpa cuplikan kalimat di dashboard");
   await op.shot("15-dashboard");
   await op.open("/glosarium");
   await op.fill("Istilah Indonesia", "surat jalan");
@@ -269,6 +292,95 @@ async function networkFlow() {
   step("transkrip panjang dan lupa kata sandi");
 }
 
+/** Semua tulisan di halaman, termasuk yang tersembunyi, kecuali isi acara yang memang berbahasa lain. */
+const leftovers = `(() => {
+  const words = /\\b(acara|akun|anda|atau|belum|berhasil|bisa|coba|dan|dari|dengan|di|hapus|halaman|ini|istilah|jam|jatah|jeda|ke|keluar|kembali|langganan|layar|lihat|menit|mikrofon|nama|paket|pembicara|pengaturan|penonton|pilih|sampai|sedang|simpan|suara|sudah|tautan|teks|terjemahan|tidak|transkrip|unduh|untuk|yang)\\b/i;
+  const found = [document.title];
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) if (!walk.currentNode.parentElement.closest('script, style, [lang="id"]')) found.push(walk.currentNode.textContent);
+  for (const el of document.querySelectorAll(":is([aria-label], [placeholder], [alt]):not(.auth-lang)")) for (const a of ["aria-label", "placeholder", "alt"]) found.push(el.getAttribute(a) ?? "");
+  return found.filter((t) => words.test(t));
+})()`;
+
+async function englishFlow() {
+  await en.size(1440, 900);
+  await register(en, "emma");
+  await en.open("/langganan");
+  await en.click("button", "Coba paket Pro");
+  await en.until(`document.querySelector(".quota").textContent.includes("Paket Pro")`);
+  await en.open("/pengaturan");
+  await en.click("combobox", "Bahasa menu dan pesan");
+  await en.click("option", "English");
+  await en.click("button", "Ganti bahasa");
+  await en.text("The app language has been changed.");
+  await en.until(`document.documentElement.lang === "en"`);
+  await en.shot("60-pengaturan-inggris");
+  const clean = async (what) => equal(await en.js(leftovers), [], `tulisan Indonesia tertinggal di ${what}`);
+  await clean("pengaturan setelah ganti bahasa");
+  await en.fill("Name", "E");
+  await en.click("button", "Save settings");
+  await en.text("Write at least 2 characters.");
+  await en.open("/glosarium");
+  await en.fill("Indonesian term", "nota");
+  await en.fill("English translation", "note");
+  await en.click("button", "Add term");
+  await en.text("“nota” added.");
+
+  await en.open("/acara/baru");
+  await clean("buat acara");
+  await en.fill("Event name", "English Test");
+  await en.click("button", "Save and continue");
+  await en.text("Check microphone");
+  await clean("persiapan");
+  await en.shot("61-persiapan-inggris");
+  const id = await en.js(`location.pathname.split("/").at(-1)`);
+  await en.click("link", "Back to Events");
+  await en.url("**/dashboard");
+  await en.text("Ready to start");
+  await clean("dashboard");
+  await en.open(`/acara/${id}`);
+  await en.click("button", "Start event");
+  await en.url("**/langsung");
+  await en.until(`document.querySelectorAll(".lines .line").length >= 2`);
+  await clean("acara langsung");
+  await en.shot("62-langsung-inggris");
+  await en.click("button", "End event");
+  await en.click("button", "Yes, end event");
+  await en.url("**/transkrip");
+  await en.text("Download PDF");
+  await clean("transkrip satu acara");
+  await en.shot("63-transkrip-inggris");
+  equal(await en.js(`fetch("/halaman-tidak-ada").then((r) => r.status)`), 404, "halaman tidak ada");
+  for (const page of ["/dashboard", "/transkrip", "/transkrip?cari=zzz", "/glosarium", "/langganan", "/pengaturan", "/ganti-sandi", "/halaman-tidak-ada"]) {
+    await en.open(page);
+    await en.until(`document.documentElement.lang === "en" || document.querySelector("main[lang=en]")`);
+    await clean(page);
+  }
+  await en.size(360, 740);
+  for (const page of ["/dashboard", "/transkrip", "/glosarium", "/langganan", "/pengaturan", "/acara/baru", `/acara/${id}/transkrip`]) {
+    await en.open(page);
+    equal(await en.js(`document.documentElement.scrollWidth <= innerWidth`), true, `${page} melebar di ponsel, bahasa Inggris`);
+  }
+  await en.shot("64-ponsel-transkrip-inggris");
+  await en.click("link", "Back to Transcripts");
+  await en.url("**/transkrip");
+  step("aplikasi berbahasa Inggris dan tombol kembali");
+
+  await en.size(1440, 900);
+  await en.open("/dashboard");
+  await en.click("button", "Delete English Test");
+  await en.text("Delete this event?");
+  await en.shot("65-hapus-riwayat");
+  await en.click("button", "Cancel");
+  equal(await en.js(`document.querySelectorAll(".history li").length`), 1, "Batal tidak menghapus");
+  await en.click("button", "Delete English Test");
+  await en.js(`document.querySelector("dialog[open] .btn.danger").click(), true`);
+  await en.until(`!document.querySelector(".history li")`);
+  equal(await en.js(`fetch("/acara/${id}/transkrip").then((r) => r.status)`), 404, "transkrip yang dihapus dari daftar");
+  await clean("dashboard setelah dihapus");
+  step("hapus riwayat acara dari daftar");
+}
+
 let failed;
 try {
   equal(await status("/a/zzzzzzzzzz"), 404, "kode acara salah");
@@ -278,7 +390,7 @@ try {
   equal((await Promise.all(files.map(status))).filter((s) => s !== 200), [], "berkas halaman awal");
   equal(await status("/halaman-tidak-ada"), 307, "alamat asing tanpa login");
   equal(await status("/dashboard"), 307, "dashboard tanpa login");
-  const [main] = await Promise.all([mainFlow(), starterFlow(), networkFlow()]);
+  const [main] = await Promise.all([mainFlow(), starterFlow(), networkFlow(), englishFlow()]);
   equal(await other.js(`Promise.all(["", "/transkrip", "/langsung", "/unduh/pdf"].map(async (p) => (await fetch("/acara/${main.event.id}" + p)).status))`), [404, 404, 404, 404], "acara milik orang lain");
   equal(await other.js(`fetch("/halaman-tidak-ada").then((r) => r.status)`), 404, "halaman tidak ada");
   await other.open(`/acara/${main.event.id}`);

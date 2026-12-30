@@ -1,13 +1,16 @@
 "use client";
 
+import { useCookieUi } from "@/components/ui-text";
+
 export default function GlobalError({ retry }: { retry: () => void }) {
+  const { lang, t } = useCookieUi();
   return (
-    <html lang="id">
+    <html lang={lang}>
       <body style={{ fontFamily: "system-ui, sans-serif", textAlign: "center", padding: "20vh 24px", color: "#283272" }}>
-        <title>Ada gangguan | Katagonia Live</title>
-        <h1>Ada gangguan di server</h1>
-        <p>Maaf, halaman ini belum bisa dibuka.</p>
-        <button onClick={() => retry()} style={{ padding: "12px 24px", font: "inherit" }}>Coba lagi</button>
+        <title>Katagonia Live</title>
+        <h1>{t.page.broken}</h1>
+        <p>{t.page.brokenHelp}</p>
+        <button onClick={() => retry()} style={{ padding: "12px 24px", font: "inherit" }}>{t.live.retry}</button>
       </body>
     </html>
   );
