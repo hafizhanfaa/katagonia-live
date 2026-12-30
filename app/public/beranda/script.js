@@ -64,7 +64,7 @@
     "uc.title": "SERBAGUNA",
     "uc.sub": "Di mana pun ide muncul.",
     "uc.1": "KONFERENSI",
-    "uc.2": "RAPAT BISNIS",
+    "uc.2": "ACARA PERUSAHAAN",
     "uc.3": "WAWANCARA",
     "uc.4": "GELAR WICARA &amp; PODKAS",
     "uc.5": "WEBINAR",
@@ -87,28 +87,41 @@
     "price.title": '<span class="c-p2">PAKET TEPAT</span> UNTUK SETIAP KATA!',
     "price.annual": "Tahunan",
     "price.monthly": "Bulanan",
-    "price.s.aud": "ACARA SATU KALI",
-    "price.s.name": "Dasar",
+    "price.s.aud": "ACARA KECIL",
     "price.s.desc": "Untuk acara kecil yang baru mulai menggunakan teks langsung.",
-    "price.s.f1": "Teks langsung",
-    "price.s.f2": "Transkrip sesi",
-    "price.s.f3": "Alur kerja untuk satu acara",
-    "price.s.btn": "Pilih Paket Dasar &nbsp;↗",
+    "price.s.f1": "3 jam per bulan",
+    "price.s.f2": "100 penonton per acara",
+    "price.s.f3": "Teks langsung satu bahasa",
+    "price.s.f4": "QR dan layar LED",
+    "price.s.f5": "Unduh transkrip",
+    "price.s.btn": "Pilih Starter &nbsp;↗",
     "price.p.aud": "ACARA RUTIN",
     "price.p.badge": "Unggulan",
-    "price.p.desc": "Untuk tim acara yang menjangkau audiens dalam lebih dari satu bahasa.",
-    "price.p.f1": "Semua fitur Paket Dasar",
-    "price.p.f2": "Terjemahan langsung",
-    "price.p.f3": "Alur kerja acara multibahasa",
+    "price.p.desc": "Untuk acara rutin dengan penonton dari dua bahasa.",
+    "price.p.f1": "10 jam per bulan",
+    "price.p.f2": "1.000 penonton per acara",
+    "price.p.f3": "Terjemahan 1 bahasa",
+    "price.p.f4": "Teks untuk video siaran",
+    "price.p.f5": "Glosarium",
     "price.p.btn": "Pilih Pro &nbsp;↗",
     "price.e.aud": "ACARA BESAR",
-    "price.e.name": "Bisnis",
     "price.e.desc": "Untuk organisasi yang merencanakan acara yang lebih besar atau kompleks.",
     "price.e.price": "Harga khusus",
-    "price.e.f1": "Semua fitur Paket Pro",
-    "price.e.f2": "Pengaturan sesuai kebutuhan acara",
-    "price.e.f3": "Koordinasi khusus",
+    "price.e.f1": "Jam dan penonton sesuai kebutuhan",
+    "price.e.f2": "Bisa beberapa bahasa",
+    "price.e.f3": "Anggota tim",
     "price.e.btn": "Hubungi tim penjualan &nbsp;↗",
+    "price.o.name": "Per acara",
+    "price.o.desc": "Hanya punya satu acara? Bayar sekali, tanpa langganan.",
+    "price.o.price": "Rp499.000",
+    "price.o.per": "sekali bayar",
+    "price.o.f1": "1 acara, sampai 4 jam",
+    "price.o.f2": "500 penonton di ponsel",
+    "price.o.f3": "Terjemahan 1 bahasa",
+    "price.o.f4": "Teks untuk video siaran",
+    "price.o.f5": "Glosarium",
+    "price.o.btn": "Pilih Per acara",
+
     "price.note.b": "Bingung memilih?",
     "price.note": "Ceritakan acara Anda dan kami akan membantu membandingkan pilihannya.",
 
@@ -119,6 +132,7 @@
   const UI = {
     en: {
       langAria: "Ganti ke Bahasa Indonesia",
+      heroAlt: "The Katagonia Live operator screen on a laptop, with the same text in another language on a phone",
       perMonth: "/ month",
       perMonthAnnual: "/ month, billed yearly",
       playVideo: "Play video",
@@ -141,7 +155,7 @@
       tlTranslating: "TRANSLATING",
       tlReady: "READY",
       tlError: "Translation failed. Check your internet connection and try again.",
-      tlLimit: "Daily free translation limit reached. Please try again later.",
+      tlLimit: "You have reached today’s limit for trying the translator. Please try again tomorrow.",
       tlSame: "Choose two different languages.",
       tlCopied: "Translation copied.",
       tlNoVoice: "Text-to-speech isn't available for this language in your browser.",
@@ -155,6 +169,7 @@
     },
     id: {
       langAria: "Switch to English",
+      heroAlt: "Layar operator Katagonia Live di laptop, dengan teks yang sama dalam bahasa lain di ponsel",
       perMonth: "/ bulan",
       perMonthAnnual: "/ bulan, ditagih tahunan",
       playVideo: "Putar video",
@@ -177,7 +192,7 @@
       tlTranslating: "MENERJEMAHKAN",
       tlReady: "SIAP",
       tlError: "Terjemahan gagal. Periksa koneksi internet lalu coba lagi.",
-      tlLimit: "Batas terjemahan gratis harian tercapai. Silakan coba lagi nanti.",
+      tlLimit: "Batas mencoba penerjemah untuk hari ini sudah tercapai. Silakan coba lagi besok.",
       tlSame: "Pilih dua bahasa yang berbeda.",
       tlCopied: "Terjemahan disalin.",
       tlNoVoice: "Suara untuk bahasa ini belum tersedia di browser Anda.",
@@ -205,8 +220,8 @@
       cats: ["general"],
       q: { en: "What kinds of events can I use it for?", id: "Untuk jenis acara apa layanan ini bisa digunakan?" },
       a: {
-        en: "Conferences, business meetings, interviews, talk shows and podcasts, webinars, classes, workshops, international events, networking events and public discussions — anywhere people speak and others need to follow along.",
-        id: "Konferensi, rapat bisnis, wawancara, gelar wicara dan podkas, webinar, kelas, lokakarya, acara internasional, jejaring, hingga diskusi publik — di mana pun ada yang berbicara dan audiens perlu mengikutinya."
+        en: "Speeches, conferences, company events, interviews, talk shows and podcasts, webinars, classes, workshops, international events, networking events and public discussions. It suits any event where people speak and others need to follow along.",
+        id: "Pidato, konferensi, acara perusahaan, wawancara, gelar wicara dan podkas, webinar, kelas, lokakarya, acara internasional, jejaring, hingga diskusi publik. Cocok untuk acara apa pun yang pembicaranya perlu diikuti banyak orang."
       }
     },
     {
@@ -221,8 +236,8 @@
       cats: ["general", "language"],
       q: { en: "Which languages can I use at my event?", id: "Bahasa apa saja yang bisa saya gunakan di acara saya?" },
       a: {
-        en: "You choose the spoken language and the caption languages when you set up your event. Contact us to confirm the languages you need.",
-        id: "Anda memilih bahasa pembicara dan bahasa teks saat menyiapkan acara. Hubungi kami untuk memastikan bahasa yang Anda butuhkan tersedia."
+        en: "Indonesian and English. You choose the speaker’s language when you set up your event, and the text can be translated into the other one. Need another language? Contact us.",
+        id: "Bahasa Indonesia dan Inggris. Anda memilih bahasa pembicara saat menyiapkan acara, lalu teksnya bisa diterjemahkan ke bahasa satunya. Butuh bahasa lain? Hubungi kami."
       }
     },
     {
@@ -237,8 +252,8 @@
       cats: ["general", "pricing"],
       q: { en: "How do I choose a plan for my event?", id: "Bagaimana cara memilih paket untuk acara saya?" },
       a: {
-        en: "Starter fits a single event, Pro suits teams running recurring or multilingual events, and Enterprise is for larger or more complex events. Still unsure? Tell us about your event and we’ll help you compare.",
-        id: "Paket Dasar cocok untuk satu acara, Pro untuk tim dengan acara rutin atau multibahasa, dan Bisnis untuk acara yang lebih besar atau kompleks. Masih ragu? Ceritakan acara Anda dan kami bantu membandingkan."
+        en: "Per event is for one event and is paid once. Starter fits small events in one language, Pro suits recurring events that need translation, and Enterprise is for larger or more complex events. Still unsure? Tell us about your event and we’ll help you compare.",
+        id: "Per acara cocok untuk satu acara dan dibayar sekali. Starter untuk acara kecil dengan satu bahasa, Pro untuk acara rutin yang butuh terjemahan, dan Enterprise untuk acara yang lebih besar atau kompleks. Masih ragu? Ceritakan acara Anda dan kami bantu membandingkan."
       }
     }
   ];
@@ -284,6 +299,12 @@
       const key = el.dataset.i18n;
       el.innerHTML = lang === "id" && ID[key] != null ? ID[key] : el.dataset.en;
     });
+    const hero = $("#heroApp"), other = lang === "id" ? "en" : "id";
+    if (hero.srcset.includes(`-${other}`)) {
+      hero.srcset = hero.srcset.replaceAll(`-${other}`, `-${lang}`);
+      hero.src = hero.src.replace(`-${other}`, `-${lang}`);
+    }
+    hero.alt = t("heroAlt");
     $("#langCode").textContent = lang.toUpperCase();
     $("#langToggle").setAttribute("aria-label", t("langAria"));
     $("#recDownload").setAttribute("aria-label", t("download"));
@@ -292,6 +313,7 @@
     renderTranslatorLabels();
     renderCaptionLangs();
     syncMicButton();
+    document.cookie = `katagonia-lang=${lang}; path=/; max-age=31536000; samesite=lax`; // dibaca src/app/route.ts
     try { localStorage.setItem("katagonia-lang", lang); } catch (_) { /* storage blocked */ }
   }
 
@@ -335,11 +357,8 @@
     });
   }
 
-  let lenis = null; // diisi di bagian MOTION
-  $("#backTop").addEventListener("click", () => {
-    if (lenis) lenis.scrollTo(0);
-    else window.scrollTo({ top: 0, behavior: "smooth" });
-  });
+  // Halus atau langsung mengikuti `scroll-behavior` di style.css.
+  $("#backTop").addEventListener("click", () => window.scrollTo({ top: 0 }));
 
   /* ---------------------------------------------------------
      4. PRICING TOGGLES
@@ -491,7 +510,6 @@
   // (the English is burned into the video). Before play, the "Hello" line
   // shows in both. Lines and timings live in captions.js.
   const VIDEO = window.KATAGONIA_VIDEO;
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const captionStage = $("#captionStage");
   const captionSrc = $("#captionSrc");
   const captionText = $("#captionText");
@@ -1059,58 +1077,12 @@
   updateCount();
 
   /* ---------------------------------------------------------
-     MOTION — reveal-on-scroll, navbar shadow, pause offscreen demo
+     NAVBAR — lebih tegas setelah halaman digulir
      --------------------------------------------------------- */
-  // Smooth scroll (Lenis). Skipped for reduced motion, or if the CDN fails.
-  // allowNestedScroll keeps the textareas scrollable on their own.
-  if (window.Lenis && !reduceMotion) {
-    lenis = new window.Lenis({ autoRaf: true, anchors: true, allowNestedScroll: true });
-  }
-
   const navbar = $("#navbar");
   const onScroll = () => navbar.classList.toggle("is-scrolled", window.scrollY > 8);
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
-
-  if ("IntersectionObserver" in window) {
-    if (!reduceMotion) {
-      // Hero: fixed, staggered entrance on load.
-      const heroOrder = [".ht-1", ".ht-2", ".hero-better", ".hero-sub", ".btn-go", ".hero-visual"];
-      heroOrder.forEach((sel, i) => {
-        const el = $(sel);
-        if (!el) return;
-        el.classList.add("reveal");
-        el.style.setProperty("--d", (sel === ".hero-visual" ? 0.25 : i * 0.09) + "s");
-      });
-
-      // Everything else: revealed as it scrolls into view.
-      const revealSel = [
-        ".features-intro", ".fcard",
-        ".split-copy", ".stage-col", ".recorder",
-        ".translator", ".translate-copy",
-        ".uc-title", ".uc-card",
-        ".faq-intro", ".faq-main",
-        ".pricing-title", ".pricing-controls", ".plan", ".pricing-note",
-        ".footer-links", ".footer-side"
-      ].join(",");
-      $$(revealSel).forEach((el) => el.classList.add("reveal"));
-      document.documentElement.classList.add("motion");
-
-      const io = new IntersectionObserver((entries) => {
-        // Items that enter together are staggered a little, in reading order.
-        entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left)
-          .forEach((e, i) => {
-            const el = e.target;
-            if (!el.style.getPropertyValue("--d")) el.style.setProperty("--d", Math.min(i * 0.08, 0.48) + "s");
-            el.classList.add("is-in");
-            io.unobserve(el);
-          });
-      }, { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
-      $$(".reveal").forEach((el) => io.observe(el));
-    }
-  }
 
   /* ---------------------------------------------------------
      10. INIT

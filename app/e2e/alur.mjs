@@ -388,6 +388,7 @@ try {
   equal([home.includes('href="/masuk"'), home.includes('href="/daftar"'), /\{\{|\.php/.test(home)], [true, true, false], "halaman awal tanpa login");
   const files = [...new Set(home.match(/\/beranda\/[\w./-]+/g))];
   equal((await Promise.all(files.map(status))).filter((s) => s !== 200), [], "berkas halaman awal");
+  equal(home.match(/(?:src|href)="https?:[^"]*"/g), null, "halaman awal memuat berkas dari situs lain");
   equal(await status("/halaman-tidak-ada"), 307, "alamat asing tanpa login");
   equal(await status("/dashboard"), 307, "dashboard tanpa login");
   const [main] = await Promise.all([mainFlow(), starterFlow(), networkFlow(), englishFlow()]);
@@ -400,6 +401,33 @@ try {
   // Halaman awal mengenali pengguna yang sudah masuk.
   await op.open("/?lang=id");
   equal(await op.js(`[document.querySelector("#userName").textContent, document.querySelector(".plan-btn").pathname]`), ["Uji", "/langganan"], "halaman awal setelah masuk");
+  // Web pemasaran harus ringan: tidak ada yang bergerak sendiri, dan isinya langsung terlihat.
+  equal(await op.js(`[document.getAnimations().filter((a) => a.effect.getTiming().iterations === Infinity).length, [...document.querySelectorAll("section *")].filter((el) => getComputedStyle(el).opacity === "0" && !el.closest(".caption-bar, .cselect-list")).map((el) => el.className)]`), [0, []], "animasi di halaman awal");
+  equal(await op.js(`performance.getEntriesByType("resource").map((r) => new URL(r.name).host).filter((h) => h !== location.host)`), [], "berkas dari situs lain saat dibuka");
+  const hero = `[document.querySelector("#heroApp").currentSrc.match(/aplikasi-(..)/)[1], document.querySelector("#heroApp").alt.slice(0, 5)]`;
+  equal(await op.js(hero), ["id", "Layar"], "gambar aplikasi berbahasa Indonesia");
+  await op.js(`document.querySelector("#langToggle").click(), true`);
+  await op.until(`document.querySelector("#heroApp").currentSrc.includes("aplikasi-en")`);
+  equal(await op.js(hero), ["en", "The K"], "gambar aplikasi berbahasa Inggris");
+  await op.open("/");
+  equal(await op.js(`performance.getEntriesByType("resource").filter((r) => r.name.includes("aplikasi-id")).length`), 0, "gambar bahasa lain ikut dimuat");
+  await op.js(`document.querySelector("#langToggle").click(), true`);
+  const prices = `[...document.querySelectorAll(".plan-amount")].map((el) => el.textContent)`;
+  equal(await op.js(prices), ["Rp299.000", "Rp899.000", "Harga khusus", "Rp499.000"], "harga bulanan");
+  await op.js(`document.querySelector("[data-period=annual]").click(), true`);
+  equal(await op.js(prices), ["Rp239.000", "Rp719.000", "Harga khusus", "Rp499.000"], "harga tahunan");
+  await op.js(`document.querySelector("[data-currency=USD]").click(), true`);
+  equal(await op.js(prices), ["$15", "$47", "Harga khusus", "Rp499.000"], "harga dolar");
+  await op.js(`document.querySelector('.nav-links a[href="#pricing"]').click(), true`);
+  await op.until(`Math.abs(document.querySelector("#pricing").getBoundingClientRect().top - document.querySelector("#navbar").offsetHeight) < 3`);
+  await op.shot("25-halaman-awal-harga");
+  for (const width of [1200, 900, 600, 360]) {
+    await op.size(width, 900);
+    equal(await op.js(`document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll(".plan")].every((el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth)`), true, `paket terpotong di lebar ${width}`);
+  }
+  await op.size(1440, 900);
+  await op.js(`document.querySelector("#backTop").click(), true`);
+  await op.until(`scrollY === 0`);
   await op.ab("click", "#userBtn");
   await op.shot("24-halaman-awal-sudah-masuk");
   await op.ab("click", "#userDrop a");
