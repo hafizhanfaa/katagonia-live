@@ -11,8 +11,8 @@ import { WORDS } from "./words";
 
 const ZOOMS = [0.85, 1, 1.2, 1.45, 1.75];
 
-export function Viewer({ code }: { code: string }) {
-  const { status, info, lines, interim, online, viewer } = useLive(code, false);
+export function Viewer({ code, relay }: { code: string; relay: string }) {
+  const { status, info, lines, interim, online, viewer } = useLive(code, relay, false);
   const [choice, setChoice] = useState<Lang | null>(null);
   const [zoom, setZoom] = useState(1);
   const [showOriginal, setShowOriginal] = useState(true);

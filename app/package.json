@@ -13,6 +13,7 @@
     "e2e:suara": "node e2e/suara.mjs",
     "e2e:gratis": "node e2e/gratis.mjs",
     "e2e:laporan": "node e2e/laporan.mjs",
+    "e2e:siaran": "node e2e/siaran.mjs",
     "uji:penonton": "node e2e/penonton.mjs"
   },
   "dependencies": {

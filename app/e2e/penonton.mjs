@@ -44,7 +44,7 @@ function join() {
   const segment = ({ payload }) => { if (payload.seq === me.last + 1) add([payload]); else if (payload.seq > me.last) void sync(); };
   const changed = (state) => { if (me.state === "SUBSCRIBED" && state !== "SUBSCRIBED") me.drops++; me.state = state; void sync(); };
   if (RELAY) {
-    connect([], ({ event: kind, payload }) => { if (kind === "segment") segment({ payload }); else me.interims++; }, changed);
+    connect([], ({ event: kind, payload }) => { if (kind === "segment") segment({ payload }); else if (kind === "interim") me.interims++; }, changed);
   } else {
     db.channel(`acara:${event.code}`, { config: { private: true } })
       .on("broadcast", { event: "segment" }, segment)
