@@ -106,6 +106,12 @@ Tabel baru yang menyimpan data pelanggan harus memakai `on delete cascade` ke `p
 
 `npm run e2e:suara` menguji mikrofon dan mesin suara dengan Soniox tiruan (`e2e/soniox-tiruan.mjs`), jadi tidak butuh kunci dan tidak memakai saldo. Aplikasinya dijalankan sendiri di port 3001 setelah `npm run build`.
 
+Uji banyak penonton di komputer sendiri, misalnya 250 penonton selama 70 detik. Batas bawaannya sama dengan paket gratis Supabase, yaitu 200 sambungan:
+
+```bash
+npm run uji:penonton -- 250 70
+```
+
 ## Memasang di internet
 
 Langkahnya ada di `../docs/panduan/Panduan-Akun-Supabase-dan-Vercel.pdf`.
