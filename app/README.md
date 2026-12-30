@@ -57,6 +57,19 @@ Ada dua mesin. Pilihannya satu saklar di Vercel, `VOICE_ENGINE`, lalu Redeploy. 
 
 Mikrofonnya dipilih di Cek mikrofon atau di bawah layar acara, dan diingat di laptop itu. Dengan mesin gratis, pilihan ini hanya ada di Chrome dan Edge versi 135 ke atas di laptop. Browser lain memakai mikrofon bawaan.
 
+### Browser yang bisa dipakai
+
+| Browser | Penonton, layar LED, dan video siaran | Operator, mesin gratis | Operator, Soniox |
+| --- | --- | --- | --- |
+| Chrome | Bisa, sudah dites | Bisa | Bisa, sudah dites dengan Soniox tiruan |
+| Edge | Seharusnya bisa, mesinnya sama dengan Chrome | Seharusnya bisa | Seharusnya bisa |
+| Firefox | Bisa, sudah dites di versi 162 | Tidak bisa | Seharusnya bisa, rekamannya berformat OGG |
+| Safari | Bisa di WebKit versi Linux. iPhone dan Mac asli belum dites | Belum dites di Safari asli | Belum tentu, lihat di bawah |
+
+Next.js mendukung Chrome, Edge, dan Firefox mulai versi 111, dan Safari mulai versi 16.4.
+
+Safari biasanya merekam dalam format MP4, sedangkan Soniox tidak mencantumkan MP4 di [daftar format siaran langsungnya](https://docs.soniox.com/stt/rt/real-time-transcription). Sebelum operator memakai Safari dengan Soniox, format rekaman di `src/lib/engine/soniox/engine.ts` perlu disesuaikan, lalu dites di Mac asli.
+
 ### Gratis: browser dan MyMemory
 
 Hanya di browser yang punya pengenal suara, misalnya Google Chrome di laptop. Penonton boleh memakai browser apa saja. Teksnya bisa tanpa tanda baca, dan glosarium tidak dipakai.
