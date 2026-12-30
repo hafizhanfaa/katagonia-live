@@ -54,10 +54,3 @@ export type Question = {
 
 export const LANG_NAME: Record<Lang, string> = { id: "Bahasa Indonesia", en: "English" };
 export const LANG_SHORT: Record<Lang, string> = { id: "ID", en: "EN" };
-export const KIND_NAME: Record<string, string> = {
-  pidato: "Pidato",
-  presentasi: "Presentasi",
-  seminar: "Seminar",
-  konferensi: "Konferensi",
-  lainnya: "Lainnya",
-};

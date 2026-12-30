@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CopyLink } from "@/components/copy-link";
+import { useUi } from "@/components/ui-text";
 import { BrowserEngine } from "@/lib/engine/gratis/browser";
 import { translator } from "@/lib/engine/gratis/mymemory";
 import { SampleEngine } from "@/lib/engine/sample";
@@ -12,10 +13,9 @@ import { SonioxEngine } from "@/lib/engine/soniox/engine";
 import type { Caption, CaptionEngine, EngineHandlers, EngineState, Voice } from "@/lib/engine/types";
 import { dbMessage } from "@/lib/errors";
 import { clock, langPair, timeText } from "@/lib/format";
-import { MIC_PROBLEM } from "@/lib/microphone";
 import { SendQueue } from "@/lib/send-queue";
 import { browserClient } from "@/lib/supabase/browser";
-import { LANG_NAME, type EventRow, type EventStatus, type Question } from "@/lib/types";
+import type { EventRow, EventStatus, Question } from "@/lib/types";
 import { useWakeLock } from "./use-live";
 
 type Line = Caption & { id: string; at: string };
@@ -34,17 +34,6 @@ type Props = {
   sharedQuota: boolean;
 };
 
-const ENGINE_TEXT: Record<EngineState["name"], [title: string, text: string]> = {
-  connecting: ["Menyalakan mikrofon", "Kalau browser meminta izin mikrofon, pilih Izinkan."],
-  listening: ["Mikrofon menyala", "Ucapan pembicara diubah menjadi teks. Biarkan halaman ini terbuka."],
-  reconnecting: ["Sambungan ke mesin suara terputus", "Sedang disambungkan lagi. Ucapan selama terputus bisa tidak tercatat."],
-  denied: ["Mikrofon belum diizinkan", MIC_PROBLEM.denied],
-  missing: ["Mikrofon tidak terbaca", MIC_PROBLEM.missing],
-  untranslated: ["Mikrofon menyala, terjemahan berhenti", "Jatah terjemahan gratis hari ini habis, atau layanannya tidak menjawab. Penonton melihat teks aslinya."],
-  unsupported: ["Browser ini belum bisa mengenali suara", "Buka acara ini di Google Chrome di laptop: tutup halaman ini, masuk dengan akun yang sama di Chrome, lalu buka acaranya."],
-  refused: ["Mesin suara berhenti", "Sambungan ditolak. Coba lagi, atau hubungi pengelola Katagonia Live."],
-};
-
 const INTERIM_MS = 400;
 const POLL_MS = 5000;
 const IDLE_WARN_MS = 15 * 60_000;
@@ -53,6 +42,7 @@ const left = new Set<string>();
 type View = "both" | "source" | "target";
 
 export function Operator(props: Props) {
+  const { lang, t } = useUi();
   const [owned, setOwned] = useState<boolean | null>(null);
   const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Dua tab yang sama-sama mengirim teks akan membuat kalimat dobel.
@@ -79,13 +69,13 @@ export function Operator(props: Props) {
     };
   }, [props.event.id, props.renderId]);
 
-  if (owned === null) return <main className="center" role="status"><p>Membuka acara…</p></main>;
+  if (owned === null) return <main className="center" role="status" lang={lang}><p>{t.live.opening}</p></main>;
   if (!owned) {
     return (
-      <main className="center">
-        <h1>Acara ini sedang dijalankan di tab lain</h1>
-        <p>Tutup tab itu kalau Anda ingin melanjutkan dari sini. Halaman ini terbuka sendiri setelahnya.</p>
-        <Link className="btn plain" href="/dashboard">Ke dashboard</Link>
+      <main className="center" lang={lang}>
+        <h1>{t.live.otherTab}</h1>
+        <p>{t.live.otherTabHelp}</p>
+        <Link className="btn plain" href="/dashboard">{t.live.toDashboard}</Link>
       </main>
     );
   }
@@ -94,6 +84,8 @@ export function Operator(props: Props) {
 
 function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQuota }: Props) {
   const router = useRouter();
+  const { lang, t: ui } = useUi();
+  const t = ui.live;
   const [db] = useState(browserClient);
   const [status, setStatus] = useState<EventStatus>(event.status);
   const [lines, setLines] = useState<Line[]>(history);
@@ -229,7 +221,7 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
     const { error } = await db.rpc("set_event_status", { p_event: event.id, p_action: action });
     setBusy("");
     if (error) {
-      setError(dbMessage(error));
+      setError(dbMessage(error, ui));
       if (action === "pause") engine.current?.start();
       return;
     }
@@ -252,52 +244,52 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
     if (status === "live") engine.current?.start();
     endDialog.current?.close();
     // Tanpa kode berarti permintaannya tidak pernah sampai ke server.
-    setError(error.code ? dbMessage(error) : "Acara belum diakhiri karena internet terputus. Periksa internet, lalu coba lagi.");
+    setError(error.code ? dbMessage(error, ui) : t.notEnded);
   }
 
   async function answer(id: number) {
     setQuestions((old) => old.filter((q) => q.id !== id));
     const { error } = await db.from("questions").update({ answered: true }).eq("id", id);
-    if (error) setError(dbMessage(error));
+    if (error) setError(dbMessage(error, ui));
   }
 
   const real = voice !== "sample" && status === "live";
   const stuck = real && ["denied", "missing", "refused", "unsupported"].includes(mic.name);
   const weak = real && ["reconnecting", "untranslated"].includes(mic.name);
-  const [voiceTitle, voiceText] = status !== "live" ? ["Teks dijeda", "Penonton melihat “Teks dijeda sebentar”."]
-    : real ? ENGINE_TEXT[mic.name]
-    : ["Suara contoh sedang berjalan", "Teks ini pidato contoh. Mikrofon tidak dipakai."];
+  const [voiceTitle, voiceText] = status !== "live" ? [t.pausedTitle, t.pausedText]
+    : real ? t.engine[mic.name]
+    : [t.sampleTitle, t.sampleText];
   const langs = event.target_lang ? [event.source_lang, event.target_lang] : [event.source_lang];
   const row = (key: string, at: string | null, caption: Caption, now = false) => (
     <li key={key} className={`line${view === "both" ? " pair" : ""}${now ? " now" : ""}`}>
-      <time dateTime={at ?? undefined}>{at ? timeText(at) : "Kini"}</time>
+      <time dateTime={at ?? undefined}>{at ? timeText(at, lang) : t.now}</time>
       {view !== "target" && <p lang={event.source_lang}>{caption.source}</p>}
       {view !== "source" && <p lang={event.target_lang ?? undefined}>{caption.target || "…"}</p>}
     </li>
   );
 
   return (
-    <div className="op">
+    <div className="op" lang={lang}>
       <header className="op-top">
-        <a href="/dashboard" target="_blank" rel="noreferrer"><Image src="/logo.png" alt="Buka dashboard di tab baru" width={586} height={137} priority /></a>
+        <a href="/dashboard" target="_blank" rel="noreferrer"><Image src="/logo.png" alt={t.openDashboard} width={586} height={137} priority /></a>
         <div>
           <h1 className="title">{event.title}</h1>
-          <p className="muted">{langPair(event.source_lang, event.target_lang)}</p>
+          <p className="muted">{langPair(event.source_lang, event.target_lang, lang)}</p>
         </div>
-        <span className={`push ${status === "live" ? "tag live" : "tag"}`}>{status === "live" ? "LIVE" : "Dijeda"} {clock(seconds)}</span>
+        <span className={`push ${status === "live" ? "tag live" : "tag"}`}>{status === "live" ? "LIVE" : t.paused} {clock(seconds)}</span>
         <button className="btn plain" disabled={busy !== ""} onClick={() => change(status === "live" ? "pause" : "resume")}>
-          {busy === "status" ? "Sebentar…" : status === "live" ? "Jeda" : "Lanjutkan"}
+          {busy === "status" ? ui.wait : status === "live" ? t.pause : t.resume}
         </button>
-        <button className="btn danger" disabled={busy !== ""} onClick={() => endDialog.current?.showModal()}>Akhiri acara</button>
+        <button className="btn danger" disabled={busy !== ""} onClick={() => endDialog.current?.showModal()}>{t.end}</button>
       </header>
 
-      <main className="op-main" ref={list} tabIndex={0} aria-label="Teks langsung">
+      <main className="op-main" ref={list} tabIndex={0} aria-label={t.text}>
         <div className="row">
-          <h2 style={{ fontSize: "1.5rem" }}>Teks langsung</h2>
+          <h2 style={{ fontSize: "1.5rem" }}>{t.text}</h2>
           {event.target_lang && (
-            <div className="seg push" role="group" aria-label="Tampilan teks">
-              {([["both", "Berdampingan"], ["source", "Asli saja"], ["target", "Terjemahan saja"]] as const).map(([v, label]) => (
-                <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>{label}</button>
+            <div className="seg push" role="group" aria-label={t.view}>
+              {(["both", "source", "target"] as const).map((v) => (
+                <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>{t[v]}</button>
               ))}
             </div>
           )}
@@ -306,38 +298,38 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
           {lines.map((l) => row(l.id, l.at, l))}
           {status === "live" && interim && row("kini", null, interim, true)}
         </ol>
-        {!lines.length && !interim && <p className="card section">Menunggu kalimat pertama dari pembicara.</p>}
+        {!lines.length && !interim && <p className="card section">{t.waiting}</p>}
       </main>
 
-      <aside className="op-side" aria-label="Penonton dan layar">
+      <aside className="op-side" aria-label={t.side}>
         <section>
-          <h2>Penonton di ponsel</h2>
+          <h2>{t.viewers}</h2>
           <p className="big">{viewers ?? "…"}</p>
-          <p className="muted">sedang membaca</p>
+          <p className="muted">{t.reading}</p>
         </section>
         <section>
-          <h2>Pertanyaan penonton</h2>
+          <h2>{t.questions}</h2>
           {questions.length ? (
             <ul className="questions">
               {questions.map((q) => (
                 <li key={q.id}>
                   <p lang={q.lang}>{q.body}</p>
-                  <p className="muted">{q.name ?? "Tanpa nama"}, {timeText(q.created_at)}</p>
-                  <button className="link" onClick={() => answer(q.id)}>Tandai selesai</button>
+                  <p className="muted">{q.name ?? t.anonymous}, {timeText(q.created_at, lang)}</p>
+                  <button className="link" onClick={() => answer(q.id)}>{t.answered}</button>
                 </li>
               ))}
             </ul>
-          ) : <p className="muted">Belum ada pertanyaan baru.</p>}
+          ) : <p className="muted">{t.noQuestions}</p>}
         </section>
         <section className="stack" style={{ gap: 10 }}>
-          <h2 style={{ margin: 0 }}>Bagikan</h2>
-          <button className="btn plain" onClick={() => qrDialog.current?.showModal()}>Tampilkan QR</button>
+          <h2 style={{ margin: 0 }}>{t.share}</h2>
+          <button className="btn plain" onClick={() => qrDialog.current?.showModal()}>{t.showQr}</button>
           <div className="links">
             {langs.map((l) => (
-              <a key={l} href={`/a/${event.code}/layar?bahasa=${l}`} target="_blank" rel="noreferrer">Layar LED, {LANG_NAME[l]}</a>
+              <a key={l} href={`/a/${event.code}/layar?bahasa=${l}`} target="_blank" rel="noreferrer">{ui.led(ui.lang[l])}</a>
             ))}
             {canOverlay && langs.map((l) => (
-              <a key={l} href={`/a/${event.code}/siaran?bahasa=${l}`} target="_blank" rel="noreferrer">Video siaran, {LANG_NAME[l]}</a>
+              <a key={l} href={`/a/${event.code}/siaran?bahasa=${l}`} target="_blank" rel="noreferrer">{t.overlay(ui.lang[l])}</a>
             ))}
           </div>
         </section>
@@ -345,40 +337,40 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
 
       <footer className="op-foot">
         <div className={stuck ? "notice error row" : weak ? "notice warn" : undefined} role={stuck ? "alert" : "status"}>
-          <p><strong className="title">{voiceTitle}</strong><br />{voiceText}{mic.name === "refused" && stuck && mic.code ? ` Kode ${mic.code}.` : ""}</p>
-          {stuck && <button className="btn plain" onClick={() => engine.current?.start()}>Coba lagi</button>}
+          <p><strong className="title">{voiceTitle}</strong><br />{voiceText}{mic.name === "refused" && stuck && mic.code ? t.code(mic.code) : ""}</p>
+          {stuck && <button className="btn plain" onClick={() => engine.current?.start()}>{t.retry}</button>}
         </div>
-        {failing && <p className="notice warn push" role="status">Internet terputus. Teks disimpan dulu di laptop ini dan dikirim setelah tersambung.</p>}
+        {failing && <p className="notice warn push" role="status">{t.offline}</p>}
         {error && <p className="notice error push" role="alert">{error}</p>}
         {idle && (
           <div className="notice warn row push" role="alert">
-            <span>Sudah 15 menit tidak ada suara. Acara ditutup sendiri setelah 30 menit.</span>
+            <span>{t.idle}</span>
             <button className="btn plain" onClick={async () => {
               const { error } = await db.rpc("keep_event_open", { p_event: event.id });
-              if (error) return setError(dbMessage(error));
+              if (error) return setError(dbMessage(error, ui));
               lastFinal.current = Date.now();
               setIdle(false);
-            }}>Masih berlangsung</button>
+            }}>{t.still}</button>
           </div>
         )}
       </footer>
 
       <dialog ref={endDialog} aria-labelledby="akhiri" onCancel={(e) => busy && e.preventDefault()}>
-        <h2 id="akhiri">Akhiri acara untuk semua penonton?</h2>
-        <p>Teks langsung hilang dari ponsel, layar LED, dan video siaran. Acara yang sudah diakhiri tidak bisa dibuka lagi. Transkripnya tersimpan di akun Anda.</p>
+        <h2 id="akhiri">{t.endTitle}</h2>
+        <p>{t.endText}</p>
         <div className="actions">
-          <button className="btn plain" disabled={busy !== ""} onClick={() => endDialog.current?.close()}>Batal</button>
-          <button className="btn danger" disabled={busy !== ""} onClick={end}>{busy === "end" ? "Menyimpan kalimat terakhir…" : "Ya, akhiri acara"}</button>
+          <button className="btn plain" disabled={busy !== ""} onClick={() => endDialog.current?.close()}>{ui.cancel}</button>
+          <button className="btn danger" disabled={busy !== ""} onClick={end}>{busy === "end" ? t.saving : t.endYes}</button>
         </div>
       </dialog>
       <dialog ref={qrDialog} aria-labelledby="qr">
-        <h2 id="qr">Ajak penonton membaca</h2>
+        <h2 id="qr">{t.invite}</h2>
         <div className="stack">
-          <p>Pindai QR atau buka tautan ini di ponsel.</p>
+          <p>{t.inviteHelp}</p>
           {/* eslint-disable-next-line @next/next/no-img-element -- QR berupa data URL */}
-          <img className="qr" style={{ maxWidth: 320, margin: "0 auto" }} src={qr} alt="Kode QR untuk penonton" width={320} height={320} />
+          <img className="qr" style={{ maxWidth: 320, margin: "0 auto" }} src={qr} alt={ui.qrAlt} width={320} height={320} />
           <CopyLink url={url} />
-          <button className="btn" onClick={() => qrDialog.current?.close()}>Tutup</button>
+          <button className="btn" onClick={() => qrDialog.current?.close()}>{ui.close}</button>
         </div>
       </dialog>
     </div>

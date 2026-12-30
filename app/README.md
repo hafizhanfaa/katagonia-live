@@ -42,6 +42,10 @@ Aplikasi ada di http://localhost:3000. Email aktivasi masuk ke kotak surat uji d
 
 `ALLOW_TEST_PLANS=1` menampilkan tombol untuk mengaktifkan paket tanpa bayar. **Jangan dipasang di server sungguhan.**
 
+## Bahasa aplikasi
+
+Menu dan pesan untuk penyelenggara ada di `src/lib/ui/id.ts` dan `src/lib/ui/en.ts`. Pilihannya di halaman Pengaturan, disimpan di cookie browser, dan bawaannya Indonesia. Untuk menambah bahasa, buat satu berkas lagi dengan isi yang sama, lalu daftarkan di `src/lib/ui/index.ts`. Bahasa teks acara tidak ikut berubah.
+
 ## Mesin suara
 
 Ada dua mesin. Pilihannya satu saklar di Vercel, `VOICE_ENGINE`, lalu Redeploy. Halaman persiapan acara menuliskan mesin yang sedang dipakai.

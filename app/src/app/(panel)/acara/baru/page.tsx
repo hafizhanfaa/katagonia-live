@@ -1,35 +1,36 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createEvent } from "@/app/(panel)/actions";
+import { Back } from "@/components/back";
 import { ActionForm } from "@/components/action-form";
 import { Field } from "@/components/field";
 import { getAccount } from "@/lib/data";
-import { KIND_NAME, LANG_NAME } from "@/lib/types";
+import { getUi, pageTitle } from "@/lib/ui/server";
 
-export const metadata = { title: "Buat acara" };
+export const generateMetadata = pageTitle((t) => t.create.title);
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [account, { nama }] = await Promise.all([getAccount(), searchParams]);
+  const [account, { nama }, { t }] = await Promise.all([getAccount(), searchParams, getUi()]);
   if (!account.limits) redirect("/langganan");
   const canTranslate = account.limits.can_translate;
   return (
     <>
-      <p><Link href="/dashboard">Kembali ke daftar acara</Link></p>
-      <div className="head" style={{ marginTop: 16 }}>
+      <Back to="events" />
+      <div className="head">
         <div>
-          <h1>Buat acara</h1>
-          <p>Setelah disimpan, Anda bisa mengecek mikrofon dan membagikan QR sebelum acara dimulai.</p>
+          <h1>{t.create.title}</h1>
+          <p>{t.create.help}</p>
         </div>
       </div>
-      <ActionForm action={createEvent} submit="Simpan dan lanjut">
+      <ActionForm action={createEvent} submit={t.create.submit}>
         <div className="form-grid">
         <div className="card stack">
-          <Field label="Nama acara" name="title" required minLength={3} maxLength={120} placeholder="mis. Seminar Nasional 2027" defaultValue={typeof nama === "string" ? nama.trim().slice(0, 120) : ""} />
-          <Field label="Nama pembicara (boleh dikosongkan)" name="speaker" maxLength={80} />
+          <Field label={t.events.name} name="title" required minLength={3} maxLength={120} placeholder={t.create.nameExample} defaultValue={typeof nama === "string" ? nama.trim().slice(0, 120) : ""} />
+          <Field label={t.create.speaker} name="speaker" maxLength={80} />
           <fieldset>
-            <legend>Jenis acara</legend>
+            <legend>{t.create.kind}</legend>
             <div className="pills">
-              {Object.entries(KIND_NAME).map(([value, label], i) => (
+              {Object.entries(t.kind).map(([value, label], i) => (
                 <label key={value}><input type="radio" name="kind" value={value} defaultChecked={i === 0} /><span>{label}</span></label>
               ))}
             </div>
@@ -37,19 +38,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         </div>
         <div className="card stack">
           <fieldset>
-            <legend>Bahasa pembicara</legend>
+            <legend>{t.create.source}</legend>
             <div className="pills">
               {(["id", "en"] as const).map((l) => (
-                <label key={l}><input type="radio" name="source" value={l} defaultChecked={account.sourceLang === l} /><span>{LANG_NAME[l]}</span></label>
+                <label key={l}><input type="radio" name="source" value={l} defaultChecked={account.sourceLang === l} /><span>{t.lang[l]}</span></label>
               ))}
             </div>
           </fieldset>
           <label className="check">
             <input type="checkbox" name="translate" defaultChecked={canTranslate} disabled={!canTranslate} />
             <span>
-              <span className="title">Tampilkan terjemahan</span><br />
-              Indonesia diterjemahkan ke Inggris, dan sebaliknya.
-              {!canTranslate && <> Tersedia di paket Per acara dan Pro. <Link href="/langganan">Lihat paket</Link></>}
+              <span className="title">{t.create.translate}</span><br />
+              {t.create.translateHelp}
+              {!canTranslate && <> {t.create.translatePlan} <Link href="/langganan">{t.seePlans}</Link></>}
             </span>
           </label>
         </div>

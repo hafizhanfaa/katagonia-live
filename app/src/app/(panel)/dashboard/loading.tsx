@@ -1,3 +1,1 @@
-export default function Loading() {
-  return <p role="status">Memuat daftar acara…</p>;
-}
+export { Loading as default } from "@/components/ui-text";

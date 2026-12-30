@@ -1,12 +1,14 @@
 "use client";
 
 import { MessagePage } from "@/components/message-page";
+import { useCookieUi } from "@/components/ui-text";
 
 export default function ErrorPage({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
+  const { lang, t } = useCookieUi();
   return (
-    <MessagePage title="Ada gangguan di server" action={<button className="btn" onClick={() => retry()}>Coba lagi</button>}>
-      Maaf, halaman ini belum bisa dibuka. Data Anda aman.
-      {error.digest && ` Kode untuk dilaporkan: ${error.digest}`}
+    <MessagePage lang={lang} title={t.page.broken} action={<button className="btn" onClick={() => retry()}>{t.live.retry}</button>}>
+      {t.page.brokenHelp}
+      {error.digest && t.page.report(error.digest)}
     </MessagePage>
   );
 }

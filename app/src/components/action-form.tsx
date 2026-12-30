@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useEffect, useRef } from "react";
 import type { FormState } from "@/app/(panel)/actions";
 import { FormResult } from "./field";
+import { useUi } from "./ui-text";
 
 type Props = {
   action: (state: FormState, form: FormData) => Promise<FormState>;
@@ -14,6 +15,7 @@ type Props = {
 
 /** Form dengan pesan berhasil/gagal. Isian tidak hilang kalau server menolak. */
 export function ActionForm({ action, submit, children, className = "stack", resetOnSuccess }: Props) {
+  const { t } = useUi();
   const [state, run, pending] = useActionState(action, {});
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => { if (state.ok && resetOnSuccess) form.current?.reset(); }, [state, resetOnSuccess]);
@@ -30,7 +32,7 @@ export function ActionForm({ action, submit, children, className = "stack", rese
       <FormResult value={state}>{children}</FormResult>
       {state.error && !state.field && <p className="notice error" role="alert">{state.error}</p>}
       {state.ok && <p className="notice" role="status">{state.ok}</p>}
-      <div className="actions"><button className="btn" disabled={pending}>{pending ? "Sebentar…" : submit}</button></div>
+      <div className="actions"><button className="btn" disabled={pending}>{pending ? t.wait : submit}</button></div>
     </form>
   );
 }

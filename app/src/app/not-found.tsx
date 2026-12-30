@@ -1,12 +1,7 @@
-import Link from "next/link";
-import { MessagePage } from "@/components/message-page";
+import { NotFoundPage } from "@/components/not-found-page";
 
-export const metadata = { title: "Halaman tidak ditemukan" };
+export const metadata = { title: "Katagonia Live" };
 
 export default function NotFound() {
-  return (
-    <MessagePage title="Halaman tidak ditemukan" action={<Link className="btn" href="/dashboard">Ke dashboard</Link>}>
-      Alamatnya salah atau halamannya sudah dihapus.
-    </MessagePage>
-  );
+  return <NotFoundPage />;
 }
