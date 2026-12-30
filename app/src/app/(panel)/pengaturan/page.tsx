@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { saveLanguage, saveProfile } from "@/app/(panel)/actions";
 import { ActionForm } from "@/components/action-form";
+import { DeleteAccount } from "@/components/delete-account";
 import { Field } from "@/components/field";
 import { Select } from "@/components/select";
 import { getAccount, isAdmin } from "@/lib/data";
@@ -38,6 +39,12 @@ export default async function Page() {
         <div><h2>{t.password}</h2><p>{t.passwordHelp}</p></div>
         <div><Link className="btn plain" href="/ganti-sandi">{t.changePassword}</Link></div>
       </section>
+      {!admin && (
+        <section className="split">
+          <div><h2>{t.remove}</h2><p>{t.removeHelp}</p></div>
+          <div><DeleteAccount /></div>
+        </section>
+      )}
     </>
   );
 }

@@ -3,9 +3,10 @@
 import { refresh, revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getAccount } from "@/lib/data";
+import { authMessage } from "@/lib/auth-rules";
+import { getAccount, isAdmin } from "@/lib/data";
 import { dbMessage } from "@/lib/errors";
-import { adminClient, serverClient } from "@/lib/supabase/server";
+import { adminClient, checkPassword, serverClient } from "@/lib/supabase/server";
 import type { Lang } from "@/lib/types";
 import { UI, UI_COOKIE, uiLang } from "@/lib/ui";
 import { getUi } from "@/lib/ui/server";
@@ -85,6 +86,27 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
   if (error) return { error: dbMessage(error, t) };
   revalidatePath("/", "layout");
   return { ok: t.reply.saved };
+}
+
+/** Semua data akun ikut terhapus lewat `on delete cascade`. Akun admin hanya bisa dihapus lewat Supabase. */
+export async function deleteAccount(_: FormState, form: FormData): Promise<FormState> {
+  const [account, admin, { t }] = await Promise.all([getAccount(), isAdmin(), getUi()]);
+  if (admin) return { error: t.reply.adminAccount };
+  const db = await serverClient();
+  const running = await db.from("events").select("id").in("status", ["live", "paused"]).limit(1);
+  if (running.error) return { error: dbMessage(running.error, t) };
+  if (running.data.length) return { error: t.reply.stillLive };
+
+  const refused = await checkPassword(account.email, String(form.get("password") ?? ""));
+  if (refused) {
+    const reason = authMessage(refused);
+    if (reason === "wrong") return { field: "password", error: t.reply.wrongPassword };
+    return { error: reason === "rateLimited" ? t.reply.tooMany : t.error.server };
+  }
+  const { error } = await adminClient().auth.admin.deleteUser(account.id);
+  if (error) throw error;
+  await db.auth.signOut({ scope: "local" });
+  redirect("/masuk?pesan=dihapus");
 }
 
 /** Disimpan di browser, bukan di akun, supaya halaman galat pun bisa membacanya. */

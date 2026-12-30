@@ -12,12 +12,13 @@ type Props = {
   children: React.ReactNode;
   className?: string;
   resetOnSuccess?: boolean;
+  danger?: boolean;
   /** Untuk formulir di dalam dialog: ada tombol Batal, dan setelah berhasil tinggal pesannya. */
   onClose?: () => void;
 };
 
 /** Form dengan pesan berhasil/gagal. Isian tidak hilang kalau server menolak. */
-export function ActionForm({ action, submit, children, className = "stack", resetOnSuccess, onClose }: Props) {
+export function ActionForm({ action, submit, children, className = "stack", resetOnSuccess, danger, onClose }: Props) {
   const { t } = useUi();
   const [state, run, pending] = useActionState(guarded(action, t), {});
   const done = Boolean(onClose && state.ok);
@@ -38,7 +39,7 @@ export function ActionForm({ action, submit, children, className = "stack", rese
       {state.ok && <p className="notice" role="status">{state.ok}</p>}
       <div className="actions">
         {onClose && <button type="button" className="btn plain" onClick={onClose}>{done ? t.close : t.cancel}</button>}
-        {!done && <button className="btn" disabled={pending}>{pending ? t.wait : submit}</button>}
+        {!done && <button className={danger ? "btn danger" : "btn"} disabled={pending}>{pending ? t.wait : submit}</button>}
       </div>
     </form>
   );

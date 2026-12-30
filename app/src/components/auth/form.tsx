@@ -36,7 +36,7 @@ function check(mode: Mode, data: FormData): Errors {
  * Login dipanggil langsung dari browser (bukan lewat server kita), supaya
  * batas percobaan di Supabase Auth dihitung per alamat pengunjung.
  */
-export function AuthForm({ mode, next = "/dashboard", account, notice, activated, askCurrent }: { mode: Mode; next?: string; account?: string; notice?: AuthMessage; activated?: boolean; askCurrent?: boolean }) {
+export function AuthForm({ mode, next = "/dashboard", account, notice, done, askCurrent }: { mode: Mode; next?: string; account?: string; notice?: AuthMessage; done?: "activated" | "deleted"; askCurrent?: boolean }) {
   const t = TEXT[useLang()];
   const [errors, setErrors] = useState<Errors>({});
   const [alert, setAlert] = useState<AuthMessage | undefined>(notice);
@@ -168,7 +168,7 @@ export function AuthForm({ mode, next = "/dashboard", account, notice, activated
             {error("terms")}
           </div>
         )}
-        {activated && !alert && <p className="form-ok" role="status">{t.activated}</p>}
+        {done && !alert && <p className="form-ok" role="status">{t[done]}</p>}
         {alert && <p className="form-alert" role="alert">{t.msg[alert]}</p>}
         <button className="auth-submit" disabled={busy}>{busy ? t.working : t[mode].submit}</button>
       </form>

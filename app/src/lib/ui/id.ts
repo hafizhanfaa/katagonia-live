@@ -126,6 +126,9 @@ export const id = {
     save: "Simpan pengaturan", name: "Nama", source: "Bahasa pembicara untuk acara baru",
     appLang: "Bahasa aplikasi", appLangHelp: "Mengubah menu, tombol, dan pesan di browser ini. Bahasa teks acara diatur di tiap acara.", language: "Bahasa menu dan pesan", saveLang: "Ganti bahasa", langSaved: "Bahasa aplikasi sudah diganti.",
     password: "Kata sandi", passwordHelp: "Minimal 8 karakter, berisi huruf besar, huruf kecil, angka, dan simbol seperti ! atau -.", changePassword: "Ganti kata sandi",
+    remove: "Hapus akun", removeHelp: "Akun dan semua isinya terhapus selamanya.", removeTitle: "Hapus akun Anda?",
+    removeText: "Semua acara, transkrip, glosarium, dan laporan Anda akan dihapus dan tidak bisa dikembalikan. Sisa jatah paket ikut hangus.",
+    removeSave: "Masih perlu transkripnya? Unduh dulu di halaman", removePassword: "Kata sandi Anda", removeSubmit: "Hapus selamanya",
   },
 
   plan: {
@@ -176,6 +179,8 @@ export const id = {
     glossaryPlan: "Paket Anda belum mencakup glosarium.", term: "Tulis 1 sampai 80 huruf.",
     termExists: (term: string) => `“${term}” sudah ada di glosarium.`, termAdded: (term: string) => `“${term}” ditambahkan.`,
     name: "Nama harus 2 sampai 60 huruf.", unknownLang: "Bahasa tidak dikenal.", saved: "Pengaturan disimpan.",
+    wrongPassword: "Kata sandi salah.", tooMany: "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.",
+    stillLive: "Masih ada acara yang berjalan. Akhiri acaranya dulu, lalu hapus akun.", adminAccount: "Akun admin tidak bisa dihapus dari aplikasi.",
   },
 
   /** Kunci mengikuti kode error dari fungsi database. */

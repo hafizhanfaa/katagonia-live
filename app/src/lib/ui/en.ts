@@ -127,6 +127,9 @@ export const en: Text = {
     save: "Save settings", name: "Name", source: "Speaker's language for new events",
     appLang: "App language", appLangHelp: "Changes the menus, buttons, and messages in this browser. Caption languages are set for each event.", language: "Menu and message language", saveLang: "Change language", langSaved: "The app language has been changed.",
     password: "Password", passwordHelp: "At least 8 characters, with upper and lower case letters, a number, and a symbol such as ! or -.", changePassword: "Change password",
+    remove: "Delete account", removeHelp: "Your account and everything in it are deleted for good.", removeTitle: "Delete your account?",
+    removeText: "All your events, transcripts, glossary terms, and reports will be deleted and cannot be restored. Any time left on your plan is lost.",
+    removeSave: "Still need your transcripts? Download them first from", removePassword: "Your password", removeSubmit: "Delete for good",
   },
 
   plan: {
@@ -176,6 +179,8 @@ export const en: Text = {
     glossaryPlan: "Your plan does not include the glossary.", term: "Write 1 to 80 characters.",
     termExists: (term) => `“${term}” is already in the glossary.`, termAdded: (term) => `“${term}” added.`,
     name: "The name must be 2 to 60 characters.", unknownLang: "Unknown language.", saved: "Settings saved.",
+    wrongPassword: "Wrong password.", tooMany: "Too many attempts. Try again in a few minutes.",
+    stillLive: "An event is still running. End it first, then delete your account.", adminAccount: "An admin account cannot be deleted from the app.",
   },
 
   error: {
