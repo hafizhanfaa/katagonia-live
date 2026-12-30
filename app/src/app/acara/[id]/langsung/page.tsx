@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { UiProvider } from "@/components/ui-text";
 import { Operator } from "@/components/live/operator";
 import { getAccount, getEvent, getSegments } from "@/lib/data";
-import { viewerUrl } from "@/lib/env";
+import { RELAY_URL, viewerUrl } from "@/lib/env";
 import { eventQr } from "@/lib/qr";
 import { voiceFor } from "@/lib/speech";
 import { serverClient } from "@/lib/supabase/server";
@@ -29,6 +29,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       elapsed={elapsed.data as number}
       history={segments.map((s) => ({ id: String(s.seq), source: s.source_text, target: s.target_text, at: s.created_at }))}
       url={viewerUrl(event.code)}
+      relay={RELAY_URL}
       qr={qr}
       canOverlay={account.limits?.can_overlay ?? false}
       voice={voiceFor(account.email)}

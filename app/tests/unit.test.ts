@@ -5,10 +5,19 @@ import { browserName } from "@/lib/browser-name";
 import { errorCode, logDetail, serverDetail } from "@/lib/log-code";
 import { clock, dateText, duration, srtTime, timeText, zoneName } from "@/lib/format";
 import { UI } from "@/lib/ui";
+import { relayAddress } from "@/lib/relay";
 import { SendQueue } from "@/lib/send-queue";
 import { srt } from "@/lib/srt";
 
 afterEach(() => vi.useRealTimers());
+
+describe("relayAddress", () => {
+  it("menerima alamat yang benar dan kembali ke Supabase kalau kosong atau salah tulis", () => {
+    expect(relayAddress(" https://siaran.contoh.dev/ ")).toBe("wss://siaran.contoh.dev");
+    expect(relayAddress("http://127.0.0.1:8787")).toBe("ws://127.0.0.1:8787");
+    for (const wrong of [undefined, "", " ", "siaran.contoh.dev", "wss://siaran.contoh.dev", "https://a b", "https://siaran.contoh.dev/acara"]) expect(relayAddress(wrong)).toBe("");
+  });
+});
 
 describe("format", () => {
   it("menulis jam dan durasi", () => {

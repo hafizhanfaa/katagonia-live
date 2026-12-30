@@ -74,6 +74,19 @@ Browser operator mengirim suara langsung ke Soniox dengan kunci sekali pakai dar
 
 Langkah membuat akunnya ada di `../docs/panduan/Panduan-Akun-Soniox.pdf`.
 
+## Jalur siaran
+
+Teks sampai ke penonton lewat salah satu jalur. Saklarnya `RELAY_URL` di Vercel, lalu Redeploy.
+
+| `RELAY_URL` | Jalur |
+| --- | --- |
+| Kosong, atau salah tulis | Siaran Supabase |
+| Alamat perantara, misalnya `https://katagonia-siaran.NAMA.workers.dev` | Cloudflare, kodenya di `../siaran/` |
+
+Ganti saklar hanya saat tidak ada acara. Halaman yang sudah terbuka tetap memakai jalur lama sampai dimuat ulang, jadi operator dan penonton bisa berada di jalur yang berbeda.
+
+Teks selalu disimpan di Supabase lebih dulu. Kalau perantaranya mati, teks tetap masuk lewat pengecekan berkala, paling lambat sekitar 35 detik sekali.
+
 ## Laporan masalah dan catatan sistem
 
 Pelanggan menekan **Laporkan masalah** di menu samping atau di layar operator. Admin membacanya di `/laporan`, bersama catatan akun itu 30 menit sebelumnya. Akun lain mendapat 404.
@@ -106,6 +119,14 @@ Tabel baru yang menyimpan data pelanggan harus memakai `on delete cascade` ke `p
 
 `npm run e2e:suara` menguji mikrofon dan mesin suara dengan Soniox tiruan (`e2e/soniox-tiruan.mjs`), jadi tidak butuh kunci dan tidak memakai saldo. Aplikasinya dijalankan sendiri di port 3001 setelah `npm run build`.
 
+`npm run e2e:siaran` menguji jalur Cloudflare di browser, termasuk saat perantaranya mati. Aplikasi dan perantaranya dijalankan sendiri di port 3004 dan 8787, setelah `npm run build` dan `npm install` di `../siaran`. Tambahkan `-- utama`, `-- sepi`, atau `-- mati` untuk satu bagian saja.
+
+Uji banyak penonton di komputer sendiri, misalnya 250 penonton selama 70 detik. Batas bawaannya sama dengan paket gratis Supabase, yaitu 200 sambungan:
+
+```bash
+npm run uji:penonton -- 250 70
+```
+
 ## Memasang di internet
 
 Langkahnya ada di `../docs/panduan/Panduan-Akun-Supabase-dan-Vercel.pdf`.
@@ -117,6 +138,7 @@ Langkahnya ada di `../docs/panduan/Panduan-Akun-Supabase-dan-Vercel.pdf`.
 | Aturan paket, jatah, status acara, izin | `supabase/migrations/` |
 | Pintu masuk halaman penonton (404, 410, 403) | `src/proxy.ts` |
 | Layar operator | `src/components/live/operator.tsx` |
+| Sambungan ke perantara siaran | `src/lib/relay.ts` |
 | Ponsel, layar LED, video siaran | `src/components/live/viewer.tsx`, `screens.tsx`, `use-live.ts` |
 | Mesin suara, penyusun kalimat, dan pidato contoh | `src/lib/engine/` |
 | Izin memakai mesin suara | `src/lib/engine/choose.ts`, `src/app/acara/[id]/suara/route.ts` |

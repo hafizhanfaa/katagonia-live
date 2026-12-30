@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { deviceId } from "@/lib/device-id";
+import { openRelay } from "@/lib/relay";
 import { viewerClient } from "@/lib/supabase/viewer";
 import type { Lang } from "@/lib/types";
 
@@ -16,7 +17,7 @@ const PAGE = 200;
 const HEARTBEAT_MS = 30_000;
 
 /** Teks langsung untuk penonton: siaran cepat, ditambah pengecekan berkala yang mengisi teks terlewat. */
-export function useLive(code: string, screen: boolean) {
+export function useLive(code: string, relay: string, screen: boolean) {
   const [status, setStatus] = useState<LiveStatus>("loading");
   const [info, setInfo] = useState<LiveInfo | null>(null);
   const [lines, setLines] = useState<LiveLine[]>([]);
@@ -32,13 +33,14 @@ export function useLive(code: string, screen: boolean) {
     let paused = false;
     let admitted = false; // siaran diabaikan sampai server mengizinkan masuk
     let syncing: Promise<void> | null = null;
+    let leave = () => {};
 
     const finish = (final: LiveStatus) => {
       closed = true;
       setLines([]);
       setInterim(null);
       setStatus(final);
-      void db.removeChannel(channel);
+      leave();
       clearInterval(beat);
     };
     const add = (incoming: LiveLine[]) => {
@@ -71,35 +73,42 @@ export function useLive(code: string, screen: boolean) {
     }
     const sync = () => (syncing ??= pull().finally(() => { syncing = null; }));
 
-    const channel = db.channel(`acara:${code}`, { config: { private: true } });
-    channel
-      .on("broadcast", { event: "segment" }, ({ payload }) => {
+    const receive = (event: string, payload: unknown) => {
+      if (event === "segment") {
         if (closed || !admitted) return;
         const line = payload as LiveLine;
         if (line.seq === last + 1) add([line]);
         else if (line.seq > last) void sync(); // ada yang terlewat
-      })
-      .on("broadcast", { event: "interim" }, ({ payload }) => {
+      } else if (event === "interim") {
         const next = payload as Interim;
         // Potongan kalimat lewat jalur lain dan bisa tiba setelah kalimat utuhnya.
         if (closed || !admitted || paused || next.n <= last) return;
         setStatus("live"); // berjaga-jaga kalau kabar "acara mulai" terlewat
         setInterim(next);
-      })
-      .on("broadcast", { event: "status" }, ({ payload }) => {
+      } else if (event === "status") {
         const next = (payload as { status: LiveStatus }).status;
         if (closed) return;
-        if (next === "ended") return finish("ended");
+        if (next === "ended" || next === "not_found") return finish(next);
         if (!admitted) return;
         paused = next === "paused";
         setStatus(next);
         if (paused) setInterim(null);
-      })
-      .subscribe((state) => {
+      }
+    };
+    if (relay) {
+      void sync(); // tidak menunggu perantara
+      // Saat perantara putus, server tidak ditanya, supaya semua ponsel tidak bertanya bersamaan.
+      leave = openRelay({ url: relay, code, onMessage: receive, onOpen: () => void sync(), onDown: () => setOnline(false) }).close;
+    } else {
+      const channel = db.channel(`acara:${code}`, { config: { private: true } });
+      for (const event of ["segment", "interim", "status"]) channel.on("broadcast", { event }, ({ payload }) => receive(event, payload));
+      channel.subscribe((state) => {
         if (closed) return;
         setOnline(state === "SUBSCRIBED");
         void sync();
       });
+      leave = () => void db.removeChannel(channel);
+    }
 
     const beat = setInterval(sync, HEARTBEAT_MS + Math.random() * 5000);
     const wake = () => { if (document.visibilityState === "visible" && !closed) void sync(); };
@@ -113,9 +122,9 @@ export function useLive(code: string, screen: boolean) {
       document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("online", wake);
       window.removeEventListener("offline", drop);
-      void db.removeChannel(channel);
+      leave();
     };
-  }, [code, screen]);
+  }, [code, relay, screen]);
 
   return { status, info, lines, interim, online, viewer };
 }

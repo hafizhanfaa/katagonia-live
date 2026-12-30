@@ -16,8 +16,8 @@ function latest(lines: LiveLine[], interim: { s: string; t: string | null } | nu
 const choose = (wanted: Lang | null, info: LiveInfo): Lang =>
   wanted && (wanted === info.source || wanted === info.target) ? wanted : (info.target ?? info.source);
 
-export function LedScreen({ code, wanted, qr }: { code: string; wanted: Lang | null; qr: string }) {
-  const { status, info, lines, interim } = useLive(code, true);
+export function LedScreen({ code, relay, wanted, qr }: { code: string; relay: string; wanted: Lang | null; qr: string }) {
+  const { status, info, lines, interim } = useLive(code, relay, true);
   useWakeLock(status !== "ended");
   const lang = info && choose(wanted, info);
   const { old, current } = info && lang ? latest(lines, interim, lang, info.source) : { old: "", current: "" };
@@ -57,8 +57,8 @@ export function LedScreen({ code, wanted, qr }: { code: string; wanted: Lang | n
 }
 
 /** Latar transparan untuk ditempel di video siaran. Kosong saat tidak ada teks, termasuk ketika gangguan. */
-export function BroadcastOverlay({ code, wanted }: { code: string; wanted: Lang | null }) {
-  const { status, info, lines, interim } = useLive(code, true);
+export function BroadcastOverlay({ code, relay, wanted }: { code: string; relay: string; wanted: Lang | null }) {
+  const { status, info, lines, interim } = useLive(code, relay, true);
   const text = status === "live" && info ? latest(lines, interim, choose(wanted, info), info.source).current : "";
   return <main className="overlay">{text && <div><p>{text}</p></div>}</main>;
 }

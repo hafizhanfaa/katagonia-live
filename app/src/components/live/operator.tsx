@@ -19,6 +19,7 @@ import { dbMessage } from "@/lib/errors";
 import { clock, langPair, timeText } from "@/lib/format";
 import { log } from "@/lib/log";
 import { errorCode } from "@/lib/log-code";
+import { openRelay, type Relay } from "@/lib/relay";
 import { SendQueue } from "@/lib/send-queue";
 import { browserClient } from "@/lib/supabase/browser";
 import { LANG_SHORT, type EventRow, type EventStatus, type Lang, type Question } from "@/lib/types";
@@ -33,6 +34,8 @@ type Props = {
   elapsed: number;
   history: Line[];
   url: string;
+  /** Alamat perantara siaran. Kosong berarti lewat Supabase. */
+  relay: string;
   qr: string;
   canOverlay: boolean;
   voice: Voice;
@@ -127,7 +130,7 @@ export function Operator(props: Props) {
   return <Running {...props} onLost={lose} />;
 }
 
-function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQuota, onLost }: Props & { onLost: () => void }) {
+function Running({ event, elapsed, history, url, relay, qr, canOverlay, voice, sharedQuota, onLost }: Props & { onLost: () => void }) {
   const router = useRouter();
   const { lang, t: ui } = useUi();
   const t = ui.live;
@@ -161,6 +164,7 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
   const [mic, setMic] = useState<EngineState>({ name: "connecting" });
   const engine = useRef<CaptionEngine | null>(null);
   const queue = useRef<SendQueue<Outgoing> | null>(null);
+  const stage = useRef<Relay | null>(null);
   const lastFinal = useRef(0);
   const list = useRef<HTMLDivElement>(null);
   const endDialog = useRef<HTMLDialogElement>(null);
@@ -176,12 +180,23 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
   // Mesin teks, antrean kirim, dan siaran ke penonton hidup selama halaman ini terbuka.
   useEffect(() => {
     lastFinal.current = Date.now();
-    const channel = db.channel(`acara:${event.code}`, { config: { private: true } });
+    const channel = relay ? null : db.channel(`acara:${event.code}`, { config: { private: true } });
     let joined = false;
     let gone = false;
     let nextSeq = history.length + 1;
     let refusal = ""; // supaya penolakan yang sama tidak dicatat di setiap percobaan
-    void db.realtime.setAuth().then(() => {
+    let unsent: object[] = []; // sudah tersimpan, tetapi perantara sedang putus
+    const line = relay ? openRelay({
+      url: relay,
+      code: event.code,
+      token: async () => (await db.auth.getSession()).data.session?.access_token,
+      onOpen() {
+        for (const message of unsent) line?.send(message);
+        unsent = [];
+      },
+    }) : null;
+    stage.current = line;
+    if (channel) void db.realtime.setAuth().then(() => {
       if (!gone) channel.subscribe((state) => { joined = state === "SUBSCRIBED"; });
     });
 
@@ -193,6 +208,12 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
       if (!error) {
         refusal = "";
         nextSeq = (data as number) + sending.size; // nomor pasti dari server
+        // Lewat Supabase, database sendiri yang menyiarkan kalimatnya. Isinya harus sama dengan yang tersimpan.
+        const saved = {
+          event: "segment",
+          payload: { seq: data, s: caption.source.trim(), t: (event.target_lang && caption.target?.trim()) || null, at: new Date().toISOString() },
+        };
+        if (line && !line.send(saved)) unsent = [...unsent.slice(-19), saved];
         return "ok";
       }
       if (error.message === "not_operator") {
@@ -212,9 +233,11 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
       onInterim(caption) {
         setInterim(caption);
         const now = Date.now();
-        if (!joined || now - lastSent < INTERIM_MS) return;
+        if (now - lastSent < INTERIM_MS || !(line || joined)) return;
         lastSent = now;
-        void channel.send({ type: "broadcast", event: "interim", payload: { s: caption.source, t: caption.target, n: nextSeq } });
+        const message = { event: "interim", payload: { s: caption.source, t: caption.target, n: nextSeq } };
+        if (line) line.send(message);
+        else void channel?.send({ type: "broadcast", ...message });
       },
       onFinal(caption, durationMs) {
         const id = crypto.randomUUID();
@@ -235,7 +258,8 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
     return () => {
       gone = true;
       void source.stop();
-      void db.removeChannel(channel);
+      line?.close();
+      if (channel) void db.removeChannel(channel);
     };
     // Hanya sekali per acara; perubahan status diatur lewat tombol di bawah.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -321,6 +345,7 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
       if (action === "pause") engine.current?.start();
       return;
     }
+    stage.current?.send("cek");
     setIdle(false);
     lastFinal.current = Date.now();
     setStatus(action === "pause" ? "paused" : "live");
@@ -335,7 +360,10 @@ function Running({ event, elapsed, history, url, qr, canOverlay, voice, sharedQu
     const { error } = saved === false
       ? { error: { message: "offline", code: "" } }
       : await db.rpc("set_event_status", { p_event: event.id, p_action: "end" });
-    if (!error) return toTranscript();
+    if (!error) {
+      stage.current?.send("cek"); // supaya teks berhenti di semua layar saat ini juga
+      return toTranscript();
+    }
     setBusy("");
     if (status === "live") engine.current?.start();
     endDialog.current?.close();
