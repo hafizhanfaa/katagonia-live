@@ -118,6 +118,8 @@ async function crossAccount() {
     const r = await api(`/rest/v1/${table}?select=*`, { method: "GET", token: own });
     safe(`pelanggan tidak bisa membaca ${table}`, r.json?.length === 0, r);
   }
+  const erase = await api(`/rest/v1/reports?id=eq.${told.json}`, { method: "DELETE", token: own, headers: { Prefer: "return=representation" } });
+  safe("pelanggan tidak bisa menghapus laporan", erase.json?.length === 0, erase);
   const hidden = await page("/laporan", header(await cookies(ani))), html = await hidden.text();
   safe("halaman Laporan masuk dijawab 404 untuk pelanggan", hidden.status === 404 && !html.includes("rahasia Budi"), hidden.status);
   safe("menu Laporan masuk tidak muncul untuk pelanggan", (await ani.js(`document.querySelectorAll('a[href="/laporan"]').length`)) === 0);

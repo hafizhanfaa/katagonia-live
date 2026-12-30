@@ -1,7 +1,7 @@
 /** Aturan isian akun dan pemetaan error login. Hasilnya kunci pesan di components/auth/text.ts. */
 export type AuthMessage =
   | "required" | "name" | "email" | "password" | "passwordLong" | "confirm" | "terms"
-  | "exists" | "wrong" | "inactive" | "samePassword" | "wrongCurrent" | "rateLimited" | "link" | "server";
+  | "exists" | "wrong" | "inactive" | "samePassword" | "wrongCurrent" | "rateLimited" | "link" | "noEmail" | "server";
 
 const CONTROL = /\p{Cc}/u;
 
@@ -44,6 +44,9 @@ export function authMessage(error: { code?: string; status?: number }): AuthMess
     case "same_password": return "samePassword";
     case "current_password_required":
     case "current_password_invalid": return "wrongCurrent";
+    case "email_address_not_authorized":
+    case "email_provider_disabled":
+    case "signup_disabled": return "noEmail";
     case "email_address_invalid":
     case "validation_failed": return "email";
     default: return "server";

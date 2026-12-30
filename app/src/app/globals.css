@@ -123,7 +123,8 @@ textarea.input { resize: vertical; }
 .menu-toggle { display: none; }
 .main { padding: 40px clamp(18px, 3vw, 56px) 72px; min-width: 0; }
 .head { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end; margin-bottom: 28px; }
-.head p { margin-top: 6px; }
+.head > div { min-width: 0; }
+.head p { margin-top: 6px; overflow-wrap: anywhere; }
 .back { margin-bottom: 24px; padding: 0 20px 0 14px; }
 .card { background: #fff; border: 1px solid var(--line); border-radius: var(--card); padding: 24px; }
 .stack { display: grid; gap: 20px; }
@@ -253,6 +254,8 @@ section.tickets > * + * { margin-top: 0; }
 .facts dd { margin: 0; color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
 .shot { display: inline-block; max-width: 100%; }
 .shot img { display: block; width: auto; max-width: 100%; height: auto; max-height: 260px; border-radius: var(--control); border: 1px solid var(--line); }
+.report-end { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; }
+.report-end .actions { flex-grow: 1; }
 .logs { list-style: none; margin: 0; padding: 0; font-size: .9375rem; }
 .logs li { display: grid; grid-template-columns: max-content 100px minmax(0, 1fr); gap: 2px 20px; padding: 10px 0; }
 .logs li + li { border-top: 1px solid var(--line); }
@@ -287,8 +290,9 @@ dialog .actions { margin-top: 22px; }
 .op-report > .link { min-height: 44px; color: #fff; font-weight: 500; }
 
 /* Penonton di HP */
-.view { max-width: 720px; margin: 0 auto; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--page); }
+.view { max-width: 720px; margin: 0 auto; height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); background: var(--page); }
 .view-top { background: var(--blue); color: #fff; padding: 14px 18px 16px; }
+.view-top p { overflow-wrap: anywhere; }
 .view-top img { width: 112px; height: auto; }
 .view-top h1 { color: #fff; font-size: 1.125rem; font-weight: 700; margin-top: 10px; overflow-wrap: anywhere; }
 .view-tools { display: flex; align-items: center; gap: 8px; margin-top: 12px; }

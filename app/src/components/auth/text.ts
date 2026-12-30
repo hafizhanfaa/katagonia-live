@@ -52,6 +52,7 @@ const en = {
     samePassword: "The new password must be different from the old one.", wrongCurrent: "Current password is incorrect.",
     rateLimited: "Too many attempts. Please try again later.",
     link: "This email link has expired or was already used. Try logging in, or request a new link.",
+    noEmail: "We can't send email to this address yet, so nothing was changed. Contact Katagonia Live for help.",
     server: "Something went wrong. Check your internet connection and try again.",
   } satisfies Record<AuthMessage, string> as Record<AuthMessage, string>,
 };
@@ -81,6 +82,7 @@ const id: typeof en = {
     samePassword: "Kata sandi baru harus berbeda dari yang lama.", wrongCurrent: "Kata sandi sekarang salah.",
     rateLimited: "Terlalu banyak percobaan. Coba lagi nanti.",
     link: "Tautan dari email sudah kedaluwarsa atau sudah dipakai. Coba masuk, atau minta tautan baru.",
+    noEmail: "Kami belum bisa mengirim email ke alamat ini, jadi belum ada yang berubah. Hubungi Katagonia Live untuk dibantu.",
     server: "Ada gangguan. Periksa koneksi internet Anda, lalu coba lagi.",
   },
 };

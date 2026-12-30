@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { serverClient } from "@/lib/supabase/server";
+import { sessionGone } from "@/lib/supabase/session";
 import { EVENT_COLUMNS, type EventRow, type Lang, type PlanCode, type PlanLimits, type SegmentRow } from "@/lib/types";
 
 export type Account = {
@@ -18,7 +19,8 @@ export type Account = {
 /** Satu-satunya pintu untuk mengetahui siapa yang login. Diperiksa ke server Auth, bukan cuma cookie. */
 export const getAccount = cache(async (): Promise<Account> => {
   const db = await serverClient();
-  const { data: auth } = await db.auth.getUser();
+  const { data: auth, error } = await db.auth.getUser();
+  if (!sessionGone(error)) throw error;
   if (!auth.user) redirect("/auth/keluar"); // membersihkan cookie sesi yang sudah tidak berlaku
 
   const [profile, usage] = await Promise.all([

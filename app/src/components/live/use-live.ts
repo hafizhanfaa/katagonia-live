@@ -15,6 +15,7 @@ type Snapshot = LiveInfo & { status: LiveStatus; segments?: LiveLine[] };
 
 const PAGE = 200;
 const HEARTBEAT_MS = 30_000;
+const ANSWER_MS = 15_000;
 
 /** Teks langsung untuk penonton: siaran cepat, ditambah pengecekan berkala yang mengisi teks terlewat. */
 export function useLive(code: string, relay: string, screen: boolean) {
@@ -33,6 +34,9 @@ export function useLive(code: string, relay: string, screen: boolean) {
     let paused = false;
     let admitted = false; // siaran diabaikan sampai server mengizinkan masuk
     let syncing: Promise<void> | null = null;
+    let seen = false; // server pernah menjawab
+    let failures = 0;
+    let again: ReturnType<typeof setTimeout> | undefined;
     let leave = () => {};
 
     const finish = (final: LiveStatus) => {
@@ -42,6 +46,7 @@ export function useLive(code: string, relay: string, screen: boolean) {
       setStatus(final);
       leave();
       clearInterval(beat);
+      clearTimeout(again);
     };
     const add = (incoming: LiveLine[]) => {
       const fresh = incoming.filter((l) => l.seq > last);
@@ -55,9 +60,15 @@ export function useLive(code: string, relay: string, screen: boolean) {
       for (;;) {
         const { data, error } = await db.rpc("watch_event", {
           p_code: code, p_viewer: viewer.current, p_after: last, p_screen: screen,
-        });
+        }).abortSignal(AbortSignal.timeout(ANSWER_MS));
         if (closed) return;
-        if (error) return setOnline(false);
+        if (error) {
+          setOnline(false);
+          // Layarnya masih kosong, jadi jangan menunggu pengecekan berkala. Jedanya makin lama dan acak supaya server tidak diserbu.
+          if (!seen) again = setTimeout(sync, Math.min(HEARTBEAT_MS, 1500 * 2 ** failures++) * (0.5 + Math.random()));
+          return;
+        }
+        seen = true;
         const snap = data as Snapshot;
         if (snap.status === "ended" || snap.status === "not_found") return finish(snap.status);
         setOnline(true);
@@ -119,6 +130,7 @@ export function useLive(code: string, relay: string, screen: boolean) {
     return () => {
       closed = true;
       clearInterval(beat);
+      clearTimeout(again);
       document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("online", wake);
       window.removeEventListener("offline", drop);

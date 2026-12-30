@@ -2,8 +2,11 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/env";
 import { FORGET, sessionOptions } from "@/lib/supabase/remember";
+import { sessionGone } from "@/lib/supabase/session";
 
 const PUBLIC = ["/masuk", "/daftar", "/lupa-sandi", "/auth", "/galat"];
+/** Pustaka login mengulang sampai 25 detik sebelum menyerah. Layar kosong selama itu terasa seperti rusak. */
+const AUTH_MS = 8_000;
 const CODE = /^[a-z0-9]{10}$/;
 
 const errorPage = (request: NextRequest, name: string, status: number) =>
@@ -37,7 +40,9 @@ export async function proxy(request: NextRequest) {
   if (pathname === "/a" || pathname.startsWith("/a/")) return viewerGate(request);
 
   let response = NextResponse.next({ request });
+  const stop = new AbortController();
   const db = createServerClient(SUPABASE_URL, SUPABASE_KEY, {
+    global: { fetch: (url, init) => fetch(url, { ...init, signal: stop.signal }) },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(items) {
@@ -47,7 +52,11 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  const { data } = await db.auth.getClaims();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => { timer = setTimeout(() => { resolve(null); stop.abort(); }, AUTH_MS); });
+  const answer = await Promise.race([db.auth.getClaims(), late]);
+  clearTimeout(timer);
+  const claims = answer?.data?.claims;
   const isPublic = pathname === "/" || PUBLIC.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   const go = (path: string) => {
@@ -55,8 +64,11 @@ export async function proxy(request: NextRequest) {
     for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
     return redirect;
   };
-  if (!data?.claims && !isPublic) return go(`/masuk?lanjut=${encodeURIComponent(pathname)}`);
-  if (data?.claims && (pathname === "/masuk" || pathname === "/daftar")) return go("/dashboard");
+  if (!claims && !isPublic) {
+    if (!answer || !sessionGone(answer.error)) return errorPage(request, "akun", 503);
+    return go(`/masuk?lanjut=${encodeURIComponent(pathname + request.nextUrl.search)}`);
+  }
+  if (claims && (pathname === "/masuk" || pathname === "/daftar")) return go("/dashboard");
   return response;
 }
 

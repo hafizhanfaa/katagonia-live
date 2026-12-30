@@ -8,6 +8,7 @@ import { errorPlace } from "@/lib/log-error";
 import { clock, dateText, duration, srtTime, timeText, zoneName } from "@/lib/format";
 import { UI } from "@/lib/ui";
 import { relayAddress } from "@/lib/relay";
+import { searchText } from "@/lib/search-text";
 import { SendQueue } from "@/lib/send-queue";
 import { srt } from "@/lib/srt";
 
@@ -114,6 +115,13 @@ describe("isian akun", () => {
     expect(["abc", "sandi123", "Sandi-12", "Sandi-12345", "Sandi-Kuat-2026"].map(passwordScore)).toEqual([0, 1, 2, 3, 4]);
     expect([authMessage({ code: "current_password_required" }), authMessage({ code: "current_password_invalid" })]).toEqual(["wrongCurrent", "wrongCurrent"]);
     expect([authMessage({ status: 429 }), authMessage({ code: "invalid_credentials" }), authMessage({})]).toEqual(["rateLimited", "wrong", "server"]);
+    expect(authMessage({ code: "email_address_not_authorized", status: 400 })).toBe("noEmail");
+  });
+});
+
+describe("kata pencarian", () => {
+  it("membuang huruf kendali dan tidak memotong emoji", () => {
+    expect(["  halo\u0000dunia ", "\u0000", undefined, ["a"], "x".repeat(99) + "😀😀"].map(searchText)).toEqual(["halo dunia", "", "", "", "x".repeat(99) + "😀"]);
   });
 });
 

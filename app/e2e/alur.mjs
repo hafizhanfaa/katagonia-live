@@ -66,6 +66,11 @@ async function mainFlow() {
   await hp.until(`document.querySelector("ol li").firstChild.textContent.startsWith("Selamat pagi")`);
   await hp.click("button", "Perbesar huruf");
   await hp.click("button", "Ajukan pertanyaan");
+  await hp.fill("Pertanyaan", "Kapan mulai, goblok?");
+  await hp.click("button", "Kirim pertanyaan");
+  await hp.text("Ada kata yang tidak pantas.");
+  await hp.shot("08-kata-kasar");
+  equal(await hp.js(`document.querySelector("dialog[open] textarea").value`), "Kapan mulai, goblok?", "isian tetap ada supaya bisa diubah");
   await hp.fill("Pertanyaan", "Apakah materinya dibagikan?");
   await hp.shot("08-pertanyaan");
   await hp.click("button", "Kirim pertanyaan");
@@ -407,7 +412,7 @@ async function englishFlow() {
 
   await en.size(1440, 900);
   await en.open("/dashboard");
-  await en.until(`document.querySelector(".history li")`);
+  await en.until(`document.querySelector(".history li")?.offsetParent`); // sudah tampil, bukan baru tiba di halaman
   await en.click("button", "Delete English Test");
   await en.text("Delete this event?");
   await en.shot("65-hapus-riwayat");

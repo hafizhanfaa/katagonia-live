@@ -1,25 +1,29 @@
 "use client";
 
 import { useActionState, useId, useRef } from "react";
-import { deleteEvent } from "@/app/(panel)/actions";
+import type { FormState } from "@/app/(panel)/actions";
 import { guarded } from "@/lib/form-action";
 import { useUi } from "./ui-text";
 
 type Props = {
-  id: string;
+  action: (state: FormState, form: FormData) => Promise<FormState>;
+  id: string | number;
   name: string;
-  /** Halaman yang dibuka setelah dihapus. Kosong di daftar, karena barisnya hilang sendiri. */
-  then?: "/dashboard" | "/transkrip";
+  /** Tujuan setelah dihapus. Kosong di daftar, karena barisnya hilang sendiri. */
+  then?: string;
+  /** Pencarian yang sedang dibuka, supaya hasilnya tampil lagi setelah dihapus. */
+  search?: string;
   label: string;
   title: string;
   warning: string;
 };
 
-export function DeleteEvent({ id, name, then, label, title, warning }: Props) {
+/** Tombol Hapus dengan pertanyaan sekali lagi sebelum datanya benar-benar hilang. */
+export function DeleteDialog({ action, id, name, then, search, label, title, warning }: Props) {
   const { t } = useUi();
   const heading = useId();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [state, run, pending] = useActionState(guarded(deleteEvent, t), {});
+  const [state, run, pending] = useActionState(guarded(action, t), {});
   return (
     <div>
       <button type="button" className="link danger" onClick={() => dialog.current?.showModal()}>{label}<span className="sr"> {name}</span></button>
@@ -31,6 +35,7 @@ export function DeleteEvent({ id, name, then, label, title, warning }: Props) {
         <form action={run} className="actions">
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="then" value={then ?? ""} />
+          <input type="hidden" name="cari" value={search ?? ""} />
           <button type="button" className="btn plain" onClick={() => dialog.current?.close()}>{t.cancel}</button>
           <button className="btn danger" disabled={pending}>{pending ? t.events.removing : t.events.remove}</button>
         </form>

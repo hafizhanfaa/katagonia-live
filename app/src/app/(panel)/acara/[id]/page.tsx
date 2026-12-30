@@ -1,8 +1,9 @@
+import { deleteEvent } from "@/app/(panel)/actions";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Back } from "@/components/back";
 import { CopyLink } from "@/components/copy-link";
-import { DeleteEvent } from "@/components/delete-event";
+import { DeleteDialog } from "@/components/delete-dialog";
 import { MicTest } from "@/components/mic-test";
 import { SpeechCheck } from "@/components/speech-check";
 import { StartEvent } from "@/components/start-event";
@@ -65,7 +66,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         </section>
       </div>
       <div className="section">
-        <DeleteEvent id={id} name={event.title} then="/dashboard" label={t.prep.remove} title={t.prep.removeTitle} warning={t.prep.removeText} />
+        <DeleteDialog action={deleteEvent} id={id} name={event.title} then="/dashboard" label={t.prep.remove} title={t.prep.removeTitle} warning={t.prep.removeText} />
       </div>
     </>
   );

@@ -46,6 +46,8 @@ type Props = {
 };
 
 const INTERIM_MS = 400;
+/** Kiriman teks yang tidak dijawab selama ini diulang. Nomornya sama, jadi tidak akan dobel. */
+const ANSWER_MS = 10_000;
 /** Lama perantara putus sebelum dicatat. */
 const RELAY_CUT_MS = 10_000;
 const POLL_MS = 5000;
@@ -171,6 +173,8 @@ function Running({ event, elapsed, history, url, relay, qr, canOverlay, voice, s
   const stage = useRef<Relay | null>(null);
   const lastFinal = useRef(0);
   const list = useRef<HTMLDivElement>(null);
+  /** Halaman yang baru dibuka selalu mulai dari teks terakhir. */
+  const scrolled = useRef(false);
   const endDialog = useRef<HTMLDialogElement>(null);
   const qrDialog = useRef<HTMLDialogElement>(null);
   const leaveDialog = useRef<HTMLDialogElement>(null);
@@ -225,7 +229,7 @@ function Running({ event, elapsed, history, url, relay, qr, canOverlay, voice, s
     const sending = new SendQueue<Outgoing>(async ({ id, caption, durationMs }) => {
       const { data, error } = await db.rpc("add_segment", {
         p_event: event.id, p_client: id, p_source: caption.source, p_target: caption.target, p_duration_ms: durationMs, p_operator: deviceId("katagonia-operator-id"),
-      });
+      }).abortSignal(AbortSignal.timeout(ANSWER_MS));
       reached(!error || Boolean(error.code)); // berkode berarti server menjawab
       if (!error) {
         refusal = "";
@@ -350,7 +354,9 @@ function Running({ event, elapsed, history, url, relay, qr, canOverlay, voice, s
 
   useEffect(() => {
     const el = list.current;
-    if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 260) el.scrollTo({ top: el.scrollHeight });
+    if (!el || (scrolled.current && el.scrollHeight - el.scrollTop - el.clientHeight >= 260)) return; // operator sedang membaca teks lama
+    el.scrollTo({ top: el.scrollHeight });
+    scrolled.current = true;
   }, [lines, interim]);
 
   async function change(action: "pause" | "resume") {

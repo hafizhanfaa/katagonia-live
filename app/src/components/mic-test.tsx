@@ -14,7 +14,14 @@ export function MicTest({ voice }: { voice: Voice }) {
   const [state, setState] = useState<State>("idle");
   const [level, setLevel] = useState(0);
   const cleanup = useRef<(() => void) | null>(null);
-  useEffect(() => () => cleanup.current?.(), []);
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+      cleanup.current?.();
+    };
+  }, []);
 
   async function start() {
     setState("asking");
@@ -26,6 +33,10 @@ export function MicTest({ voice }: { voice: Voice }) {
     } catch (e) {
       void audio.close();
       return setState((e as MicError).problem);
+    }
+    if (gone.current) { // halamannya sudah ditinggalkan sebelum izin dijawab
+      stream.getTracks().forEach((track) => track.stop());
+      return void audio.close();
     }
     const analyser = audio.createAnalyser();
     analyser.fftSize = 8192; // sekitar 0,2 detik, supaya tidak ada suara yang terlewat di antara dua pengukuran

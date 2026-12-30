@@ -125,7 +125,7 @@ function AskDialog({ dialog, code, viewer, lang, ui }: {
       return setState("sent");
     }
     setState("idle");
-    setError(result === "too_fast" ? w.too_fast : result === "invalid" ? w.invalid : result === "ended" ? w.ended : w.askFailed);
+    setError(result === "too_fast" ? w.too_fast : result === "invalid" ? w.invalid : result === "ended" ? w.ended : result === "rude" ? w.rude : result === "link" ? w.link : w.askFailed);
   }
 
   return (
