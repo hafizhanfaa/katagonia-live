@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { EventHistory, type EndedEvent } from "@/components/event-history";
 import { EventStage, NewEventStage, NoPlanStage } from "@/components/stage";
-import { getAccount } from "@/lib/data";
+import { getAccount, isAdmin } from "@/lib/data";
 import { langPair } from "@/lib/format";
 import { serverClient } from "@/lib/supabase/server";
 import { EVENT_COLUMNS, type EventRow } from "@/lib/types";
@@ -10,6 +11,8 @@ import { getUi, pageTitle } from "@/lib/ui/server";
 export const generateMetadata = pageTitle((t) => t.menu.events);
 
 export default async function Page() {
+  // Semua jalan masuk berakhir di sini, jadi admin diteruskan ke halamannya.
+  if (await isAdmin()) redirect("/laporan");
   const [account, { lang, t }] = await Promise.all([getAccount(), getUi()]);
   const db = await serverClient();
   const [open, ended] = await Promise.all([
