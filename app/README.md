@@ -86,6 +86,8 @@ where id = (select id from auth.users where email = 'EMAIL_ADMIN')
 returning name, is_admin;
 ```
 
+Pakai akun khusus, bukan akun yang menjalankan acara. Akun admin hanya punya menu Laporan masuk dan Pengaturan.
+
 Harus muncul satu baris dengan `is_admin` bernilai `true`. Kalau kosong, emailnya salah atau akunnya belum terdaftar.
 
 Catatan ada di tabel `system_logs` dan terhapus setelah 30 hari. Isinya hanya kode. Kata sandi, kunci API, email, isi pidato, dan pertanyaan penonton tidak dicatat, dan databasenya menolak rincian yang berisi spasi atau `@`. Untuk menambah kejadian, panggil `log()` di `src/lib/log.ts`, lalu tulis artinya di `report.logs` pada kedua bahasa. Galat server dicatat oleh `src/instrumentation.ts` dan butuh `SUPABASE_SECRET_KEY`.

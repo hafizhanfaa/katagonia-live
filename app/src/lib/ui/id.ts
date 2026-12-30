@@ -22,7 +22,7 @@ export const id = {
 
   menu: {
     skip: "Langsung ke isi", main: "Menu utama", open: "Menu", close: "Tutup",
-    events: "Acara", transcripts: "Transkrip", glossary: "Glosarium", settings: "Pengaturan", plan: "Langganan", reports: "Laporan masuk",
+    events: "Acara", transcripts: "Transkrip", glossary: "Glosarium", settings: "Pengaturan", plan: "Langganan", reports: "Laporan masuk", admin: "Admin",
     planName: (name: string) => `Paket ${name}`, choosePlan: "Pilih paket", leftOf: (total: string) => `tersisa dari ${total}`, logout: "Keluar",
   },
 
@@ -122,7 +122,7 @@ export const id = {
   },
 
   settings: {
-    signedIn: (email: string) => `Masuk sebagai ${email}`, profile: "Profil", profileHelp: "Nama ini tampil di menu samping. Bahasa pembicara masih bisa diganti di tiap acara.",
+    signedIn: (email: string) => `Masuk sebagai ${email}`, profile: "Profil", profileHelp: "Nama ini tampil di menu samping. Bahasa pembicara masih bisa diganti di tiap acara.", profileHelpAdmin: "Nama ini tampil di menu samping.",
     save: "Simpan pengaturan", name: "Nama", source: "Bahasa pembicara untuk acara baru",
     appLang: "Bahasa aplikasi", appLangHelp: "Mengubah menu, tombol, dan pesan di browser ini. Bahasa teks acara diatur di tiap acara.", language: "Bahasa menu dan pesan", saveLang: "Ganti bahasa", langSaved: "Bahasa aplikasi sudah diganti.",
     password: "Kata sandi", passwordHelp: "Minimal 8 karakter, berisi huruf besar, huruf kecil, angka, dan simbol seperti ! atau -.", changePassword: "Ganti kata sandi",

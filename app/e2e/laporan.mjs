@@ -48,8 +48,19 @@ try {
   step("laporan dari layar operator, juga setelah internet putus");
 
   await boss.open("/dashboard");
-  await boss.click("link", "Laporan masuk");
+  await boss.url("**/laporan");
   await boss.text("Hanya admin yang bisa membuka halaman ini.");
+  equal(await boss.js(`[...document.querySelectorAll(".side nav a")].map((a) => a.textContent)`), ["Laporan masuk", "Pengaturan"], "menu admin");
+  equal(await boss.js(`/Laporkan masalah|Pilih paket/.test(document.querySelector(".side").innerText)`), false, "sisa menu pelanggan di akun admin");
+  await boss.click("link", "Pengaturan");
+  await boss.text("Masuk sebagai");
+  equal(await boss.js(`document.querySelector("main").innerText.includes("acara baru")`), false, "pilihan acara di pengaturan admin");
+  await boss.click("button", "Simpan pengaturan");
+  await boss.text("Pengaturan disimpan.");
+  await boss.shot("54-pengaturan-admin");
+  await boss.click("link", "Katagonia Live");
+  await boss.url("**/laporan");
+  step("akun admin langsung ke Laporan masuk dengan menu sendiri");
   const [{ id }] = await rest(`reports?select=id&owner_id=eq.${owner}`);
   await boss.open(`/laporan?lihat=baru&nomor=${id}`);
   await boss.text(`Nomor ${id}: Teks macet.`);

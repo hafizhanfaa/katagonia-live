@@ -17,15 +17,15 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       <Sidebar admin={admin}>
         <div className="quota">
           <strong>{account.name}</strong>
-          {account.limits ? t.menu.planName(t.plan.list[account.limits.plan].name) : <Link href="/langganan">{t.menu.choosePlan}</Link>}
-          {quota && left !== null && (
+          {admin ? t.menu.admin : account.limits ? t.menu.planName(t.plan.list[account.limits.plan].name) : <Link href="/langganan">{t.menu.choosePlan}</Link>}
+          {!admin && quota && left !== null && (
             <>
               <strong className="left">{duration(left, lang)}</strong>
               {t.menu.leftOf(duration(quota, lang))}
               <div className="bar" aria-hidden="true"><i style={{ width: `${(left / quota) * 100}%` }} /></div>
             </>
           )}
-          <ReportProblem />
+          {!admin && <ReportProblem />}
           <form action="/auth/keluar" method="post"><button className="link">{t.menu.logout}</button></form>
         </div>
       </Sidebar>

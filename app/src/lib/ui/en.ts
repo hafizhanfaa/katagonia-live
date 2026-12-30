@@ -23,7 +23,7 @@ export const en: Text = {
 
   menu: {
     skip: "Skip to content", main: "Main menu", open: "Menu", close: "Close",
-    events: "Events", transcripts: "Transcripts", glossary: "Glossary", settings: "Settings", plan: "Subscription", reports: "Reports",
+    events: "Events", transcripts: "Transcripts", glossary: "Glossary", settings: "Settings", plan: "Subscription", reports: "Reports", admin: "Admin",
     planName: (name) => `${name} plan`, choosePlan: "Choose a plan", leftOf: (total) => `left of ${total}`, logout: "Log out",
   },
 
@@ -123,7 +123,7 @@ export const en: Text = {
   },
 
   settings: {
-    signedIn: (email) => `Logged in as ${email}`, profile: "Profile", profileHelp: "This name appears in the side menu. You can still change the speaker's language for each event.",
+    signedIn: (email) => `Logged in as ${email}`, profile: "Profile", profileHelp: "This name appears in the side menu. You can still change the speaker's language for each event.", profileHelpAdmin: "This name appears in the side menu.",
     save: "Save settings", name: "Name", source: "Speaker's language for new events",
     appLang: "App language", appLangHelp: "Changes the menus, buttons, and messages in this browser. Caption languages are set for each event.", language: "Menu and message language", saveLang: "Change language", langSaved: "The app language has been changed.",
     password: "Password", passwordHelp: "At least 8 characters, with upper and lower case letters, a number, and a symbol such as ! or -.", changePassword: "Change password",

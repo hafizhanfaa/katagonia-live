@@ -17,10 +17,14 @@ const GROUPS = [
   [
     { href: "/pengaturan", label: "settings", icon: "gear" },
     { href: "/langganan", label: "plan", icon: "card" },
-    { href: "/laporan", label: "reports", icon: "inbox" },
   ],
 ] as const;
-const MENU = GROUPS.flat();
+/** Akun admin terpisah dari akun pelanggan, jadi tidak punya menu acara. */
+const ADMIN_GROUPS = [[
+  { href: "/laporan", label: "reports", icon: "inbox" },
+  { href: "/pengaturan", label: "settings", icon: "gear" },
+]] as const;
+const MENU = [...GROUPS.flat(), ...ADMIN_GROUPS.flat()];
 
 function activeHref(path: string) {
   if (path.endsWith("/transkrip")) return "/transkrip";
@@ -44,15 +48,15 @@ export function Sidebar({ admin, children }: { admin: boolean; children: React.R
       }}
     >
       <div className="side-bar">
-        <Link href="/dashboard"><Image src="/logo-putih.png" alt="Katagonia Live" width={590} height={142} priority /></Link>
+        <Link href={admin ? "/laporan" : "/dashboard"}><Image src="/logo-putih.png" alt="Katagonia Live" width={590} height={142} priority /></Link>
         <button ref={toggle} className="menu-toggle" aria-expanded={open} aria-controls="menu" onClick={() => setOpenAt(open ? null : path)}>
           {open ? t.menu.close : t.menu.open}
         </button>
       </div>
       <nav id="menu" aria-label={t.menu.main}>
-        {GROUPS.map((group) => (
+        {(admin ? ADMIN_GROUPS : GROUPS).map((group) => (
           <ul key={group[0].href}>
-            {group.filter((m) => admin || m.href !== "/laporan").map((m) => (
+            {group.map((m) => (
               <li key={m.href}>
                 <Link href={m.href} aria-current={activeHref(path) === m.href ? "page" : undefined}>
                   <Icon name={m.icon} />{t.menu[m.label]}
