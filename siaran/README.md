@@ -25,3 +25,7 @@ cd app && JALUR=cloudflare npm run uji:penonton -- 1000 60
 - Kabar "acara selesai" yang tidak berasal dari laptop operator, misalnya selesai otomatis. Harus dikirim dari server supaya teks berhenti di semua layar saat itu juga.
 - Batas jumlah penonton per paket di sisi perantara.
 - Uji di Cloudflare sungguhan dengan ponsel di jaringan seluler.
+
+## Uji di Cloudflare sungguhan
+
+Folder `uji/` berisi halaman sementara untuk mengukur keterlambatan teks di ponsel. Halamannya memakai teks contoh dan tidak tersambung ke data pelanggan. Butuh dua nilai rahasia: `KUNCI` (untuk operator) dan `SAMPAI` (tanggal halaman berhenti sendiri). Hapus setelah uji selesai.

@@ -1,0 +1,8 @@
+{
+  "name": "katagonia-uji",
+  "main": "index.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "durable_objects": { "bindings": [{ "name": "ACARA", "class_name": "Acara" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Acara"] }]
+}
