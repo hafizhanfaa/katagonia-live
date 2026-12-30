@@ -2,7 +2,7 @@
 
 Teks langsung, terjemahan, dan transkrip untuk pidato dan presentasi. Istilah yang dipakai ada di `../CONTEXT.md`.
 
-Suara diubah menjadi teks oleh **pengenal suara browser** dan diterjemahkan lewat **MyMemory**, keduanya gratis. Akun yang terdaftar di `SONIOX_ACCOUNTS` memakai **Soniox**. Ringkasan dan pembayaran belum disambungkan.
+Suara diubah menjadi teks oleh **pengenal suara browser** dan diterjemahkan lewat **MyMemory**, keduanya gratis. **Soniox** dipakai kalau saklarnya dipindah. Ringkasan dan pembayaran belum disambungkan.
 
 ## Halaman awal
 
@@ -44,6 +44,13 @@ Aplikasi ada di http://localhost:3000. Email aktivasi masuk ke kotak surat uji d
 
 ## Mesin suara
 
+Ada dua mesin. Pilihannya satu saklar di Vercel, `VOICE_ENGINE`, lalu Redeploy. Halaman persiapan acara menuliskan mesin yang sedang dipakai.
+
+| `VOICE_ENGINE` | Mesin | Kode |
+| --- | --- | --- |
+| `gratis`, atau kosong | Pengenal suara browser dan MyMemory | `src/lib/engine/gratis/` |
+| `soniox` | Soniox, untuk akun di `SONIOX_ACCOUNTS` | `src/lib/engine/soniox/` |
+
 ### Gratis: browser dan MyMemory
 
 Hanya di browser yang punya pengenal suara, misalnya Google Chrome di laptop. Penonton boleh memakai browser apa saja. Teksnya bisa tanpa tanda baca, dan glosarium tidak dipakai.
@@ -56,7 +63,8 @@ Browser operator mengirim suara langsung ke Soniox dengan kunci sekali pakai dar
 
 | Isian | Gunanya |
 | --- | --- |
-| `SONIOX_API_KEY` | Kunci utama. Kosong berarti semua acara memakai mesin gratis. |
+| `VOICE_ENGINE` | Isi `soniox`. Isian Soniox lain boleh tetap tersimpan saat saklarnya `gratis`. |
+| `SONIOX_API_KEY` | Kunci utama. |
 | `SONIOX_ACCOUNTS` | Email yang boleh memakai mesin asli, dipisah koma. `*` untuk semua. **Jangan isi `*` selama `ALLOW_TEST_PLANS` aktif**, karena orang asing bisa menghabiskan saldo. |
 | `SONIOX_REGION` | Kosong untuk Amerika, atau `jp`, `eu`, `in`. Harus sama dengan wilayah proyeknya. |
 
@@ -83,7 +91,7 @@ Langkahnya ada di `../docs/panduan/Panduan-Akun-Supabase-dan-Vercel.pdf`.
 | Layar operator | `src/components/live/operator.tsx` |
 | Ponsel, layar LED, video siaran | `src/components/live/viewer.tsx`, `screens.tsx`, `use-live.ts` |
 | Mesin suara, penyusun kalimat, dan pidato contoh | `src/lib/engine/` |
-| Izin memakai mesin suara | `src/lib/speech.ts`, `src/app/acara/[id]/suara/route.ts` |
+| Izin memakai mesin suara | `src/lib/engine/choose.ts`, `src/app/acara/[id]/suara/route.ts` |
 
 ## Sebelum dipakai umum
 

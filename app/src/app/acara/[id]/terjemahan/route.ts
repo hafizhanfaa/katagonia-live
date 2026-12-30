@@ -1,5 +1,5 @@
 import { getEvent } from "@/lib/data";
-import { ask, MAX_BYTES, QuotaError } from "@/lib/engine/mymemory";
+import { ask, MAX_BYTES, QuotaError } from "@/lib/engine/gratis/mymemory";
 
 /** Terjemahan dengan jatah MyMemory yang lebih besar. Emailnya hanya ada di server. */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {

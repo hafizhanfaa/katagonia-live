@@ -12,7 +12,7 @@ const app = spawn("node_modules/.bin/next", ["start", "-p", String(PORT)], {
   stdio: ["ignore", "ignore", "inherit"],
   env: {
     ...process.env, ALLOW_TEST_PLANS: "1", NEXT_PUBLIC_SITE_URL: BASE,
-    SONIOX_API_KEY: KEY, SONIOX_TEST_URL: `http://127.0.0.1:${SONIOX}`,
+    VOICE_ENGINE: "soniox", SONIOX_API_KEY: KEY, SONIOX_TEST_URL: `http://127.0.0.1:${SONIOX}`,
     SONIOX_ACCOUNTS: `e2e-suara-${stamp}@example.test, e2e-tolak-${stamp}@example.test`,
   },
 });
@@ -47,6 +47,7 @@ async function prepare(b, name, plan, title) {
 async function voice() {
   await op.size(1440, 900);
   const event = await prepare(op, "suara", "Pro", "Pidato Uji Suara");
+  await op.text("Mesin suara: Soniox");
   await op.click("button", "Cek mikrofon");
   await op.text("Suara terdengar");
   equal(await op.js(`+document.querySelector("[role=meter]").getAttribute("aria-valuenow") > 0`), true, "bar mikrofon naik");

@@ -19,6 +19,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const [account, event] = await Promise.all([getAccount(), getEvent(id)]);
   if (event.status === "ended") redirect(`/acara/${id}/transkrip`);
   if (event.status !== "draft") redirect(`/acara/${id}/langsung`);
+  const voice = voiceFor(account.email);
   const url = viewerUrl(event.code);
   const langs = event.target_lang ? [event.source_lang, event.target_lang] : [event.source_lang];
 
@@ -34,7 +35,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <div className="prep">
         <div className="stack">
           <section className="card stack"><h2>Cek mikrofon</h2><MicTest />
-            {voiceFor(account.email) === "browser" && <SpeechCheck lang={event.source_lang} translated={event.target_lang !== null} />}
+            {voice === "soniox" && <p className="muted">Mesin suara: <strong>Soniox</strong></p>}
+            {voice === "browser" && <SpeechCheck lang={event.source_lang} translated={event.target_lang !== null} />}
           </section>
           <section className="card stack">
             <h2>Layar di lokasi dan siaran</h2>

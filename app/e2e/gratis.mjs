@@ -17,7 +17,7 @@ const memory = createServer((req, res) => {
 }).listen(MEMORY);
 const app = spawn("node_modules/.bin/next", ["start", "-p", String(PORT)], {
   stdio: ["ignore", "ignore", "inherit"],
-  env: { ...process.env, ALLOW_TEST_PLANS: "1", NEXT_PUBLIC_SITE_URL: BASE, SAMPLE_VOICE: "", SONIOX_API_KEY: "", MYMEMORY_EMAIL: EMAIL, MYMEMORY_TEST_URL: `http://127.0.0.1:${MEMORY}` },
+  env: { ...process.env, ALLOW_TEST_PLANS: "1", NEXT_PUBLIC_SITE_URL: BASE, SAMPLE_VOICE: "", VOICE_ENGINE: "gratis", SONIOX_API_KEY: "kunci-tersimpan", SONIOX_ACCOUNTS: "*", MYMEMORY_EMAIL: EMAIL, MYMEMORY_TEST_URL: `http://127.0.0.1:${MEMORY}` },
 });
 for (let i = 0; i < 40 && !(await fetch(BASE).catch(() => null)); i++) await new Promise((r) => setTimeout(r, 250));
 
@@ -46,6 +46,7 @@ async function free() {
   equal(await op.js(`document.body.innerText.includes("Browser ini belum bisa")`), false, "tidak ada peringatan di browser yang bisa");
   await op.shot("50-gratis-persiapan");
   equal((await op.js(send(event.id, "halo")))[0], 409, "acara belum mulai tidak memakai jatah");
+  equal((await op.js(`fetch("/acara/${event.id}/suara", { method: "POST" }).then(async (r) => [r.status, ""])`))[0], 403, "saklar gratis tidak memakai saldo Soniox walau kuncinya tersimpan");
   await op.click("button", "Mulai acara");
   await op.url("**/langsung");
   await op.text("Mikrofon menyala");

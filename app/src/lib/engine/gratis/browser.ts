@@ -2,7 +2,7 @@ import { MicError, openMicrophone } from "@/lib/microphone";
 import type { Lang } from "@/lib/types";
 import { QuotaError, split, type Translate } from "./mymemory";
 import { recognitionFactory, SPEECH_LANG, type Recognition } from "./recognition";
-import type { CaptionEngine, EngineHandlers, EngineState } from "./types";
+import type { CaptionEngine, EngineHandlers, EngineState } from "../types";
 
 /** Browser yang punya fiturnya tetapi tidak bisa memakainya kadang diam saja. */
 const START_MS = 8000;

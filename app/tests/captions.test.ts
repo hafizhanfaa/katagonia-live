@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { CaptionAssembler, type Finished, type Token } from "@/lib/engine/captions";
-import { allowed, sessionConfig } from "@/lib/engine/session";
+import { CaptionAssembler, type Finished, type Token } from "@/lib/engine/soniox/captions";
+import { chooseVoice } from "@/lib/engine/choose";
+import { sessionConfig } from "@/lib/engine/soniox/session";
 
 let clock = 0;
 /** Kata asli yang sudah pasti, 100 milidetik per kata. */
@@ -100,8 +101,12 @@ describe("penyusun kalimat", () => {
 });
 
 describe("izin mesin suara", () => {
-  it("hanya untuk akun yang didaftarkan", () => {
-    expect([undefined, "", "a@b.id, C@d.id", "*"].map((list) => allowed(list, "c@D.id"))).toEqual([false, false, true, true]);
+  it("memakai Soniox hanya kalau saklar, kunci, dan akunnya cocok", () => {
+    const ready = { VOICE_ENGINE: "soniox", SONIOX_API_KEY: "k", SONIOX_ACCOUNTS: "a@b.id, C@d.id" };
+    const choose = (change: Record<string, string | undefined>) => chooseVoice({ ...ready, ...change }, "c@D.id");
+    expect([choose({}), choose({ VOICE_ENGINE: " Soniox " }), choose({ SONIOX_ACCOUNTS: "*" })]).toEqual(["soniox", "soniox", "soniox"]);
+    expect([undefined, "", "gratis"].map((v) => choose({ VOICE_ENGINE: v }))).toEqual(["browser", "browser", "browser"]);
+    expect([choose({ SONIOX_API_KEY: "" }), choose({ SONIOX_ACCOUNTS: "" }), choose({ SONIOX_ACCOUNTS: "x@y.id" })]).toEqual(["browser", "browser", "browser"]);
   });
 
   it("memakai glosarium sesuai arah bahasa dan membatasi panjangnya", () => {

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BrowserEngine } from "@/lib/engine/browser";
-import { ask, decode, QuotaError, split, type Translate } from "@/lib/engine/mymemory";
+import { BrowserEngine } from "@/lib/engine/gratis/browser";
+import { ask, decode, QuotaError, split, type Translate } from "@/lib/engine/gratis/mymemory";
 
 class Fake {
   static all: Fake[] = [];

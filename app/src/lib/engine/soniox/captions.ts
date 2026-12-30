@@ -1,4 +1,4 @@
-import type { Caption } from "./types";
+import type { Caption } from "../types";
 
 /** Potongan kata dari mesin suara. `final` berarti tidak akan berubah lagi. */
 export type Token = {
