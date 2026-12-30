@@ -38,7 +38,7 @@ export async function ask(text: string, from: Lang, to: Lang, signal: AbortSigna
   if (res.status === 429) throw new QuotaError();
   const data = (await res.json()) as Answer;
   const out = decode(data.responseData?.translatedText ?? "").trim();
-  if (Number(data.responseStatus) === 429 || /MYMEMORY WARNING|QUOTA/.test(`${out} ${data.responseDetails ?? ""}`)) throw new QuotaError();
+  if (Number(data.responseStatus) === 429 || out.startsWith("MYMEMORY WARNING") || /MYMEMORY WARNING|QUOTA/i.test(data.responseDetails ?? "")) throw new QuotaError();
   if (!res.ok || Number(data.responseStatus) !== 200 || !out) throw new Error("MyMemory tidak memberi terjemahan.");
   return out;
 }

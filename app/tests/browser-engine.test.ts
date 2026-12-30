@@ -156,6 +156,8 @@ describe("mymemory", () => {
   it("tidak pernah menganggap peringatan jatah sebagai terjemahan", async () => {
     reply({ responseStatus: 200, responseData: { translatedText: "Hello" } });
     expect(await get()).toBe("Hello");
+    reply({ responseStatus: 200, responseDetails: "", responseData: { translatedText: "IMPORT QUOTA" } });
+    expect(await get()).toBe("IMPORT QUOTA");
     reply({ responseStatus: 429, responseData: { translatedText: "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY." } });
     await expect(get()).rejects.toBeInstanceOf(QuotaError);
     reply({ responseStatus: "200", responseData: { translatedText: "MYMEMORY WARNING: x" } });

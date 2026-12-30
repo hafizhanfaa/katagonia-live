@@ -46,7 +46,7 @@ Aplikasi ada di http://localhost:3000. Email aktivasi masuk ke kotak surat uji d
 
 ### Gratis: browser dan MyMemory
 
-Hanya di browser yang punya pengenal suara, misalnya Google Chrome di laptop. Penonton boleh memakai browser apa saja. Teksnya tanpa tanda baca, dan glosarium tidak dipakai.
+Hanya di browser yang punya pengenal suara, misalnya Google Chrome di laptop. Penonton boleh memakai browser apa saja. Teksnya bisa tanpa tanda baca, dan glosarium tidak dipakai.
 
 Jatah MyMemory 5.000 huruf per hari, kira-kira 6 menit pidato. Kalau `MYMEMORY_EMAIL` diisi email yang aktif, jatahnya 50.000 huruf, kira-kira 1 jam. Setelah habis, teks asli tetap berjalan tanpa terjemahan. Sebelum dipakai pelanggan yang membayar, pastikan syarat pakai MyMemory membolehkannya.
 
