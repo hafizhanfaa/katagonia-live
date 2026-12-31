@@ -4,7 +4,7 @@ import Link from "next/link";
 import { MessagePage } from "./message-page";
 import { useCookieUi } from "./ui-text";
 
-/** Bahasanya dibaca di browser. Kalau dibaca di server, semua halaman statis ikut menjadi dinamis. */
+/** Bahasanya dibaca di browser, sama seperti halaman galat lain. */
 export function NotFoundPage() {
   const { lang, t } = useCookieUi();
   return (

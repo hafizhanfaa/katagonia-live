@@ -213,6 +213,7 @@ export const en: Text = {
     other_live: "Another event is still running. End that event first.",
     quota: "Your plan's allowance has run out. Change your plan to start another event.",
     wrong_status: "The event's status has changed. Reload this page.",
+    draft_limit: "You already have 100 events that have not started. Delete the ones you do not need, then try again.",
     image_required: "Attach an image of the problem first.", image_invalid: "This image cannot be sent. Use a different image.",
     report_limit: "You have sent 5 reports within an hour. Try again later.",
     offline: "The internet is disconnected. Check your connection, then try again.",
