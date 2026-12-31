@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { appPolicy, homePolicy } from "@/lib/csp";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/env";
 import { FORGET, sessionOptions } from "@/lib/supabase/remember";
 import { sessionGone } from "@/lib/supabase/session";
@@ -10,7 +11,7 @@ const AUTH_MS = 8_000;
 const CODE = /^[a-z0-9]{10}$/;
 
 const errorPage = (request: NextRequest, name: string, status: number) =>
-  NextResponse.rewrite(new URL(`/galat/${name}`, request.url), { status });
+  NextResponse.rewrite(new URL(`/galat/${name}`, request.url), { status, request });
 
 /** Tautan penonton: beri kode HTTP yang benar sebelum halaman dibuat. */
 async function viewerGate(request: NextRequest) {
@@ -32,10 +33,19 @@ async function viewerGate(request: NextRequest) {
   if (event.status === "not_found") return errorPage(request, "acara", 404);
   if (event.status === "ended") return errorPage(request, "selesai", 410);
   if (view === "siaran" && !event.overlay) return errorPage(request, "paket", 403);
-  return NextResponse.next();
+  return NextResponse.next({ request });
 }
 
+/** Next membaca `nonce` dari header permintaan, browser dari header jawaban. */
 export async function proxy(request: NextRequest) {
+  const rules = request.nextUrl.pathname === "/" ? homePolicy() : appPolicy(btoa(crypto.randomUUID()));
+  request.headers.set("Content-Security-Policy", rules);
+  const response = await route(request);
+  response.headers.set("Content-Security-Policy", rules);
+  return response;
+}
+
+async function route(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (pathname === "/a" || pathname.startsWith("/a/")) return viewerGate(request);
 

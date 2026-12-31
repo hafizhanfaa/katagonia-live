@@ -214,6 +214,7 @@ export const id = {
     other_live: "Masih ada acara lain yang berjalan. Akhiri acara itu dulu.",
     quota: "Jatah paket Anda sudah habis. Ganti paket untuk memulai acara lagi.",
     wrong_status: "Status acara sudah berubah. Muat ulang halaman ini.",
+    draft_limit: "Anda sudah punya 100 acara yang belum dimulai. Hapus yang tidak dipakai, lalu coba lagi.",
     image_required: "Lampirkan gambar masalahnya dulu.", image_invalid: "Gambar ini tidak bisa dikirim. Pakai gambar lain.",
     report_limit: "Anda sudah mengirim 5 laporan dalam satu jam. Coba lagi nanti.",
     offline: "Internet terputus. Periksa sambungan, lalu coba lagi.",

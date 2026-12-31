@@ -258,6 +258,26 @@ async function deleting(a) {
   step("hapus akun");
 }
 
+/** Skrip dan tujuan data yang tidak terdaftar ditolak browser, sedangkan skrip aplikasinya sendiri tetap jalan. */
+async function scripts(b, path) {
+  await b.open(path);
+  const [own, ran, sent] = await b.js(`(async () => {
+    const own = await new Promise((done) => {
+      const seen = [];
+      new ReportingObserver((list) => seen.push(...list.map((r) => r.body.effectiveDirective + " " + r.body.blockedURL)), { types: ["csp-violation"], buffered: true }).observe();
+      setTimeout(() => done(seen), 500);
+    });
+    const script = document.createElement("script");
+    script.textContent = "window.disusupi = 1";
+    document.body.append(script);
+    const sent = await fetch("${API.replace(/\d+$/, "54324")}/api/v1/info", { mode: "no-cors" }).then(() => 1, () => 0);
+    return [own, window.disusupi ?? 0, sent];
+  })()`);
+  safe(`pelindung tidak menahan skrip milik ${path}`, own.length === 0, own);
+  safe(`skrip susupan ditolak di ${path}`, ran === 0);
+  safe(`data tidak bisa dikirim ke alamat lain dari ${path}`, sent === 0);
+}
+
 /** Alamat tujuan setelah masuk. */
 async function redirects(a) {
   for (const to of ["//contoh.test", "https://contoh.test", "/\\contoh.test", "javascript:alert(1)"]) {
@@ -286,6 +306,10 @@ try {
     const { headers } = await page(path, header(await cookies(budi)));
     safe(`${path} tidak bisa ditempel di situs lain`, headers.get("content-security-policy")?.includes("frame-ancestors 'none'") === true);
   }
+  for (const path of ["/", "/dashboard", "/pengaturan", "/tidak-ada", "/a/tidakada99"]) await scripts(budi, path);
+  await thief.ab("cookies", "clear");
+  for (const path of ["/daftar", "/masuk", "/lupa-sandi"]) await scripts(thief, path);
+  step("pelindung browser");
   await trapSite();
   await sessions(a);
   await Promise.all([redirects(a), deleting(b)]);

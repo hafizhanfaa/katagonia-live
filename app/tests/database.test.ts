@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { beforeAll, describe, expect, it } from "vitest";
+import { createClient } from "@supabase/supabase-js";
 import { act, admin, anon, event, say, setPlan, user, watch } from "./helpers";
 
 type User = Awaited<ReturnType<typeof user>>;
@@ -86,6 +87,29 @@ describe("paket dan jatah", () => {
     expect((await act(u.db, (await event(u.db)).id, "start")).error?.message).toBe("quota");
   });
 
+  it("jeda tidak bisa dipakai untuk mengirim teks tanpa memotong jatah", async () => {
+    const u = await user();
+    const e = await event(u.db);
+    await act(u.db, e.id, "start");
+    await admin.from("events").update({ running_since: new Date(Date.now() - 30_000).toISOString() }).eq("id", e.id);
+    await act(u.db, e.id, "pause");
+    // 30 detik berjalan: 2000 + 40 x 30 = 3200 huruf boleh menyusul.
+    expect((await say(u.db, e.id, "a".repeat(1900))).error).toBeNull();
+    expect((await say(u.db, e.id, "b".repeat(1200))).error).toBeNull();
+    expect((await say(u.db, e.id, "c".repeat(200))).error?.message).toBe("wrong_status");
+    await act(u.db, e.id, "resume");
+    expect((await say(u.db, e.id, "c".repeat(200))).error).toBeNull();
+  });
+
+  it("membatasi 100 draf per akun, juga kalau dikirim sekaligus", async () => {
+    const u = await user();
+    const drafts = (n: number) => Array.from({ length: n }, () => ({ title: "Draf tes", kind: "pidato", source_lang: "id" }));
+    expect((await u.db.from("events").insert(drafts(101))).error?.message).toBe("draft_limit");
+    expect((await u.db.from("events").insert(drafts(99))).error).toBeNull();
+    const both = await Promise.all([u.db.from("events").insert(drafts(1)), u.db.from("events").insert(drafts(1))]);
+    expect(both.map((r) => r.error?.message ?? "ok").sort()).toEqual(["draft_limit", "ok"]);
+  });
+
   it("jeda tidak memotong jatah", async () => {
     const u = await user();
     const e = await event(u.db);
@@ -138,6 +162,35 @@ describe("teks dan penonton", () => {
     expect((await watch(e.code, inside)).status).toBe("live");
     expect((await watch(e.code, randomUUID(), 0, true)).status).toBe("live");
     expect((await u.db.rpc("count_viewers", { p_event: e.id })).data).toBe(100);
+  });
+
+  it("satu jaringan tidak bisa membuat acara penuh untuk orang dari jaringan lain", async () => {
+    const u = await user("starter");
+    const e = await event(u.db, null);
+    await act(u.db, e.id, "start");
+    const from = async (ip: string, viewer = randomUUID()) => {
+      const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false }, global: { headers: { "cf-connecting-ip": ip } } });
+      return (await db.rpc("watch_event", { p_code: e.code, p_viewer: viewer, p_after: 0, p_screen: false })).data.status;
+    };
+    const crowd = (ip: string, count: number) => Promise.all(Array.from({ length: count }, () => from(ip)));
+    await crowd("203.0.113.5", 100);
+    expect(await from("203.0.113.5")).toBe("full");
+    // Gedungnya tetap muat sampai batas paket, lalu jumlah sebenarnya berhenti di dua kali batas.
+    expect((await crowd("198.51.100.7", 100)).every((s) => s === "live")).toBe(true);
+    expect(await from("198.51.100.7")).toBe("full");
+    expect(await from("192.0.2.9")).toBe("full");
+    const { data } = await admin.from("event_viewers").select("network").eq("event_id", e.id);
+    expect(new Set(data!.map((v) => v.network)).size).toBe(2);
+    expect(JSON.stringify(data)).not.toContain("203.0.113.5");
+  });
+
+  it("menganggap alamat IPv6 satu rumah sebagai satu jaringan, dan tidak gagal karena alamat yang aneh", () => {
+    const hash = (ip: string) => execFileSync("docker", ["exec", "supabase_db_katagonia-live", "psql", "-U", "postgres", "-At",
+      "-c", `select set_config('request.headers', '{"cf-connecting-ip":"${ip}"}', false)`,
+      "-c", "select coalesce(public.viewer_network('00000000-0000-0000-0000-000000000000'), 'kosong')"]).toString().trim().split("\n").at(-1);
+    expect(hash("2001:db8:1:200::1")).toBe(hash("2001:db8:1:2ff::9"));
+    expect(hash("2001:db8:1:200::1")).not.toBe(hash("2001:db8:1:300::1"));
+    expect(hash("bukan alamat")).toBe("kosong");
   });
 
   it("membatasi pertanyaan", async () => {

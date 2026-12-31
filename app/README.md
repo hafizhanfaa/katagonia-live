@@ -134,6 +134,13 @@ Catatan ada di tabel `system_logs` dan terhapus setelah 30 hari. Isinya hanya ko
 
 Penonton dan halaman masuk menulis lewat `write_public_log`, dengan batas sendiri supaya tidak menghabiskan jatah operator. Kata sandi salah, email yang sudah terdaftar, dan salah ketik lain tidak dicatat.
 
+## Batas dan pelindung
+
+- **Acara penuh.** Satu jaringan internet boleh memakai seluruh batas penonton paket, tetapi dihitung paling banyak seperempatnya saat orang dari jaringan lain masuk. Akibatnya jumlah penonton bisa melewati batas paket, paling banyak dua kali. Yang disimpan sidik jaringannya, bukan alamat internetnya, dan terhapus saat acara selesai. Aturannya di `event_is_full`.
+- **Teks saat dijeda.** Kalimat terakhir boleh menyusul, sepanjang masih masuk akal untuk lama acara berjalan. Selebihnya ditolak, supaya jeda tidak bisa dipakai tanpa memotong jam.
+- **Draf.** Paling banyak 100 acara yang belum dimulai per akun.
+- **Browser.** Hanya skrip aplikasi yang boleh jalan, dan data hanya boleh dikirim ke alamat di `src/lib/csp.ts`. Layanan baru yang dihubungi dari browser harus ditambahkan di sana, kalau tidak permintaannya ditolak browser.
+
 ## Menghapus akun
 
 Pelanggan menghapus akunnya sendiri di Pengaturan dengan mengetik kata sandinya. Datanya di aplikasi ikut terhapus. Catatan login milik Supabase (`auth.audit_log_entries`) masih bisa memuat email dan waktu masuknya. Akun admin hanya bisa dihapus lewat Supabase, di **Authentication** lalu **Users**.
